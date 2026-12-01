@@ -212,9 +212,8 @@ Deno.serve(async (request) => {
   const rows = new Map<string, Row>()
   try {
     for (const competition of competitions ?? []) {
-      // Fetch results first so a matching program row keeps priority. FOYS includes unfinished
-      // games of today in both feeds, and treating the result copy as authoritative hides them.
-      for (const kind of ['result', 'program'] as const) {
+      // The result feed is authoritative for live scores and final status when a game appears in both feeds.
+      for (const kind of ['program', 'result'] as const) {
         for (const row of await fetchRange(Number(competition.id), kind, now, syncedAt)) {
           rows.set(row.id, row)
         }

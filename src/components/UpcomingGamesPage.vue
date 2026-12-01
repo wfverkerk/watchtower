@@ -257,7 +257,7 @@ function statusLabel(status: SessionStatus) {
 }
 
 function isLiveGame(game: ScheduleGame) {
-  return sessionForGame(game)?.status === 'live'
+  return sessionForGame(game)?.status === 'live' || game.status.trim().toLowerCase() === 'live'
 }
 
 function formatDay(date: string) {
@@ -369,14 +369,14 @@ onUnmounted(() => {
           </span>
         </button>
       </article>
-      <article v-for="game in openGames" :key="game.id" class="session-row schedule-game relative grid gap-1.5 border-t border-line py-3.5" :class="{ 'is-live': sessionForGame(game)?.status === 'live' }">
+      <article v-for="game in openGames" :key="game.id" class="session-row schedule-game relative grid gap-1.5 border-t border-line py-3.5" :class="{ 'is-live': isLiveGame(game) }">
         <button type="button" class="schedule-open-trigger grid w-full cursor-pointer gap-1.5 border-0 bg-transparent p-0 text-left text-inherit after:absolute after:inset-0 after:rounded-[inherit] after:content-['']" :disabled="!canPick(game)" @click="tapGame(game)">
           <span class="schedule-match grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,1fr)] items-center gap-3">
             <ScheduleSide :team="game.homeTeam" :club="game.homeClub" :logo-url="game.homeLogoUrl" />
             <span v-if="isLiveGame(game)" class="schedule-center grid min-w-0 items-center justify-items-center gap-1 self-center text-center break-anywhere">
               <span v-if="game.venue" class="schedule-venue text-[0.9em] opacity-75">{{ game.venue }}</span>
               <span class="schedule-score is-live inline-flex animate-[live-score-pulse_1.6s_ease-in-out_infinite] flex-col items-center rounded-xl bg-[#e5484d] px-3.5 py-1 text-[2em] leading-[1.2] text-white motion-reduce:animate-none">
-                <span>{{ sessionForGame(game)?.homeScore ?? 0 }} – {{ sessionForGame(game)?.awayScore ?? 0 }}</span>
+                <span>{{ sessionForGame(game)?.homeScore ?? game.homeScore ?? 0 }} – {{ sessionForGame(game)?.awayScore ?? game.awayScore ?? 0 }}</span>
                 <span class="live-score-label text-[0.4em] font-bold tracking-[0.08em] uppercase">{{ statusLabel('live') }}</span>
               </span>
               <time class="schedule-time is-small text-[0.9em] leading-normal">{{ game.startTime }}</time>

@@ -70,6 +70,30 @@ describe('upcoming sessions', () => {
     expect(document.querySelector('.join-side-picker')).toBeNull()
   })
 
+  it('shows the official live score from FOYS when today has no local live session', async () => {
+    const now = new Date()
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-live',
+      kind: 'result',
+      date,
+      startTime: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+      homeTeam: 'Team A',
+      awayTeam: 'Team B',
+      homeScore: 28,
+      awayScore: 24,
+      status: 'Live',
+      venue: 'Sporthal',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game.is-live')).not.toBeNull())
+    expect(document.querySelector('.schedule-score.is-live')?.textContent).toContain('28 – 24')
+    expect(document.querySelector('.live-score-label')?.textContent).toBe('Live')
+  })
+
   it('lets you become the scorer of a game without one, after a disclaimer and a choice of team', async () => {
     vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null))
     const join = vi.fn()
