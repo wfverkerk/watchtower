@@ -6,13 +6,11 @@ import { getRecommendedMatch, loadZoebasMatches, type ZoebasMatch } from '../ser
 import type { ZoebasTeam } from '../services/zoebasTeams'
 import { useSharedJerseyNumbers } from '../composables/useSharedJerseyNumbers'
 import RosterEditor from './RosterEditor.vue'
-import OpponentRosterEditor from './OpponentRosterEditor.vue'
-import TeamMatchList from './TeamMatchList.vue'
-import OpponentTeamInput from './OpponentTeamInput.vue'
-import TeamSelectionGrid from './TeamSelectionGrid.vue'
+import TeamCatalogStep from './TeamCatalogStep.vue'
+import OpponentSetupStep from './OpponentSetupStep.vue'
+import MatchSetupStep from './MatchSetupStep.vue'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
 import BaseDialog from './BaseDialog.vue'
-import AppButton from './ui/AppButton.vue'
 import { loadStatisticsRoster, loadStatisticsTeams, type StatisticsPlayer } from '../services/statistics'
 import { getSupabaseClient } from '../services/supabaseClient'
 import { groupTeams } from '../domain/schedule'
@@ -472,85 +470,52 @@ function stepCompleted(index: number) {
 
       <div ref="stepContent" class="team-setup-team ui-team-setup-content">
         <template v-if="step === 0">
-          <h3>{{ t('teamSetup.chooseClubTeam') }}</h3>
-          <p v-if="practice" class="team-setup-hint">{{ t('teamSetup.practiceHint') }}</p>
-          <p v-if="catalogLoading" class="team-setup-hint" role="status">{{ t('teamSetup.loadingClubTeams') }}</p>
-          <p v-if="catalogCached" class="team-setup-hint" role="status">{{ t('teamSetup.cachedTeams') }}</p>
-          <p v-else-if="!catalogError && !availableTeams.length" class="team-setup-hint" role="status">{{ t('teamSetup.noTeamsWithPlayers') }}</p>
-          <TeamSelectionGrid
+          <TeamCatalogStep
             :sections="catalogSections"
-            :selected="selectedCatalogTeamId ? [selectedCatalogTeamId] : []"
+            :selected-id="selectedCatalogTeamId"
+            :loading="catalogLoading"
+            :cached="catalogCached"
+            :empty="!catalogError && !availableTeams.length"
+            :practice="practice"
             :disabled="jerseySaving"
+            :local-only="localOnly"
+            :local-name="localTeamName"
             @select="selectedCatalogTeamId = $event"
+            @update:local-name="localTeamName = $event"
+            @add-local="addLocalTeam"
           />
-          <div v-if="localOnly" class="team-setup-field flex min-w-0 flex-1 flex-col gap-[5px] text-[10px] font-semibold text-[#77756e]">
-            <label for="local-team-name">{{ t('sessions.localTeam') }}</label>
-            <input id="local-team-name" v-model="localTeamName" type="text" maxlength="60">
-            <AppButton :disabled="!localTeamName.trim()" @click="addLocalTeam">{{ t('sessions.addLocalTeam') }}</AppButton>
-          </div>
         </template>
-        <section v-if="step === 2 && practice" class="team-setup-matches" aria-labelledby="practice-opponent-heading">
-          <h3 id="practice-opponent-heading">{{ t('teamSetup.practiceOpponent') }}</h3>
-          <p class="team-setup-hint">{{ t('teamSetup.practiceOpponentHint') }}</p>
-          <OpponentTeamInput v-model="manualOpponentName" :teams="opponentTeams" :label="t('teamSetup.opponentClub')" :placeholder="t('teamSetup.opponentClub')" />
-          <label class="team-setup-field">
-            <span>{{ t('teamSetup.opponentTeam') }}</span>
-            <input v-model="opponentTeamName" type="text" maxlength="40" :placeholder="t('teamSetup.opponentTeamPlaceholder')">
-          </label>
-          <OpponentRosterEditor
-            :players="opponentPlayers"
-            :title="t('teamSetup.opponentPlayers')"
-            :count-label="t('teamSetup.participantCount', { count: enteredOpponentPlayers.length })"
-            :number-label="t('teamSetup.jerseyNumber')"
-            :name-label="t('teamSetup.playerName')"
-            present-label=""
-            :add-label="`+ ${t('teamSetup.addPlayer')}`"
-            :remove-label="t('teamSetup.removePlayer')"
-            :error="opponentError"
-            @add="opponentPlayers.push(newOpponentPlayer())"
-            @remove="opponentPlayers = opponentPlayers.filter((item) => item.id !== $event)"
-          />
-        </section>
-        <section v-if="step === 2 && !practice" class="team-setup-matches" aria-labelledby="team-match-heading">
-          <h3 id="team-match-heading">{{ t('teamSetup.chooseMatch') }}</h3>
-          <OpponentTeamInput v-model="manualOpponentName" :teams="opponentTeams" :label="t('teamSetup.manualOpponent')" :placeholder="t('teamSetup.manualOpponent')" @update:model-value="selectManualMatch" />
-          <label v-if="manualOpponentName.trim()" class="team-setup-field">
-            <span>{{ t('teamSetup.startTime') }}</span>
-            <input v-model="manualStart" type="datetime-local" required>
-          </label>
-          <p v-if="matchLoading" class="team-setup-hint" role="status">{{ t('teamSetup.loadingMatches') }}</p>
-          <p v-if="matchError" class="team-setup-error" role="alert">{{ matchError }}</p>
-          <template v-else-if="!matchLoading && matches.length">
-            <TeamMatchList
-              :title="t('teamSetup.program')"
-              :matches="upcomingMatches"
-              :selected-id="selectedMatchId"
-              :recommended-id="recommendedMatch?.id"
-              :recommended-label="t('teamSetup.recommendedMatch')"
-              :cancelled-label="t('teamSetup.cancelledMatch')"
-              :format-date="formatMatchDate"
-              :format-venue="(venue) => t('teamSetup.venue', { venue })"
-              @select="selectMatch"
-            >
-              <template #empty><p v-if="!upcomingMatches.length" class="team-setup-hint">{{ t('teamSetup.noUpcomingMatches') }}</p></template>
-            </TeamMatchList>
-            <TeamMatchList
-              :title="t('teamSetup.results')"
-              :matches="pastMatches"
-              :selected-id="selectedMatchId"
-              :recommended-id="recommendedMatch?.id"
-              :recommended-label="t('teamSetup.recommendedMatch')"
-              :cancelled-label="t('teamSetup.cancelledMatch')"
-              :format-date="formatMatchDate"
-              :format-venue="(venue) => t('teamSetup.venue', { venue })"
-              @select="selectMatch"
-            >
-              <template #empty><p v-if="!pastMatches.length" class="team-setup-hint">{{ t('teamSetup.noPastMatches') }}</p></template>
-            </TeamMatchList>
-          </template>
-          <p v-else-if="!matchLoading && !matchError" class="team-setup-hint">{{ t('teamSetup.noMatches') }}</p>
-          <p v-if="!hasMatchSelection" class="team-setup-error">{{ t('teamSetup.chooseMatchRequired') }}</p>
-        </section>
+        <OpponentSetupStep
+          v-if="step === 2 && practice"
+          :opponent-name="manualOpponentName"
+          :team-name="opponentTeamName"
+          :opponent-teams="opponentTeams"
+          :players="opponentPlayers"
+          :count-label="t('teamSetup.participantCount', { count: enteredOpponentPlayers.length })"
+          :error="opponentError"
+          @update:opponent-name="manualOpponentName = $event"
+          @update:team-name="opponentTeamName = $event"
+          @add-player="opponentPlayers.push(newOpponentPlayer())"
+          @remove-player="opponentPlayers = opponentPlayers.filter((item) => item.id !== $event)"
+        />
+        <MatchSetupStep
+          v-if="step === 2 && !practice"
+          :opponent-name="manualOpponentName"
+          :manual-start="manualStart"
+          :opponent-teams="opponentTeams"
+          :loading="matchLoading"
+          :error="matchError"
+          :matches="matches"
+          :upcoming-matches="upcomingMatches"
+          :past-matches="pastMatches"
+          :selected-id="selectedMatchId"
+          :recommended-id="recommendedMatch?.id"
+          :has-selection="hasMatchSelection"
+          :format-date="formatMatchDate"
+          @update:opponent-name="manualOpponentName = $event; selectManualMatch()"
+          @update:manual-start="manualStart = $event"
+          @select="selectMatch"
+        />
 
         <div v-if="currentProfile" v-show="step === 1">
           <p v-if="sharedRosterError" class="team-setup-error" role="alert">{{ sharedRosterError }}</p>
