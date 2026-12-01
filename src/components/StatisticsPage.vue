@@ -206,7 +206,7 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
 </script>
 
 <template>
-  <section class="statistics-page">
+  <section class="statistics-page [&_select]:min-h-[39px] [&_select]:rounded-[7px] [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-[7px] [&_select]:text-ink">
     <PageHeader :eyebrow="t('statistics.eyebrow')" :title="t('statistics.title')">
       <AppButton @click="emit('close')">{{ t('statistics.back') }}</AppButton>
     </PageHeader>
@@ -214,7 +214,7 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
     <p v-if="busy" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>
     <p v-if="!matchLink" class="statistics-hint">{{ t('statistics.shareFirst') }}</p>
     <AppCard :title="t('statistics.teamAccess')">
-      <form class="statistics-inline" @submit.prevent="joinTeam">
+      <form class="statistics-inline flex flex-wrap items-end gap-2.5" @submit.prevent="joinTeam">
         <FormField>{{ t('statistics.teamCode') }}
           <input v-model="code" maxlength="24" autocomplete="off" autocapitalize="characters">
         </FormField>
@@ -222,10 +222,10 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
       </form>
       <p class="statistics-hint">{{ t('statistics.teamCodeHint') }}</p>
       <AppButton @click="emit('coach-login')">{{ t('statistics.coachLogin') }}</AppButton>
-      <label v-if="teams.length" class="match-sync-field statistics-team-select">{{ t('statistics.team') }}
+      <label v-if="teams.length" class="match-sync-field statistics-team-select mt-4">{{ t('statistics.team') }}
         <select v-model="teamId" :disabled="busy"><option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option></select>
       </label>
-      <label v-if="selectedTeam" class="statistics-practice-filter">
+      <label v-if="selectedTeam" class="statistics-practice-filter mt-3 flex items-center gap-2 text-[13px]">
         <input v-model="includePractice" type="checkbox">
         {{ t('statistics.includePractice', { count: practiceCount }) }}
       </label>
@@ -257,18 +257,18 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
     </AppCard>
 
     <template v-if="selectedTeam">
-      <details v-if="selectedTeam.isCoach" class="panel statistics-card statistics-roster-editor">
-        <summary>{{ t('statistics.manageRoster') }}</summary>
+      <details v-if="selectedTeam.isCoach" class="panel statistics-card statistics-roster-editor open:[&_summary]:mb-3">
+        <summary class="cursor-pointer font-display text-xl font-bold">{{ t('statistics.manageRoster') }}</summary>
         <p class="statistics-hint">{{ t('statistics.privateHint') }}</p>
-        <form class="statistics-player-form" @submit.prevent="savePlayer">
-          <label class="match-sync-field">{{ t('statistics.playerName') }}<input v-model="playerName" maxlength="100" required></label>
-          <label class="match-sync-field">{{ t('statistics.jersey') }}<input v-model="playerNumber" inputmode="numeric" pattern="[0-9]{1,2}" required></label>
+        <form class="statistics-player-form flex flex-wrap items-end gap-2.5" @submit.prevent="savePlayer">
+          <label class="match-sync-field min-w-[90px]">{{ t('statistics.playerName') }}<input v-model="playerName" maxlength="100" required></label>
+          <label class="match-sync-field min-w-[90px]">{{ t('statistics.jersey') }}<input v-model="playerNumber" inputmode="numeric" pattern="[0-9]{1,2}" required></label>
           <label><input v-model="playerPrivate" type="checkbox"> {{ t('statistics.private') }}</label>
           <AppButton variant="primary" type="submit" :disabled="busy">{{ t(editingPlayerId ? 'statistics.savePlayer' : 'statistics.addPlayer') }}</AppButton>
           <AppButton v-if="editingPlayerId" @click="editingPlayerId = null; playerName = ''; playerNumber = ''; playerPrivate = false">{{ t('statistics.cancel') }}</AppButton>
         </form>
-        <ul class="statistics-roster">
-          <li v-for="player in roster" :key="player.id">
+        <ul class="statistics-roster list-none p-0">
+          <li v-for="player in roster" :key="player.id" class="flex items-center justify-between gap-2.5">
             <span>#{{ player.jerseyNumber }} · {{ displayPlayer(player) }} <small v-if="player.isPrivate">{{ t('statistics.private') }}</small></span>
             <button type="button" class="text-button" @click="editPlayer(player)">{{ t('statistics.edit') }}</button>
           </li>
@@ -283,9 +283,9 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
           </select>
         </label>
         <template v-if="selectedPlayer">
-          <h3>{{ t('statistics.lifetime', { count: playerGames.length }) }}</h3>
+          <h3 class="my-2.5 mt-[22px] text-[15px]">{{ t('statistics.lifetime', { count: playerGames.length }) }}</h3>
           <StatisticsMetricGrid :items="statKeys.map((key) => ({ key, value: totals[key], label: t(`statistics.metric.${key}`) }))" />
-          <h3>{{ t('statistics.trends') }}</h3>
+          <h3 class="my-2.5 mt-[22px] text-[15px]">{{ t('statistics.trends') }}</h3>
           <label class="match-sync-field">{{ t('statistics.trendCount') }}
             <select v-model.number="trendCount">
               <option :value="5">5</option><option :value="10">10</option><option :value="20">20</option>
@@ -297,16 +297,16 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
           </label>
           <p v-if="!trend.length" class="statistics-hint">{{ t('statistics.noGames') }}</p>
           <template v-else>
-            <svg class="statistics-chart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <svg class="statistics-chart mt-3 h-[140px] w-full overflow-visible text-orange" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <polyline :points="trendPoints" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
               <circle v-for="(point, index) in trendPoints.split(' ')" :key="index" :cx="point.split(',')[0]" :cy="point.split(',')[1]" r="1.5" />
             </svg>
-            <ol class="statistics-trend-values">
+            <ol class="statistics-trend-values pl-5 text-xs leading-[1.7]">
               <li v-for="item in trend" :key="item.match.id">{{ matchLabel(item.match) }}: {{ item.stats[selectedMetric] }}</li>
             </ol>
           </template>
-          <h3>{{ t('statistics.perMatch') }}</h3>
-          <article v-for="item in playerGames" :key="item.match.id" class="statistics-match">
+          <h3 class="my-2.5 mt-[22px] text-[15px]">{{ t('statistics.perMatch') }}</h3>
+          <article v-for="item in playerGames" :key="item.match.id" class="statistics-match border-t border-line py-3.5 [&_.statistics-metrics]:mt-2.5">
             <strong>{{ matchLabel(item.match) }}</strong>
             <StatisticsMetricGrid :items="statKeys.map((key) => ({ key, value: item.stats[key], label: t(`statistics.metric.${key}`) }))" />
           </article>
@@ -316,12 +316,12 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
       <AppCard :title="t('statistics.history')">
         <p class="statistics-hint">{{ t('statistics.mappingHint') }}</p>
         <p v-if="!visibleHistory.length" class="statistics-hint">{{ t('statistics.noHistory') }}</p>
-        <article v-for="match in visibleHistory" :key="match.id" class="statistics-match">
+        <article v-for="match in visibleHistory" :key="match.id" class="statistics-match border-t border-line py-3.5">
           <strong>{{ matchLabel(match) }}</strong>
           <p class="statistics-hint">{{ t('statistics.snapshotTime', { date: new Date(match.snapshotUpdatedAt).toLocaleString() }) }}</p>
-          <div v-for="player in match.game.players.filter((p) => p.teamId === match.game.teams[0].id)" :key="player.id" class="statistics-link">
+          <div v-for="player in match.game.players.filter((p) => p.teamId === match.game.teams[0].id)" :key="player.id" class="statistics-link mt-2 flex items-center gap-3">
             <span>#{{ player.jerseyNumber || '—' }}</span>
-            <select :value="matchPlayerId(match, player.id, roster) ?? ''" :disabled="!match.canEdit || busy" :aria-label="t('statistics.linkPlayer', { number: player.jerseyNumber })" @change="updateLink(match, player.id, $event)">
+            <select class="min-h-[39px] min-w-0 flex-1 rounded-[7px] border border-line bg-panel p-[7px] text-ink" :value="matchPlayerId(match, player.id, roster) ?? ''" :disabled="!match.canEdit || busy" :aria-label="t('statistics.linkPlayer', { number: player.jerseyNumber })" @change="updateLink(match, player.id, $event)">
               <option value="">{{ t('statistics.unlinked') }}</option>
               <option v-for="person in roster" :key="person.id" :value="person.id"
                 :disabled="match.game.players.some((other) => other.id !== player.id && matchPlayerId(match, other.id, roster) === person.id)">
@@ -335,26 +335,3 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
     </template>
   </section>
 </template>
-
-<style scoped>
-.statistics-roster-editor summary { cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
-.statistics-roster-editor[open] summary { margin-bottom: 12px; }
-.statistics-card h3 { margin: 22px 0 10px; font-size: 15px; }
-.statistics-inline, .statistics-player-form { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
-.statistics-player-form label { min-width: 90px; }
-.statistics-team-select { margin-top: 16px; }
-.statistics-practice-filter { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
-select { min-height: 39px; padding: 7px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--panel); }
-.statistics-roster { padding: 0; list-style: none; }
-.statistics-roster li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.statistics-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(75px, 1fr)); gap: 8px; }
-.statistics-metrics div { display: grid; gap: 3px; padding: 10px; border-radius: 7px; background: var(--page); }
-.statistics-metrics strong { font-size: 20px; }
-.statistics-metrics span { color: var(--muted); font-size: 11px; }
-.statistics-chart { width: 100%; height: 140px; margin-top: 12px; color: var(--orange); overflow: visible; }
-.statistics-trend-values { padding-left: 20px; font-size: 12px; line-height: 1.7; }
-.statistics-match { padding: 14px 0; border-top: 1px solid var(--line); }
-.statistics-match .statistics-metrics { margin-top: 10px; }
-.statistics-link { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.statistics-link select { flex: 1; min-width: 0; }
-</style>
