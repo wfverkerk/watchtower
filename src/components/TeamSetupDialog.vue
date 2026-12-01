@@ -6,9 +6,9 @@ import { getRecommendedMatch, loadZoebasMatches, type ZoebasMatch } from '../ser
 import type { ZoebasTeam } from '../services/zoebasTeams'
 import { useSharedJerseyNumbers } from '../composables/useSharedJerseyNumbers'
 import RosterEditor from './RosterEditor.vue'
-import RosterPlayerRow from './RosterPlayerRow.vue'
+import OpponentRosterEditor from './OpponentRosterEditor.vue'
+import TeamMatchList from './TeamMatchList.vue'
 import OpponentTeamInput from './OpponentTeamInput.vue'
-import TeamLogo from './TeamLogo.vue'
 import TeamSelectionGrid from './TeamSelectionGrid.vue'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
 import BaseDialog from './BaseDialog.vue'
@@ -497,28 +497,19 @@ function stepCompleted(index: number) {
             <span>{{ t('teamSetup.opponentTeam') }}</span>
             <input v-model="opponentTeamName" type="text" maxlength="40" :placeholder="t('teamSetup.opponentTeamPlaceholder')">
           </label>
-          <div class="team-setup-roster-heading mt-4 flex items-center justify-between gap-2">
-            <h4 class="m-0 text-[13px] text-[#6f6d67]">{{ t('teamSetup.opponentPlayers') }}</h4>
-            <span class="text-[10px] text-[#85827b]">{{ t('teamSetup.participantCount', { count: enteredOpponentPlayers.length }) }}</span>
-          </div>
-          <div class="team-setup-player team-setup-column-heading mb-[5px] grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 text-[10px] font-semibold text-muted max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&>span:first-child]:text-center [&>span:last-child]:text-center" aria-hidden="true">
-            <span>#</span><span>{{ t('teamSetup.name') }}</span><span></span>
-          </div>
-          <div class="team-setup-roster grid gap-1.5">
-            <RosterPlayerRow
-              v-for="player in opponentPlayers"
-              :key="player.id"
-              :player="player"
-              :number-label="t('teamSetup.jerseyNumber')"
-              :name-label="t('teamSetup.playerName')"
-              @update:number="player.jerseyNumber = $event"
-              @update:name="player.name = $event"
-            >
-              <button class="team-setup-opponent-remove min-h-9 min-w-9 justify-self-center rounded-md border border-line bg-transparent text-base text-muted" type="button" :aria-label="t('teamSetup.removePlayer')" :title="t('teamSetup.removePlayer')" @click="opponentPlayers = opponentPlayers.filter((item) => item.id !== player.id)">×</button>
-            </RosterPlayerRow>
-          </div>
-          <button class="team-setup-add-player mt-2 min-h-[37px] w-full rounded-md border border-line bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#5f5d57]" type="button" @click="opponentPlayers.push(newOpponentPlayer())">+ {{ t('teamSetup.addPlayer') }}</button>
-          <p v-if="opponentError" class="team-setup-error">{{ opponentError }}</p>
+          <OpponentRosterEditor
+            :players="opponentPlayers"
+            :title="t('teamSetup.opponentPlayers')"
+            :count-label="t('teamSetup.participantCount', { count: enteredOpponentPlayers.length })"
+            :number-label="t('teamSetup.jerseyNumber')"
+            :name-label="t('teamSetup.playerName')"
+            present-label=""
+            :add-label="`+ ${t('teamSetup.addPlayer')}`"
+            :remove-label="t('teamSetup.removePlayer')"
+            :error="opponentError"
+            @add="opponentPlayers.push(newOpponentPlayer())"
+            @remove="opponentPlayers = opponentPlayers.filter((item) => item.id !== $event)"
+          />
         </section>
         <section v-if="step === 2 && !practice" class="team-setup-matches" aria-labelledby="team-match-heading">
           <h3 id="team-match-heading">{{ t('teamSetup.chooseMatch') }}</h3>
@@ -530,42 +521,32 @@ function stepCompleted(index: number) {
           <p v-if="matchLoading" class="team-setup-hint" role="status">{{ t('teamSetup.loadingMatches') }}</p>
           <p v-if="matchError" class="team-setup-error" role="alert">{{ matchError }}</p>
           <template v-else-if="!matchLoading && matches.length">
-            <h4>{{ t('teamSetup.program') }}</h4>
-            <p v-if="!upcomingMatches.length" class="team-setup-hint">{{ t('teamSetup.noUpcomingMatches') }}</p>
-            <button
-              v-for="match in upcomingMatches"
-              :key="match.id"
-              class="team-setup-match-option grid gap-[3px] rounded-[7px] border border-line bg-panel p-[9px_10px] text-left text-[10px] text-ink disabled:cursor-not-allowed disabled:opacity-55 [&.selected]:border-orange [&.selected]:bg-[color-mix(in_srgb,var(--orange)_8%,var(--panel))] [&>span]:text-muted [&_strong]:text-[11px]"
-              :class="{ selected: selectedMatchId === match.id }"
-              type="button"
-              :disabled="match.status === 'Cancelled'"
-              :aria-pressed="selectedMatchId === match.id"
-              @click="selectMatch(match)"
+            <TeamMatchList
+              :title="t('teamSetup.program')"
+              :matches="upcomingMatches"
+              :selected-id="selectedMatchId"
+              :recommended-id="recommendedMatch?.id"
+              :recommended-label="t('teamSetup.recommendedMatch')"
+              :cancelled-label="t('teamSetup.cancelledMatch')"
+              :format-date="formatMatchDate"
+              :format-venue="(venue) => t('teamSetup.venue', { venue })"
+              @select="selectMatch"
             >
-              <span class="team-setup-match-date">{{ formatMatchDate(match) }}</span>
-              <strong class="team-setup-match-teams flex flex-wrap items-center gap-1 [&_.team-logo]:size-5"><TeamLogo :name="match.homeTeamName" />{{ match.homeTeamName }} – <TeamLogo :name="match.awayTeamName" />{{ match.awayTeamName }}</strong>
-              <span v-if="match.venue">{{ t('teamSetup.venue', { venue: match.venue }) }}</span>
-              <span v-if="match.id === recommendedMatch?.id" class="team-setup-match-badge font-bold text-orange!">{{ t('teamSetup.recommendedMatch') }}</span>
-              <span v-if="match.status === 'Cancelled'" class="team-setup-match-badge font-bold text-orange!">{{ t('teamSetup.cancelledMatch') }}</span>
-            </button>
-            <h4>{{ t('teamSetup.results') }}</h4>
-            <p v-if="!pastMatches.length" class="team-setup-hint">{{ t('teamSetup.noPastMatches') }}</p>
-            <button
-              v-for="match in pastMatches"
-              :key="match.id"
-              class="team-setup-match-option grid gap-[3px] rounded-[7px] border border-line bg-panel p-[9px_10px] text-left text-[10px] text-ink disabled:cursor-not-allowed disabled:opacity-55 [&.selected]:border-orange [&.selected]:bg-[color-mix(in_srgb,var(--orange)_8%,var(--panel))] [&>span]:text-muted [&_strong]:text-[11px]"
-              :class="{ selected: selectedMatchId === match.id }"
-              type="button"
-              :disabled="match.status === 'Cancelled'"
-              :aria-pressed="selectedMatchId === match.id"
-              @click="selectMatch(match)"
+              <template #empty><p v-if="!upcomingMatches.length" class="team-setup-hint">{{ t('teamSetup.noUpcomingMatches') }}</p></template>
+            </TeamMatchList>
+            <TeamMatchList
+              :title="t('teamSetup.results')"
+              :matches="pastMatches"
+              :selected-id="selectedMatchId"
+              :recommended-id="recommendedMatch?.id"
+              :recommended-label="t('teamSetup.recommendedMatch')"
+              :cancelled-label="t('teamSetup.cancelledMatch')"
+              :format-date="formatMatchDate"
+              :format-venue="(venue) => t('teamSetup.venue', { venue })"
+              @select="selectMatch"
             >
-              <span class="team-setup-match-date">{{ formatMatchDate(match) }}</span>
-              <strong class="team-setup-match-teams flex flex-wrap items-center gap-1 [&_.team-logo]:size-5"><TeamLogo :name="match.homeTeamName" />{{ match.homeTeamName }} {{ match.homeScore ?? '–' }} – {{ match.awayScore ?? '–' }} <TeamLogo :name="match.awayTeamName" />{{ match.awayTeamName }}</strong>
-              <span v-if="match.venue">{{ t('teamSetup.venue', { venue: match.venue }) }}</span>
-              <span v-if="match.id === recommendedMatch?.id" class="team-setup-match-badge font-bold text-orange!">{{ t('teamSetup.recommendedMatch') }}</span>
-              <span v-if="match.status === 'Cancelled'" class="team-setup-match-badge font-bold text-orange!">{{ t('teamSetup.cancelledMatch') }}</span>
-            </button>
+              <template #empty><p v-if="!pastMatches.length" class="team-setup-hint">{{ t('teamSetup.noPastMatches') }}</p></template>
+            </TeamMatchList>
           </template>
           <p v-else-if="!matchLoading && !matchError" class="team-setup-hint">{{ t('teamSetup.noMatches') }}</p>
           <p v-if="!hasMatchSelection" class="team-setup-error">{{ t('teamSetup.chooseMatchRequired') }}</p>

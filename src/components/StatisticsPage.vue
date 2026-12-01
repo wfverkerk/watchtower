@@ -4,6 +4,7 @@ import AppButton from './ui/AppButton.vue'
 import AppCard from './ui/AppCard.vue'
 import AppNotice from './ui/AppNotice.vue'
 import FormField from './ui/FormField.vue'
+import StatisticsMetricGrid from './StatisticsMetricGrid.vue'
 import { errorMessage } from '../domain/guards'
 import { computed, onMounted, ref, watch } from 'vue'
 import { matchPlayerId, playerMatchStats, statKeys, sumPlayerStats, type PlayerStatKey } from '../domain/statistics'
@@ -283,9 +284,7 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
         </label>
         <template v-if="selectedPlayer">
           <h3>{{ t('statistics.lifetime', { count: playerGames.length }) }}</h3>
-          <div class="statistics-metrics">
-            <div v-for="key in statKeys" :key="key"><strong>{{ totals[key] }}</strong><span>{{ t(`statistics.metric.${key}`) }}</span></div>
-          </div>
+          <StatisticsMetricGrid :items="statKeys.map((key) => ({ key, value: totals[key], label: t(`statistics.metric.${key}`) }))" />
           <h3>{{ t('statistics.trends') }}</h3>
           <label class="match-sync-field">{{ t('statistics.trendCount') }}
             <select v-model.number="trendCount">
@@ -309,9 +308,7 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
           <h3>{{ t('statistics.perMatch') }}</h3>
           <article v-for="item in playerGames" :key="item.match.id" class="statistics-match">
             <strong>{{ matchLabel(item.match) }}</strong>
-            <div class="statistics-metrics">
-              <div v-for="key in statKeys" :key="key"><strong>{{ item.stats[key] }}</strong><span>{{ t(`statistics.metric.${key}`) }}</span></div>
-            </div>
+            <StatisticsMetricGrid :items="statKeys.map((key) => ({ key, value: item.stats[key], label: t(`statistics.metric.${key}`) }))" />
           </article>
         </template>
       </AppCard>
