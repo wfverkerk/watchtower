@@ -1,0 +1,166 @@
+import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
+import { errorMessage } from '../domain/guards'
+import { gameStartMs, groupByDay, groupTeams, localDateKey, scheduleBucket, type ScheduleGame } from '../domain/schedule'
+import { sessionPhase } from '../domain/sessionWindow'
+import { useFavoriteTeams } from './useFavoriteTeams'
+import { useOpponentTeams } from './useOpponentTeams'
+import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
+import { loadSchedule } from '../services/zoebasSchedule'
+
+export function useUpcomingGames(options: {
+  configured: Ref<boolean>
+  hasCurrentGame: Ref<boolean>
+  currentMatchId: Ref<string | null>
+}) {
+  const allSessions = ref<MatchSession[]>([])
+  const schedule = ref<ScheduleGame[]>([])
+  const scheduleError = ref('')
+  const error = ref('')
+  const loading = ref(false)
+  const now = ref(Date.now())
+  const { favorites, setFavorites } = useFavoriteTeams()
+  const { refreshOpponentTeams } = useOpponentTeams()
+  const mode = ref<'mine' | 'all'>(favorites.value.length ? 'mine' : 'all')
+  const editing = ref(false)
+  const draftFavorites = ref<string[]>([])
+  let timer: number | undefined
+  let lastRefresh = 0
+
+  const testTeamNames = computed(() => new Set(schedule.value
+    .filter((game) => game.id.startsWith('test-game'))
+    .flatMap((game) => [game.homeTeam, game.awayTeam])))
+  const zoebasTeamNames = computed(() => new Set(schedule.value.flatMap((game) => [
+    game.homeClub === 'Zoebas' ? game.homeTeam : null,
+    game.awayClub === 'Zoebas' ? game.awayTeam : null,
+  ]).filter((name): name is string => name !== null)))
+  const teamNames = computed(() => [...new Set(schedule.value.flatMap((game) => [game.homeTeam, game.awayTeam]))]
+    .filter((name) => zoebasTeamNames.value.has(name) || testTeamNames.value.has(name))
+    .sort((left, right) => left.localeCompare(right)))
+  const teamSections = computed(() => groupTeams(teamNames.value, testTeamNames.value))
+  const favoriteSections = computed(() => teamSections.value.map((section) => ({
+    group: section.group,
+    teams: section.teams.map((name) => ({ key: name, label: name })),
+  })))
+  const showMine = computed(() => mode.value === 'mine' && favorites.value.length > 0)
+  const visibleSchedule = computed(() => showMine.value
+    ? schedule.value.filter((game) => favorites.value.includes(game.homeTeam) || favorites.value.includes(game.awayTeam))
+    : schedule.value)
+  const selectableTeamNames = computed(() => teamNames.value.filter((name) => !testTeamNames.value.has(name)))
+  const allDraftSelected = computed(() => selectableTeamNames.value.length > 0
+    && selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)))
+  const openGames = computed(() => visibleSchedule.value.filter((game) => scheduleBucket(game, now.value) === 'open'))
+  const upcomingDays = computed(() => groupByDay(visibleSchedule.value.filter((game) => scheduleBucket(game, now.value) === 'upcoming')))
+  const historyGames = computed(() => visibleSchedule.value
+    .filter((game) => scheduleBucket(game, now.value) === 'history')
+    .sort((left, right) => gameStartMs(right) - gameStartMs(left)))
+  const historyDays = computed(() => groupByDay(historyGames.value))
+
+  function sessionForGame(game: ScheduleGame) {
+    return allSessions.value.find((session) => session.scheduleId === game.id)
+  }
+
+  function isCurrentGame(game: ScheduleGame) {
+    return !!options.currentMatchId.value && sessionForGame(game)?.id === options.currentMatchId.value
+  }
+
+  function canPick(game: ScheduleGame) {
+    if (isCurrentGame(game)) return true
+    if (options.hasCurrentGame.value) return false
+    const session = sessionForGame(game)
+    return session
+      ? session.status === 'open' || session.status === 'live'
+      : sessionPhase(new Date(gameStartMs(game)).toISOString(), now.value) === 'open'
+  }
+
+  function isLiveGame(game: ScheduleGame) {
+    return sessionForGame(game)?.status === 'live' || game.status.trim().toLowerCase() === 'live'
+  }
+
+  function selectAll() {
+    mode.value = 'all'
+    editing.value = false
+  }
+
+  function startEditing() {
+    draftFavorites.value = [...favorites.value]
+    editing.value = true
+  }
+
+  function selectMine() {
+    mode.value = 'mine'
+    if (!favorites.value.length) startEditing()
+    else editing.value = false
+  }
+
+  function toggleDraft(teamName: string) {
+    draftFavorites.value = draftFavorites.value.includes(teamName)
+      ? draftFavorites.value.filter((name) => name !== teamName)
+      : [...draftFavorites.value, teamName]
+  }
+
+  function pickAllTeams() {
+    draftFavorites.value = [...selectableTeamNames.value]
+  }
+
+  function clearTeams() {
+    draftFavorites.value = []
+  }
+
+  function saveMyTeams() {
+    setFavorites(draftFavorites.value)
+    mode.value = favorites.value.length ? 'mine' : 'all'
+    editing.value = false
+    void refresh()
+  }
+
+  async function refreshSchedule() {
+    try {
+      schedule.value = await loadSchedule()
+      scheduleError.value = ''
+    } catch (reason) {
+      console.error('Failed to load the schedule.', reason)
+      scheduleError.value = errorMessage(reason)
+    }
+    void refreshOpponentTeams()
+  }
+
+  async function refresh() {
+    if (loading.value || !options.configured.value) return
+    lastRefresh = Date.now()
+    loading.value = true
+    try {
+      allSessions.value = await listMatchSessions(true)
+      error.value = ''
+      await refreshSchedule()
+    } catch (reason) {
+      console.error('Failed to load match sessions.', reason)
+      error.value = errorMessage(reason)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function isExpandedDay(date: string, index: number) {
+    return date === localDateKey(new Date(now.value)) || index === 0
+  }
+
+  onMounted(() => {
+    void refresh()
+    window.addEventListener('online', refresh)
+    timer = window.setInterval(() => {
+      now.value = Date.now()
+      if (now.value - lastRefresh >= 30_000) void refresh()
+    }, 10_000)
+  })
+  onUnmounted(() => {
+    window.removeEventListener('online', refresh)
+    if (timer !== undefined) window.clearInterval(timer)
+  })
+
+  return {
+    error, scheduleError, loading, now, mode, editing, draftFavorites, favoriteSections,
+    showMine, openGames, upcomingDays, historyGames, historyDays, allDraftSelected,
+    sessionForGame, isCurrentGame, canPick, isLiveGame, isExpandedDay, refresh,
+    selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
+  }
+}
