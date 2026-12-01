@@ -2,7 +2,8 @@
 import ScorerRoleDialog from './ScorerRoleDialog.vue'
 import ScheduleSide from './ScheduleSide.vue'
 import ScheduleGameCard from './ScheduleGameCard.vue'
-import TeamSelectionGrid from './TeamSelectionGrid.vue'
+import FavoriteTeamEditor from './FavoriteTeamEditor.vue'
+import ScheduleDayList from './ScheduleDayList.vue'
 import AppButton from './ui/AppButton.vue'
 import AppCard from './ui/AppCard.vue'
 import AppNotice from './ui/AppNotice.vue'
@@ -326,16 +327,20 @@ onUnmounted(() => {
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
     <p v-if="checking" class="statistics-hint" role="status">{{ t('roles.checking') }}</p>
     <AppNotice v-if="scheduleError" tone="error" role="alert">{{ t('sessions.scheduleError') }}: {{ scheduleError }}</AppNotice>
-    <AppCard v-if="editing" class="my-teams-editor" :title="t('sessions.pickMyTeams')">
-      <div class="session-actions flex flex-wrap gap-2">
-        <AppButton :disabled="allDraftSelected" @click="pickAllTeams">{{ t('sessions.selectAllTeams') }}</AppButton>
-        <AppButton :disabled="!draftFavorites.length" @click="clearTeams">{{ t('sessions.deselectAllTeams') }}</AppButton>
-      </div>
-      <TeamSelectionGrid variant="favorite" :sections="favoriteSections" :selected="draftFavorites" @select="toggleDraft" />
-      <div class="session-actions flex flex-wrap gap-2">
-        <AppButton variant="primary" :disabled="!draftFavorites.length" @click="saveMyTeams">{{ t('sessions.saveMyTeams') }}</AppButton>
-      </div>
-    </AppCard>
+    <FavoriteTeamEditor
+      v-if="editing"
+      :title="t('sessions.pickMyTeams')"
+      :sections="favoriteSections"
+      :selected="draftFavorites"
+      :all-selected="allDraftSelected"
+      :select-all-label="t('sessions.selectAllTeams')"
+      :deselect-all-label="t('sessions.deselectAllTeams')"
+      :save-label="t('sessions.saveMyTeams')"
+      @select="toggleDraft"
+      @select-all="pickAllTeams"
+      @deselect-all="clearTeams"
+      @save="saveMyTeams"
+    />
     <template v-if="!editing">
     <AppCard>
       <p v-if="!openGames.length && !practiceGame" class="statistics-hint">{{ t('sessions.openEmpty') }}</p>
@@ -375,25 +380,32 @@ onUnmounted(() => {
         </div>
       </ScheduleGameCard>
     </AppCard>
-    <AppCard :title="t('sessions.upcomingTitle')">
-      <p v-if="!upcomingDays.length" class="statistics-hint">{{ t('sessions.upcomingEmpty') }}</p>
-      <details v-for="(day, index) in upcomingDays" :key="day.date" class="history-day border-t border-line py-2" :open="isExpandedDay(day.date, index)">
-        <summary class="schedule-day-summary cursor-pointer py-1.5 font-bold capitalize [&_small]:ml-1.5 [&_small]:font-normal [&_small]:opacity-70">{{ formatDay(day.date) }} <small>{{ day.games.length }}</small></summary>
-        <ScheduleGameCard v-for="game in day.games" :key="game.id" :game="game" mode="upcoming" />
-      </details>
-    </AppCard>
-    <AppCard :title="t('sessions.historyTitle')">
-      <p v-if="!historyGames.length" class="statistics-hint">{{ t('sessions.historyEmpty') }}</p>
-      <details v-for="day in historyDays" :key="day.date" class="history-day border-t border-line py-2">
-        <summary class="cursor-pointer py-1.5 font-bold capitalize [&_small]:ml-1.5 [&_small]:font-normal [&_small]:opacity-70">{{ formatDay(day.date) }} <small>{{ day.games.length }}</small></summary>
-        <ScheduleGameCard v-for="game in day.games" :key="game.id" :game="game" mode="history">
+    <ScheduleDayList
+      :title="t('sessions.upcomingTitle')"
+      :days="upcomingDays"
+      :empty="t('sessions.upcomingEmpty')"
+      :format-day="formatDay"
+      :expanded="isExpandedDay"
+    >
+      <template #game="{ game }">
+        <ScheduleGameCard :game="game" mode="upcoming" />
+      </template>
+    </ScheduleDayList>
+    <ScheduleDayList
+      :title="t('sessions.historyTitle')"
+      :days="historyDays"
+      :empty="t('sessions.historyEmpty')"
+      :format-day="formatDay"
+    >
+      <template #game="{ game }">
+        <ScheduleGameCard :game="game" mode="history">
           <span class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold" :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'">{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span>
           <div v-if="sessionForGame(game)?.canReview && sessionForGame(game)?.status === 'in_review'" class="session-actions flex flex-wrap gap-2">
             <AppButton variant="primary" @click="finalizeSession(sessionForGame(game)!.id)">{{ t('sessions.finalise') }}</AppButton>
           </div>
         </ScheduleGameCard>
-      </details>
-    </AppCard>
+      </template>
+    </ScheduleDayList>
     </template>
     <div v-if="!editing && showMine" class="session-actions my-teams-change mt-4 flex flex-wrap gap-2">
       <AppButton @click="startEditing">{{ t('sessions.changeMyTeams') }}</AppButton>
