@@ -23,6 +23,7 @@
 @custom-variant landscape-coarse (@media (orientation: landscape) and (pointer: coarse));
 @custom-variant landscape-short (@media (orientation: landscape) and (max-height: 600px));
 
+@layer components {
 .statistics-page, .sessions-page { display: grid; gap: 16px; padding-bottom: 32px; }
 .statistics-card { padding: 20px; }
 .statistics-card h2 { font-size: 20px; }
@@ -78,7 +79,9 @@
 .live-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; text-align: center; }
 .live-score b { font-size: 32px; white-space: nowrap; }
 @media (max-width: 600px) { .statistics-card { padding: 16px; } }
+}
 
+@layer base {
 :root {
   font-family: 'DM Sans', sans-serif;
   color: #242323;
@@ -115,7 +118,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   outline-offset: 2px;
 }
 button:disabled { cursor: not-allowed; }
+}
 
+@layer components {
 .sync-dot-offline { background: #d78a34; }
 .sync-dot-syncing { background: #5d72d9; }
 .sync-dot-error { background: #c65a51; }
@@ -513,4 +518,5 @@ h2 { margin-bottom: 0; font-size: 16px; }
   #app input:not([type='checkbox']):not([type='radio']),
   #app select,
   #app textarea { font-size: 16px; }
+}
 }
