@@ -9,12 +9,13 @@ import RosterEditor from './RosterEditor.vue'
 import RosterPlayerRow from './RosterPlayerRow.vue'
 import OpponentTeamInput from './OpponentTeamInput.vue'
 import TeamLogo from './TeamLogo.vue'
+import TeamSelectionGrid from './TeamSelectionGrid.vue'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
 import BaseDialog from './BaseDialog.vue'
 import AppButton from './ui/AppButton.vue'
 import { loadStatisticsRoster, loadStatisticsTeams, type StatisticsPlayer } from '../services/statistics'
 import { getSupabaseClient } from '../services/supabaseClient'
-import { groupTeams, teamGroupLabelKeys } from '../domain/schedule'
+import { groupTeams } from '../domain/schedule'
 
 const props = defineProps<{
   profiles: TeamProfile[]
@@ -109,6 +110,10 @@ const teamSections = computed(() => groupTeams([...new Set(availableTeams.value.
     group: section.group,
     teams: section.teams.flatMap((name) => availableTeams.value.filter((team) => team.name === name)),
   })))
+const catalogSections = computed(() => teamSections.value.map((section) => ({
+  group: section.group,
+  teams: section.teams.map((team) => ({ key: team.id, label: team.name })),
+})))
 const currentProfile = computed(() =>
   draftProfiles.value.find((profile) => profile.id === selected.value[0]) ?? null,
 )
@@ -472,15 +477,12 @@ function stepCompleted(index: number) {
           <p v-if="catalogLoading" class="team-setup-hint" role="status">{{ t('teamSetup.loadingClubTeams') }}</p>
           <p v-if="catalogCached" class="team-setup-hint" role="status">{{ t('teamSetup.cachedTeams') }}</p>
           <p v-else-if="!catalogError && !availableTeams.length" class="team-setup-hint" role="status">{{ t('teamSetup.noTeamsWithPlayers') }}</p>
-          <div v-for="section in teamSections" :key="section.group" class="favorite-team-section">
-            <h3 :id="`team-group-${section.group}`">{{ t(teamGroupLabelKeys[section.group]) }}</h3>
-            <div class="team-setup-team-grid grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2" role="group" :aria-labelledby="`team-group-${section.group}`">
-              <button v-for="team in section.teams" :key="team.id" type="button"
-                class="flex min-h-12 items-center justify-center gap-2 rounded-[7px] border border-line bg-panel p-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-orange focus-visible:outline-offset-2 aria-pressed:border-orange aria-pressed:bg-[color-mix(in_srgb,var(--orange)_12%,var(--panel))]"
-                :aria-pressed="selectedCatalogTeamId === team.id" :disabled="jerseySaving"
-                @click="selectedCatalogTeamId = team.id"><TeamLogo :name="team.name" /><span>{{ team.name }}</span></button>
-            </div>
-          </div>
+          <TeamSelectionGrid
+            :sections="catalogSections"
+            :selected="selectedCatalogTeamId ? [selectedCatalogTeamId] : []"
+            :disabled="jerseySaving"
+            @select="selectedCatalogTeamId = $event"
+          />
           <div v-if="localOnly" class="team-setup-field flex min-w-0 flex-1 flex-col gap-[5px] text-[10px] font-semibold text-[#77756e]">
             <label for="local-team-name">{{ t('sessions.localTeam') }}</label>
             <input id="local-team-name" v-model="localTeamName" type="text" maxlength="60">
