@@ -177,10 +177,6 @@ h2 { margin-bottom: 0; font-size: 16px; }
 .foul-type-picker h3 { margin: 0 0 7px; color: var(--muted); font-size: 11px; text-transform: uppercase; }
 .period-label { color: var(--muted); font-size: 11px; }
 .lineup-count { margin: -7px 0 10px; color: #85827b; font-size: 11px; }
-.lineup-player-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 50vh; overflow-y: auto; }
-.lineup-player-grid .picker-player { min-height: 72px; border-color: #e5e2dc; background: #faf9f7; }
-.lineup-player-grid .picker-player.selected { border-color: #478c59; color: white; background: #478c59; }
-.lineup-player-grid .picker-player.selected .jersey-number { color: #397f4c; background: white; }
 .activity-enter-active { animation: activity-entry .9s ease-out; }
 @keyframes activity-entry {
   from { opacity: 0; transform: translateY(-8px); background-color: color-mix(in srgb, var(--activity-color) 28%, transparent); }
@@ -202,21 +198,14 @@ h2 { margin-bottom: 0; font-size: 16px; }
   .logging-panel, .activity-panel { min-height: auto; padding: 19px 17px; }
   .action-card { min-height: 63px; }
   .player-picker-backdrop { align-items: end; }
-  .user-profile-page { min-height: calc(100dvh - 62px); padding: 12px 0; }
-  .user-profile-onboarding { padding: 18px 15px 14px; }
-  .player-form { flex-wrap: wrap; }
-  .add-player-button, .cancel-edit { flex: 1; }
 }
 
 @media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
-  .team-setup-page, .user-profile-page { min-height: 0; }
-  .team-setup-home-card, .user-profile-onboarding { max-height: none; overflow: visible; }
+  .team-setup-home-card { max-height: none; overflow: visible; }
   .team-setup-home-card .team-setup-team { overflow: visible; }
 }
 
 @media (max-width: 390px) {
-  .app-footer { align-items: flex-end; }
-  .footer-copy { flex-wrap: wrap; gap: 5px; }
   .scoreboard { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); }
   .team-name { width: 100%; padding-inline: 1px; }
   .team-score { --team-name-size: 12px; }
@@ -266,23 +255,15 @@ h2 { margin-bottom: 0; font-size: 16px; }
 :root[data-theme='dark'] .topbar,
 :root[data-theme='dark'] .panel,
 :root[data-theme='dark'] .live-pill,
-:root[data-theme='dark'] .team-switch button.selected,
 :root[data-theme='dark'] .player-choice,
 :root[data-theme='dark'] .roster-edit,
-:root[data-theme='dark'] .roster-remove,
-:root[data-theme='dark'] .player-input input,
-:root[data-theme='dark'] .cancel-edit,
 :root[data-theme='dark'] .lineup-change-button,
-:root[data-theme='dark'] .picker-close,
-:root[data-theme='dark'] .player-select,
-:root[data-theme='dark'] .add-player input,
-:root[data-theme='dark'] .add-player button,
 :root[data-theme='dark'] .action-card,
 :root[data-theme='dark'] .share-match-button,
 :root[data-theme='dark'] .match-dialog-close,
 :root[data-theme='dark'] .activity-mark,
 :root[data-theme='dark'] .activity-edit,
-:root[data-theme='dark'] .court-toggle {
+:root[data-theme='dark'] .match-dialog-close {
   border-color: var(--line);
 }
 
@@ -290,36 +271,13 @@ h2 { margin-bottom: 0; font-size: 16px; }
 :root[data-theme='dark'] .offline-indicator,
 :root[data-theme='dark'] .text-button,
 :root[data-theme='dark'] .live-pill,
-:root[data-theme='dark'] .versus,
-:root[data-theme='dark'] .team-switch button,
-:root[data-theme='dark'] .roster-heading > span,
 :root[data-theme='dark'] .player-choice,
-:root[data-theme='dark'] .roster-edit,
-:root[data-theme='dark'] .roster-empty,
-:root[data-theme='dark'] .player-input,
-:root[data-theme='dark'] .player-input input,
-:root[data-theme='dark'] .cancel-edit,
-:root[data-theme='dark'] .roster-requirement,
 :root[data-theme='dark'] .lineup-change-button,
-:root[data-theme='dark'] .shot-location-picker h3,
-:root[data-theme='dark'] .shot-location-hint,
-:root[data-theme='dark'] .picker-close,
 :root[data-theme='dark'] .picker-cancel,
 :root[data-theme='dark'] .scoring-player-list h3,
-:root[data-theme='dark'] .court-status,
-:root[data-theme='dark'] .court-toggle,
 :root[data-theme='dark'] .lineup-count,
-:root[data-theme='dark'] .field-label,
-:root[data-theme='dark'] .player-select,
-:root[data-theme='dark'] .add-player button,
 :root[data-theme='dark'] .action-card,
-:root[data-theme='dark'] .action-icon,
 :root[data-theme='dark'] .share-match-button,
-:root[data-theme='dark'] .helper-text,
-:root[data-theme='dark'] .activity-mark,
-:root[data-theme='dark'] .activity-description strong,
-:root[data-theme='dark'] .activity-description span,
-:root[data-theme='dark'] .activity-row time,
 :root[data-theme='dark'] .activity-edit,
 :root[data-theme='dark'] .empty-state,
 :root[data-theme='dark'] .empty-state strong,
@@ -330,21 +288,12 @@ h2 { margin-bottom: 0; font-size: 16px; }
   color: var(--muted);
 }
 
-:root[data-theme='dark'] .team-switch,
-:root[data-theme='dark'] .team-switch button.selected,
 :root[data-theme='dark'] .player-choice,
 :root[data-theme='dark'] .roster-edit,
-:root[data-theme='dark'] .roster-remove,
-:root[data-theme='dark'] .player-input input,
-:root[data-theme='dark'] .cancel-edit,
 :root[data-theme='dark'] .lineup-change-button,
-:root[data-theme='dark'] .player-select,
-:root[data-theme='dark'] .add-player input,
-:root[data-theme='dark'] .add-player button,
 :root[data-theme='dark'] .action-card,
 :root[data-theme='dark'] .match-sync-field input,
 :root[data-theme='dark'] .activity-edit,
-:root[data-theme='dark'] .court-toggle,
 :root[data-theme='dark'] .picker-cancel {
   background: var(--control);
 }
@@ -370,8 +319,6 @@ h2 { margin-bottom: 0; font-size: 16px; }
 :root[data-theme='dark'] .backcourt-strip { color: #e1e9df; }
 :root[data-theme='dark'] .backcourt-strip.selected { color: white; background: rgb(57 120 75 / 90%); }
 
-  :root[data-theme='dark'] .team-switch { background: var(--raised); }
-  :root[data-theme='dark'] .team-switch button.selected { color: var(--ink); }
   :root[data-theme='dark'] .player-choice:hover,
   :root[data-theme='dark'] .share-match-button:hover,
   :root[data-theme='dark'] .activity-edit:hover { background: var(--hover); }
@@ -387,15 +334,10 @@ h2 { margin-bottom: 0; font-size: 16px; }
   :root[data-theme='dark'] .start-button:disabled,
   :root[data-theme='dark'] .picker-confirm:disabled { color: #8d929c; background: #30343c; }
   :root[data-theme='dark'] .jersey-number { color: #ffad86; background: #422d28; }
-  :root[data-theme='dark'] .roster-remove { color: #e28e7c; }
-  :root[data-theme='dark'] .roster-empty { border-color: #424751; }
-  :root[data-theme='dark'] .player-input input::placeholder,
-  :root[data-theme='dark'] .add-player input::placeholder { color: #777f8d; }
   :root[data-theme='dark'] .form-error { color: #ff8e7a; }
   :root[data-theme='dark'] .team-setup-backdrop { background: #08090dcc; }
   :root[data-theme='dark'] .team-setup-close,
   :root[data-theme='dark'] .team-setup-steps button,
-  :root[data-theme='dark'] .team-setup-add-team,
   :root[data-theme='dark'] .team-setup-add-player,
   :root[data-theme='dark'] .team-setup-player input,
   :root[data-theme='dark'] .team-setup-field input,
@@ -429,29 +371,10 @@ h2 { margin-bottom: 0; font-size: 16px; }
   .game-live .score-value { font-size: clamp(42px, 12vw, 58px); }
   .game-live .score-middle { gap: 3px; }
   .game-live .live-pill { padding: 3px 5px; font-size: 7px; letter-spacing: .3px; }
-  .game-live .versus { display: none; }
   .game-live .start-button { width: 52px; justify-content: center; padding: 5px 4px; font-size: 9px; }
   .game-live .start-button > span { display: none; }
   .game-live .content-grid { gap: 8px; margin-top: 8px; }
   .game-live .logging-panel { padding: 12px; }
-  .game-live .player-select-label { margin: 0 0 7px; font-size: 10px; }
-  .game-live .player-button-grid {
-    max-height: 216px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .game-live .live-player-choice {
-    position: relative;
-    min-height: 66px;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 5px 3px;
-    text-align: center;
-  }
-  .game-live .live-player-choice .jersey-number { width: 29px; height: 29px; flex-basis: 29px; font-size: 13px; }
-  .game-live .live-player-choice .player-choice-name { flex: initial; max-width: 100%; font-size: 10px; }
-  .game-live .live-player-choice .selected-check { position: absolute; top: 3px; right: 5px; font-size: 10px; }
   .game-live .divider { margin: 11px 0; }
   .game-live .action-group + .action-group { margin-top: 12px; }
   .game-live .action-label { margin-bottom: 6px; font-size: 9px; }
@@ -470,7 +393,6 @@ h2 { margin-bottom: 0; font-size: 16px; }
 
 @media (max-width: 700px) and (max-height: 700px) {
   .game-live .player-picker { padding: 6px; }
-  .game-live .player-picker-heading { margin-bottom: 4px; }
   .game-live .scoring-player-list h3 { margin-bottom: 4px; }
   .game-live .shot-location-picker h3 { margin-bottom: 2px; font-size: 11px; }
   .game-live .backcourt-strip { min-height: 20px; font-size: 9px; }
@@ -551,12 +473,9 @@ h2 { margin-bottom: 0; font-size: 16px; }
     overflow-y: auto;
     border-radius: 10px;
   }
-  .game-live .player-picker-heading { margin-bottom: 5px; }
-  .game-live .player-picker-heading h2 { font-size: 16px; }
   .game-live .event-flow-progress { margin-bottom: 5px; }
   .game-live .event-flow-grid,
-  .game-live .lineup-player-grid,
-  .game-live .player-picker-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .game-live .lineup-player-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
   .game-live .event-flow-player { min-height: 58px; }
   .game-live .event-flow-number { font-size: 21px; }
   .game-live .event-flow-name { font-size: 11px; -webkit-line-clamp: 2; }
@@ -585,9 +504,7 @@ h2 { margin-bottom: 0; font-size: 16px; }
   .activity-undo > span[aria-hidden='true'] { margin-right: 0; }
   .game-live .scoreboard { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); padding-inline: 6px; }
   .game-live .start-button { width: 48px; }
-  .game-live .live-player-choice .player-choice-name { font-size: 9px; }
   .game-live .action-card { min-height: 51px; font-size: 9px; }
-  .game-live .player-picker-grid { gap: 6px; }
   .game-live .picker-player .player-choice-name { font-size: 10px; }
 }
 
