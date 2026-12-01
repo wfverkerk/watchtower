@@ -63,11 +63,11 @@ function moveOpponentSpot(event: KeyboardEvent) {
 </script>
 
 <template>
-  <section class="shot-location-picker" :aria-label="t('picker.shotLocation')">
-    <h3>{{ t('picker.shotLocation') }}</h3>
-    <div class="shot-court-board">
+  <section class="shot-location-picker min-w-0" :aria-label="t('picker.shotLocation')">
+    <h3 class="mb-1.5 text-[13px] font-bold text-[#6f6d67] dark:text-muted">{{ t('picker.shotLocation') }}</h3>
+    <div class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-[7px] border border-[#9a7958] bg-[#c5aa86]">
       <button
-        class="opponent-court"
+        class="opponent-court absolute inset-x-0 top-0 bottom-[9%] block w-full touch-manipulation overflow-hidden border-0 bg-transparent p-0"
         type="button"
         :aria-label="t('picker.opponentCourt')"
         aria-describedby="shot-location-hint"
@@ -95,7 +95,7 @@ function moveOpponentSpot(event: KeyboardEvent) {
         </svg>
       </button>
       <button
-        class="backcourt-strip"
+        class="backcourt-strip absolute inset-x-0 bottom-0 h-[9%] min-h-5 w-full border-0 bg-transparent px-1 py-0 text-[10px] font-bold text-[#fff3df] [&.selected]:bg-[rgb(71_140_89/90%)] [&.selected]:text-white"
         :class="{ selected: location?.area === 'own' }"
         type="button"
         :aria-pressed="location?.area === 'own'"
@@ -103,7 +103,7 @@ function moveOpponentSpot(event: KeyboardEvent) {
         @click="emit('update:location', { area: 'own' })"
       >{{ t('picker.backcourt') }}</button>
     </div>
-    <p id="shot-location-hint" class="shot-location-hint">
+    <p id="shot-location-hint" class="shot-location-hint mt-[5px] text-[9px] leading-[1.3] text-[#85827b] dark:text-muted">
       {{ location?.area === 'own' ? t('picker.backcourtSelected') : location?.area === 'opponent' ? t('picker.locationSelected', { x: location.x, y: location.y }) : t('picker.courtInstruction') }}
     </p>
   </section>
