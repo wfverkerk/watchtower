@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useLocale } from '../i18n/useLocale'
 import type { Player, StatType } from '../domain/game'
+import GameActionButton from './GameActionButton.vue'
 
 const { t, displayPlayerName } = useLocale()
 
@@ -22,28 +23,28 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="panel logging-panel">
-    <div v-if="!gameStarted" class="section-title">
+  <section class="panel logging-panel min-h-[450px] p-[22px_23px] max-sm:min-h-0 max-sm:p-[19px_17px]">
+    <div v-if="!gameStarted" class="section-title flex items-start justify-between [&_.eyebrow]:mb-[5px]">
       <div>
         <p class="eyebrow">{{ t('controls.prepare') }}</p>
         <h2>{{ t('controls.enterPlayers') }}</h2>
       </div>
-      <span class="step-number">01</span>
+      <span class="step-number font-display text-[11px] font-bold text-[#d7d4ce]">01</span>
     </div>
 
     <template v-if="!gameStarted">
-      <div class="roster-heading">
-        <p class="field-label">{{ t('controls.roster', { side: t(teamId === 'home' ? 'controls.homeSide' : 'controls.awaySide') }) }}</p>
-        <span>{{ t('controls.onCourtCount', { count: teamPlayers.filter((player) => player.isOnCourt).length }) }}</span>
+      <div class="roster-heading mb-[7px] flex items-center justify-between">
+        <p class="field-label m-0">{{ t('controls.roster', { side: t(teamId === 'home' ? 'controls.homeSide' : 'controls.awaySide') }) }}</p>
+        <span class="text-[9px] text-[#a09e97]">{{ t('controls.onCourtCount', { count: teamPlayers.filter((player) => player.isOnCourt).length }) }}</span>
       </div>
-      <ul v-if="teamPlayers.length" class="pregame-roster">
-        <li v-for="player in teamPlayers" :key="player.id">
+      <ul v-if="teamPlayers.length" class="pregame-roster mb-2.5 grid max-h-[154px] list-none gap-1.5 overflow-y-auto p-0">
+        <li v-for="player in teamPlayers" :key="player.id" class="flex justify-between gap-2 text-xs [&>span:last-child]:text-[10px] [&>span:last-child]:text-muted">
           <span>{{ player.jerseyNumber ? `#${player.jerseyNumber} ` : '' }}{{ displayPlayerName(player.name) }}</span>
           <span>{{ player.isOnCourt ? t('controls.court') : t('controls.bench') }}</span>
         </li>
       </ul>
       <p v-else class="roster-empty">{{ t('controls.addRosterPrompt') }}</p>
-      <div class="pregame-roster-actions">
+      <div class="pregame-roster-actions flex flex-wrap gap-2">
         <button class="team-setup-secondary" type="button" @click="emit('edit-roster')">{{ t('scoreboard.editPlayers') }}</button>
         <button class="team-setup-secondary" type="button" @click="emit('edit-lineup')">{{ t('controls.chooseLineup') }}</button>
       </div>
@@ -53,71 +54,45 @@ const emit = defineEmits<{
     </template>
 
     <template v-else>
-      <div class="action-group">
-        <p class="field-label action-label">{{ t('controls.shots') }}</p>
-        <div class="action-grid">
-          <button class="action-card scoring" :aria-label="t('controls.freeThrowMade')" @click="emit('add-action', 'score', 1)">
-            <span class="action-icon">+FT</span>
-          </button>
-          <button class="action-card scoring" :aria-label="t('controls.twoPointMade')" @click="emit('add-action', 'score', 2)">
-            <span class="action-icon">+2</span>
-          </button>
-          <button class="action-card scoring" :aria-label="t('controls.threePointMade')" @click="emit('add-action', 'score', 3)">
-            <span class="action-icon">+3</span>
-          </button>
-          <button class="action-card missed-shot" :aria-label="t('controls.freeThrowMissed')" @click="emit('add-action', 'missed_shot', 1)">
-            <span class="action-icon missed-score-label">FT</span>
-          </button>
-          <button class="action-card missed-shot" :aria-label="t('controls.twoPointMissed')" @click="emit('add-action', 'missed_shot', 2)">
-            <span class="action-icon missed-score-label">2</span>
-          </button>
-          <button class="action-card missed-shot" :aria-label="t('controls.threePointMissed')" @click="emit('add-action', 'missed_shot', 3)">
-            <span class="action-icon missed-score-label">3</span>
-          </button>
+      <div class="action-group [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px]">{{ t('controls.shots') }}</p>
+        <div class="action-grid grid grid-cols-3 gap-2">
+          <GameActionButton icon="+FT" variant="scoring" :aria-label="t('controls.freeThrowMade')" @click="emit('add-action', 'score', 1)" />
+          <GameActionButton icon="+2" variant="scoring" :aria-label="t('controls.twoPointMade')" @click="emit('add-action', 'score', 2)" />
+          <GameActionButton icon="+3" variant="scoring" :aria-label="t('controls.threePointMade')" @click="emit('add-action', 'score', 3)" />
+          <GameActionButton icon="FT" variant="missed" :aria-label="t('controls.freeThrowMissed')" @click="emit('add-action', 'missed_shot', 1)" />
+          <GameActionButton icon="2" variant="missed" :aria-label="t('controls.twoPointMissed')" @click="emit('add-action', 'missed_shot', 2)" />
+          <GameActionButton icon="3" variant="missed" :aria-label="t('controls.threePointMissed')" @click="emit('add-action', 'missed_shot', 3)" />
         </div>
       </div>
-      <div class="action-group">
-        <p class="field-label action-label">{{ t('scoreboard.opponentScore') }}</p>
-        <div class="action-grid" role="group" :aria-label="t('scoreboard.opponentScore')">
-          <button
+      <div class="action-group [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px]">{{ t('scoreboard.opponentScore') }}</p>
+        <div class="action-grid grid grid-cols-3 gap-2" role="group" :aria-label="t('scoreboard.opponentScore')">
+          <GameActionButton
             v-for="value in ([1, 2, 3] as const)"
             :key="value"
-            class="action-card opponent-scoring"
-            type="button"
+            :icon="`+${value}`"
+            variant="opponent"
             :aria-label="t(value === 1 ? 'scoreboard.addOpponentPoint' : 'scoreboard.addOpponentPoints', { count: value })"
             @click="emit('opponent-score', value)"
-          ><span class="action-icon">+{{ value }}</span></button>
+          />
         </div>
       </div>
-      <div class="action-group">
-        <p class="field-label action-label">{{ t('controls.rebounds') }}</p>
-        <div class="action-grid" :class="{ 'action-grid-two': expertMode }">
-          <button v-if="!expertMode" class="action-card" @click="emit('add-action', 'rebound')">
-            <span class="action-icon">↕</span><span>{{ t('controls.rebound') }}</span>
-          </button>
-          <button v-if="expertMode" class="action-card" @click="emit('add-action', 'offensive_rebound')">
-            <span class="action-icon">↗</span><span>{{ t('controls.offensive') }}</span>
-          </button>
-          <button v-if="expertMode" class="action-card" @click="emit('add-action', 'defensive_rebound')">
-            <span class="action-icon">↙</span><span>{{ t('controls.defensive') }}</span>
-          </button>
+      <div class="action-group [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px]">{{ t('controls.rebounds') }}</p>
+        <div class="action-grid grid gap-2" :class="expertMode ? 'action-grid-two grid-cols-2' : 'grid-cols-3'">
+          <GameActionButton v-if="!expertMode" icon="↕" @click="emit('add-action', 'rebound')">{{ t('controls.rebound') }}</GameActionButton>
+          <GameActionButton v-if="expertMode" icon="↗" @click="emit('add-action', 'offensive_rebound')">{{ t('controls.offensive') }}</GameActionButton>
+          <GameActionButton v-if="expertMode" icon="↙" @click="emit('add-action', 'defensive_rebound')">{{ t('controls.defensive') }}</GameActionButton>
         </div>
       </div>
-      <div class="action-group">
-        <p class="field-label action-label">{{ t('controls.otherActions') }}</p>
-        <div class="action-grid">
-          <button class="action-card" @click="emit('add-action', 'turnover')">
-            <span class="action-icon">↻</span><span>{{ t('controls.turnover') }}</span>
-          </button>
-          <button class="action-card" @click="emit('add-action', 'foul')">
-            <span class="action-icon">!</span><span>{{ t('controls.foul') }}</span>
-          </button>
-          <button class="action-card" @click="emit('add-action', 'block')">
-            <span class="action-icon">▰</span><span>{{ t('controls.block') }}</span>
-          </button>
-          <button class="action-card" @click="emit('add-action', 'steal')">
-            <span class="action-icon">↗</span><span>{{ t('controls.steal') }}</span>
-          </button>
+      <div class="action-group [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px]">{{ t('controls.otherActions') }}</p>
+        <div class="action-grid grid grid-cols-3 gap-2">
+          <GameActionButton icon="↻" @click="emit('add-action', 'turnover')">{{ t('controls.turnover') }}</GameActionButton>
+          <GameActionButton icon="!" @click="emit('add-action', 'foul')">{{ t('controls.foul') }}</GameActionButton>
+          <GameActionButton icon="▰" @click="emit('add-action', 'block')">{{ t('controls.block') }}</GameActionButton>
+          <GameActionButton icon="↗" @click="emit('add-action', 'steal')">{{ t('controls.steal') }}</GameActionButton>
         </div>
       </div>
     </template>

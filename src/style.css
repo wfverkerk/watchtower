@@ -189,21 +189,11 @@ h2 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.7px; }
 .start-button.started { color: #9c4c30; background: #fff0e8; }
 
 .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-.logging-panel, .activity-panel { min-height: 450px; padding: 22px 23px; }
-.section-title { display: flex; justify-content: space-between; align-items: flex-start; }
-.section-title .eyebrow { margin-bottom: 5px; }
+.activity-panel { min-height: 450px; padding: 22px 23px; }
 .activity-header-actions { display: flex; align-items: center; gap: 10px; }
 .activity-undo { white-space: nowrap; }
 .text-button .activity-undo-label { margin: 0; font-size: inherit; vertical-align: baseline; }
 h2 { margin-bottom: 0; font-size: 16px; }
-.step-number { color: #d7d4ce; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; }
-.roster-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 0 7px; }
-.roster-heading .field-label { margin: 0; }
-.roster-heading > span { color: #a09e97; font-size: 9px; }
-.pregame-roster { display: grid; gap: 6px; max-height: 154px; overflow-y: auto; margin: 0 0 10px; padding: 0; list-style: none; }
-.pregame-roster li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
-.pregame-roster li span:last-child { color: var(--muted); font-size: 10px; }
-.pregame-roster-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .form-error { margin: 7px 0 0; color: #b9472c; font-size: 9px; }
 .start-button:disabled { cursor: not-allowed; color: #aaa79f; background: #e8e6e1; }
 .lineup-change-button { width: 32px; min-height: 32px; flex: 0 0 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; color: #67655f; background: white; font-size: 18px; font-weight: 600; }
@@ -277,36 +267,6 @@ h2 { margin-bottom: 0; font-size: 16px; }
 .lineup-player-grid .picker-player.selected .jersey-number { color: #397f4c; background: white; }
 .field-label { display: block; margin-bottom: 7px; color: #6f6d67; font-size: 10px; font-weight: 600; }
 .divider { height: 1px; margin: 17px 0; background: var(--line); }
-.action-label { margin-bottom: 9px; }
-.action-group + .action-group { margin-top: 15px; }
-.action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.action-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.action-card { min-height: 67px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid #eeece7; border-radius: 7px; color: #5f5d57; background: white; font-size: 9px; transition: border-color .15s, background .15s; }
-.action-card:hover:not(:disabled) { border-color: #d8d5ce; background: #fcfbf9; }
-.action-card:disabled { color: #b7b5af; background: #faf9f7; }
-.action-card.scoring { border-color: #3e985b; color: white; background: #3e985b; }
-.action-card.scoring:hover:not(:disabled) { border-color: #347f4c; background: #347f4c; }
-.action-card.scoring .action-icon { color: white; }
-.action-card.opponent-scoring { border-color: #426eaa; color: white; background: #426eaa; }
-.action-card.opponent-scoring:hover:not(:disabled) { border-color: #35598b; background: #35598b; }
-.action-card.opponent-scoring .action-icon { color: white; }
-.action-card.missed-shot { position: relative; overflow: hidden; border-color: #c96a63; color: white; background: #c96a63; }
-.action-card.missed-shot:hover:not(:disabled) { border-color: #b85b55; background: #b85b55; }
-.action-card.missed-shot .action-icon { color: white; }
-.action-card.missed-shot::after {
-  position: absolute;
-  inset: 8px;
-  background: linear-gradient(
-    to bottom right,
-    transparent calc(50% - 0.5px),
-    rgb(255 255 255 / 50%) calc(50% - 0.5px),
-    rgb(255 255 255 / 50%) calc(50% + 0.5px),
-    transparent calc(50% + 0.5px)
-  );
-  content: '';
-  pointer-events: none;
-}
-.action-icon { color: #77756f; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; }
 .helper-text { margin: 10px 0 0; color: #a09e97; font-size: 9px; }
 .activity-mark { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid #eeece7; border-radius: 50%; color: #a4a199; font-size: 12px; }
 .count { display: inline-grid; min-width: 19px; height: 19px; place-items: center; margin-left: 4px; border-radius: 50%; color: #85827b; background: #f2f1ed; font-family: 'DM Sans', sans-serif; font-size: 9px; vertical-align: 2px; }
