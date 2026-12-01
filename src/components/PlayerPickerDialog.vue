@@ -5,7 +5,7 @@ import { isAppLocale, useLocale } from '../i18n/useLocale'
 import { foulCode, isFoulCoachId, turnoverTypes, type FoulType, type Player, type ShotLocation, type StatType, type TurnoverType } from '../domain/game'
 import type { EventFlowStep } from '../domain/eventFlow'
 import ShotLocationPicker from './ShotLocationPicker.vue'
-import EventFlowPlayerButton from './EventFlowPlayerButton.vue'
+import PlayerButton from './PlayerButton.vue'
 import BaseDialog from './BaseDialog.vue'
 import DialogHeader from './DialogHeader.vue'
 
@@ -109,10 +109,11 @@ function actionLabel(action: PendingAction) {
           <section class="scoring-player-list" :aria-label="t('picker.fieldPlayers')">
             <h3>{{ t('picker.fieldPlayers') }}</h3>
             <div class="event-flow-grid">
-              <EventFlowPlayerButton
+              <PlayerButton
                 v-for="player in players.filter((item) => item.isOnCourt)"
                 :key="player.id"
                 :player="player"
+                variant="tile"
                 :foul-count="playerFouls[player.id] ?? 0"
                 :selected="scorerId === player.id"
                 @click="emit('select-player', player.id)"
@@ -122,10 +123,11 @@ function actionLabel(action: PendingAction) {
           <section class="scoring-player-list" :aria-label="t('picker.benchAndCoaches')">
             <h3>{{ t('picker.benchAndCoaches') }}</h3>
             <div class="event-flow-grid">
-              <EventFlowPlayerButton
+              <PlayerButton
                 v-for="player in players.filter((item) => !item.isOnCourt)"
                 :key="player.id"
                 :player="player"
+                variant="tile"
                 :foul-count="playerFouls[player.id] ?? 0"
                 :selected="scorerId === player.id"
                 @click="emit('select-player', player.id)"
@@ -135,10 +137,11 @@ function actionLabel(action: PendingAction) {
         </template>
         <section v-else class="scoring-player-list" :aria-label="questionLabel">
           <div class="event-flow-grid">
-            <EventFlowPlayerButton
+            <PlayerButton
               v-for="player in players"
               :key="player.id"
               :player="player"
+              variant="tile"
               :foul-count="playerFouls[player.id] ?? 0"
               :selected="scorerId === player.id"
               @click="emit('select-player', player.id)"
@@ -158,10 +161,11 @@ function actionLabel(action: PendingAction) {
           >
             <span class="event-flow-name">{{ t('picker.noAssist') }}</span>
           </button>
-          <EventFlowPlayerButton
+          <PlayerButton
             v-for="player in assistCandidates"
             :key="player.id"
             :player="player"
+            variant="tile"
             :foul-count="playerFouls[player.id] ?? 0"
             :selected="assistPlayerId === player.id"
             @click="emit('select-assist', player.id)"
@@ -171,10 +175,11 @@ function actionLabel(action: PendingAction) {
 
       <section v-else-if="currentStep === 'rebound'" class="scoring-player-list" :aria-label="t('picker.reboundQuestion')">
         <div class="event-flow-grid">
-          <EventFlowPlayerButton
+          <PlayerButton
             v-for="player in players"
             :key="player.id"
             :player="player"
+            variant="tile"
             :foul-count="playerFouls[player.id] ?? 0"
             :selected="reboundId === player.id"
             @click="emit('select-rebound', player.id)"

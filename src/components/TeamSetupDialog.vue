@@ -6,6 +6,7 @@ import { getRecommendedMatch, loadZoebasMatches, type ZoebasMatch } from '../ser
 import type { ZoebasTeam } from '../services/zoebasTeams'
 import { useSharedJerseyNumbers } from '../composables/useSharedJerseyNumbers'
 import RosterEditor from './RosterEditor.vue'
+import RosterPlayerRow from './RosterPlayerRow.vue'
 import OpponentTeamInput from './OpponentTeamInput.vue'
 import TeamLogo from './TeamLogo.vue'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
@@ -502,11 +503,17 @@ function stepCompleted(index: number) {
             <span>#</span><span>{{ t('teamSetup.name') }}</span><span></span>
           </div>
           <div class="team-setup-roster grid gap-1.5">
-            <div v-for="player in opponentPlayers" :key="player.id" class="team-setup-player grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&_input]:w-full">
-              <input v-model="player.jerseyNumber" class="team-setup-jersey-input text-center" type="text" inputmode="numeric" maxlength="2" :aria-label="t('teamSetup.jerseyNumber')" placeholder="#" @input="player.jerseyNumber = player.jerseyNumber.replace(/\D/g, '').slice(0, 2)">
-              <input v-model="player.name" type="text" :aria-label="t('teamSetup.playerName')" :placeholder="t('teamSetup.playerName')" maxlength="60">
+            <RosterPlayerRow
+              v-for="player in opponentPlayers"
+              :key="player.id"
+              :player="player"
+              :number-label="t('teamSetup.jerseyNumber')"
+              :name-label="t('teamSetup.playerName')"
+              @update:number="player.jerseyNumber = $event"
+              @update:name="player.name = $event"
+            >
               <button class="team-setup-opponent-remove min-h-9 min-w-9 justify-self-center rounded-md border border-line bg-transparent text-base text-muted" type="button" :aria-label="t('teamSetup.removePlayer')" :title="t('teamSetup.removePlayer')" @click="opponentPlayers = opponentPlayers.filter((item) => item.id !== player.id)">×</button>
-            </div>
+            </RosterPlayerRow>
           </div>
           <button class="team-setup-add-player mt-2 min-h-[37px] w-full rounded-md border border-line bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#5f5d57]" type="button" @click="opponentPlayers.push(newOpponentPlayer())">+ {{ t('teamSetup.addPlayer') }}</button>
           <p v-if="opponentError" class="team-setup-error">{{ opponentError }}</p>
