@@ -50,32 +50,32 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="scoreboard panel" :aria-label="t('scoreboard.label')">
+  <section class="scoreboard panel grid min-h-0 grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] items-center px-6 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] max-sm:px-2.5 max-sm:py-2" :aria-label="t('scoreboard.label')">
     <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @name-change="(id, name) => emit('team-name-change', id, name)" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
-    <div class="score-middle">
-      <div class="score-status">
-        <span class="live-pill" :class="{ active: gameStarted }">
-          <span></span>{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
+    <div class="score-middle flex min-w-0 flex-col items-center gap-[3px]">
+      <div class="score-status flex flex-wrap items-center justify-center gap-1">
+        <span class="live-pill inline-flex items-center gap-1.5 rounded-[20px] border border-[#edebe6] px-2 py-[5px] text-[8px] font-bold tracking-[0.8px] text-[#98968f] [&.active]:border-[#f8d7c7] [&.active]:bg-[#fff8f4] [&.active]:text-[#d65b2b] dark:border-line" :class="{ active: gameStarted }">
+          <span class="size-[5px] rounded-full bg-[#c6c4bd] [.active_&]:bg-orange [.active_&]:shadow-[0_0_0_3px_#f26a3620]"></span>{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
         </span>
       </div>
-      <span v-if="periodText" class="score-period">{{ periodText }}</span>
+      <span v-if="periodText" class="score-period font-display text-[34px] leading-none font-bold text-ink">{{ periodText }}</span>
       <template v-if="!readOnly">
         <button
           v-if="!gameStarted && !matchFinished"
-          class="start-button"
+          class="start-button flex w-[138px] items-center justify-between rounded-md border-0 bg-orange px-[11px] py-[9px] text-[10px] font-bold text-white transition-colors hover:bg-[#df5b2b] disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f] max-sm:w-28 max-sm:p-2 max-sm:text-[9px] max-xs:w-[104px]"
           :disabled="!canStart"
           @click="emit('toggle-game')"
         >
           {{ t('scoreboard.start') }}
-          <span aria-hidden="true">▶</span>
+          <span class="text-[9px]" aria-hidden="true">▶</span>
         </button>
-        <button v-if="period !== 0 && !matchFinished" class="new-match-button" type="button" @click="emit('next-period')">
+        <button v-if="period !== 0 && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('next-period')">
           {{ t(period !== undefined && period >= regulationPeriods(youth) ? 'scoreboard.nextOvertime' : 'scoreboard.nextPeriod') }}
         </button>
-        <button v-if="canFinishMatch && !matchFinished" class="new-match-button" type="button" @click="emit('finish-match')">
+        <button v-if="canFinishMatch && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('finish-match')">
           {{ t('statistics.finishMatch') }}
         </button>
-        <button v-if="canStartNewMatch" class="new-match-button" type="button" @click="emit('new-match')">
+        <button v-if="canStartNewMatch" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('new-match')">
           {{ t('teamSetup.newGame') }}
         </button>
       </template>
