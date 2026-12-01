@@ -26,7 +26,8 @@ describe('schedule buckets', () => {
   it('puts later days in upcoming and earlier days or results in history', () => {
     expect(scheduleBucket({ ...base, date: '2026-11-16' }, now)).toBe('upcoming')
     expect(scheduleBucket({ ...base, date: '2026-11-14' }, now)).toBe('history')
-    expect(scheduleBucket({ ...base, kind: 'result' }, now)).toBe('history')
+    expect(scheduleBucket({ ...base, kind: 'result', homeScore: 42, awayScore: 38 }, now)).toBe('history')
+    expect(scheduleBucket({ ...base, kind: 'result' }, now)).toBe('open')
   })
 })
 
