@@ -23,11 +23,12 @@ describe('schedule buckets', () => {
     expect(scheduleBucket(base, new Date(2026, 10, 16, 0, 0).getTime())).toBe('history')
   })
 
-  it('puts later days in upcoming and earlier days or results in history', () => {
+  it('puts later days in upcoming and earlier or terminal games in history', () => {
     expect(scheduleBucket({ ...base, date: '2026-11-16' }, now)).toBe('upcoming')
     expect(scheduleBucket({ ...base, date: '2026-11-14' }, now)).toBe('history')
-    expect(scheduleBucket({ ...base, kind: 'result', homeScore: 42, awayScore: 38 }, now)).toBe('history')
-    expect(scheduleBucket({ ...base, kind: 'result' }, now)).toBe('open')
+    expect(scheduleBucket({ ...base, kind: 'result', status: 'Final', homeScore: 42, awayScore: 38 }, now)).toBe('history')
+    expect(scheduleBucket({ ...base, status: 'Cancelled' }, now)).toBe('history')
+    expect(scheduleBucket({ ...base, kind: 'result', status: 'Live', homeScore: 42, awayScore: 38 }, now)).toBe('open')
   })
 })
 
