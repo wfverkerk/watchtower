@@ -83,7 +83,7 @@ function save() {
 
         <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
           <legend class="mb-1.5 text-[11px] font-semibold text-ink">{{ t('userProfile.language') }}</legend>
-          <label v-for="language in appLocales" :key="language" class="profile-language-option inline-flex min-h-[38px] cursor-pointer items-center gap-[7px] rounded-[7px] border border-line bg-panel px-2.5 py-[7px] text-xs text-ink has-checked:border-orange has-checked:bg-[color-mix(in_srgb,var(--orange)_8%,var(--panel))] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#f26a3655]">
+          <label v-for="language in appLocales" :key="language" class="profile-language-option ui-selection-label">
             <input
               v-model="selectedLocale"
               class="sr-only"
@@ -99,7 +99,7 @@ function save() {
 
         <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
           <legend class="mb-1.5 text-[11px] font-semibold text-ink">{{ t('userProfile.appearance') }}</legend>
-          <label v-for="option in (['light', 'dark'] as const)" :key="option" class="profile-language-option inline-flex min-h-[38px] cursor-pointer items-center gap-[7px] rounded-[7px] border border-line bg-panel px-2.5 py-[7px] text-xs text-ink has-checked:border-orange has-checked:bg-[color-mix(in_srgb,var(--orange)_8%,var(--panel))] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#f26a3655]">
+          <label v-for="option in (['light', 'dark'] as const)" :key="option" class="profile-language-option ui-selection-label">
             <input
               class="sr-only"
               type="radio"

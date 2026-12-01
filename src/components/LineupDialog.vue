@@ -36,7 +36,7 @@ const emit = defineEmits<{
       <p class="lineup-count">{{ t('lineup.selectedCount', { count: selectedPlayerIds.length }) }}</p>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <PlayerSelectionList
-        class="lineup-player-grid grid max-h-[50vh] grid-cols-3 gap-1.5 overflow-y-auto [&_.picker-player]:min-h-[72px] [&_.picker-player]:border-[#e5e2dc] [&_.picker-player]:bg-[#faf9f7] [&_.picker-player.selected]:border-[#478c59] [&_.picker-player.selected]:bg-[#478c59] [&_.picker-player.selected]:text-white [&_.picker-player.selected_.jersey-number]:bg-white [&_.picker-player.selected_.jersey-number]:text-[#397f4c] dark:[&_.picker-player]:border-line dark:[&_.picker-player]:bg-control"
+        class="lineup-player-grid ui-lineup-grid"
         :players="players"
         :player-fouls="playerFouls"
         :selected-ids="selectedPlayerIds"

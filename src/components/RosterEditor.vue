@@ -53,7 +53,7 @@ function toggleParticipation(player: TeamProfilePlayer) {
       @update:name="player.name = $event"
     >
       <button
-        class="team-setup-court-toggle flex min-h-9 w-[76px] items-stretch justify-self-center rounded-md border border-line bg-white p-0.5 text-[10px] text-[#77756e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange dark:bg-control dark:text-muted [&>span]:grid [&>span]:flex-1 [&>span]:place-items-center [&>span]:rounded [&[aria-pressed=false]>span:first-child]:bg-[#e8e9e7] [&[aria-pressed=false]>span:first-child]:font-bold [&[aria-pressed=false]>span:first-child]:text-[#4f514f] [&[aria-pressed=true]>span:last-child]:bg-[#e4f3e7] [&[aria-pressed=true]>span:last-child]:font-bold [&[aria-pressed=true]>span:last-child]:text-[#397f4c]"
+        class="team-setup-court-toggle ui-participation-toggle"
         type="button"
         :disabled="disabled"
         :aria-pressed="player.isParticipating"

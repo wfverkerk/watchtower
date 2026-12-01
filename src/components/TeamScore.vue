@@ -37,8 +37,8 @@ function chooseColor(teamId: string, color: string) {
     <div class="team-main flex max-w-full items-center justify-center gap-3" :class="{ 'flex-row-reverse': side === 'away' }">
       <div class="team-identity flex min-w-0 flex-col items-center">
         <div class="team-club-row flex items-center justify-center gap-1.5">
-          <button v-if="canChangeColor" type="button" class="team-color-button size-[var(--team-club-size)] shrink-0 cursor-pointer rounded-full border-2 border-panel p-0 shadow-[0_0_0_1px_var(--line)]" :style="{ background: team.color }" :aria-expanded="paletteOpen ? 'true' : 'false'" :aria-label="t('scoreboard.teamColor')" @click="paletteOpen = !paletteOpen"></button>
-          <span v-else class="team-color-button size-[var(--team-club-size)] shrink-0 rounded-full border-2 border-panel shadow-[0_0_0_1px_var(--line)]" :style="{ background: team.color }" aria-hidden="true"></span>
+          <button v-if="canChangeColor" type="button" class="team-color-button ui-team-color-control cursor-pointer p-0" :style="{ background: team.color }" :aria-expanded="paletteOpen ? 'true' : 'false'" :aria-label="t('scoreboard.teamColor')" @click="paletteOpen = !paletteOpen"></button>
+          <span v-else class="team-color-button ui-team-color-control" :style="{ background: team.color }" aria-hidden="true"></span>
           <span v-if="clubLabel" class="team-club break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75">{{ clubLabel }}</span>
         </div>
         <input
@@ -59,7 +59,7 @@ function chooseColor(teamId: string, color: string) {
       </div>
     </div>
     <div v-if="paletteOpen && canChangeColor" class="team-color-palette flex flex-wrap justify-center gap-1.5 rounded-lg border border-line bg-panel p-1.5" role="group" :aria-label="t('scoreboard.teamColor')">
-      <button v-for="color in teamColorPalette" :key="color" type="button" class="team-color-swatch size-5 cursor-pointer rounded-full border-2 border-transparent p-0 aria-pressed:border-ink" :style="{ background: color }" :aria-pressed="color === team.color ? 'true' : 'false'" :aria-label="color" @click="chooseColor(team.id, color)"></button>
+      <button v-for="color in teamColorPalette" :key="color" type="button" class="team-color-swatch ui-team-swatch" :style="{ background: color }" :aria-pressed="color === team.color ? 'true' : 'false'" :aria-label="color" @click="chooseColor(team.id, color)"></button>
     </div>
   </div>
 </template>

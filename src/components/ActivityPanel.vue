@@ -114,13 +114,19 @@ function actionIconClass(action: GameAction) {
         </div>
         <time class="text-[9px] text-[#aaa8a1]">{{ actionTime(item.action.createdAt) }}</time>
         <button
-          class="activity-edit size-[30px] shrink-0 rounded-md border border-[#eeece7] bg-white text-[13px] text-[#77756e] hover:border-[#d7d3cb] hover:bg-[#fffaf6] hover:text-orange dark:border-line dark:bg-control"
+          class="activity-edit ui-activity-edit"
           v-if="!readOnly && item.action.playerId !== null"
           :aria-label="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
           :title="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
           @click="emit('edit-action', item.action)"
         >✎</button>
-        <button v-else-if="!readOnly && item.action.type === 'score'" class="activity-edit size-[30px] shrink-0 rounded-md border border-[#eeece7] bg-white text-[13px] text-[#77756e] hover:border-[#d7d3cb] hover:bg-[#fffaf6] hover:text-orange dark:border-line dark:bg-control" :aria-label="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })" :title="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })" @click="emit('remove-opponent-score', item.action)">×</button>
+        <button
+          v-else-if="!readOnly && item.action.type === 'score'"
+          class="activity-edit ui-activity-edit"
+          :aria-label="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })"
+          :title="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })"
+          @click="emit('remove-opponent-score', item.action)"
+        >×</button>
         </template>
       </div>
       <div v-else class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">

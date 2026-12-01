@@ -18,8 +18,9 @@ const side = ref<'home' | 'away' | null>(null)
         v-for="option in (['home', 'away'] as const)"
         :key="option"
         type="button"
-        class="join-side-option grid scale-100 justify-items-center gap-1.5 rounded-xl border-2 border-line bg-transparent p-2.5 text-inherit transition-[transform,opacity,border-color] duration-180 motion-reduce:transition-none [&_.team-logo]:size-14 [&.is-other]:opacity-55 [&.is-selected]:scale-112 [&.is-selected]:border-current"
+        class="join-side-option ui-team-option"
         :class="{ 'is-selected': side === option, 'is-other': side !== null && side !== option }"
+        :data-state="side === option ? 'selected' : side !== null ? 'other' : 'default'"
         :aria-pressed="side === option"
         @click="side = option"
       >
