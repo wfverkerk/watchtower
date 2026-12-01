@@ -34,9 +34,11 @@ export function localDateKey(date: Date) {
 }
 
 export function scheduleBucket(game: ScheduleGame, now: number, today = localDateKey(new Date(now))): ScheduleBucket {
-  if (game.kind === 'result') return 'history'
   if (game.date < today) return 'history'
   if (game.date > today) return 'upcoming'
+  // The FOYS result feed can include today's unfinished games before it disappears from the program feed.
+  // Keep those games available for scoring until both scores are present.
+  if (game.kind === 'result' && game.homeScore !== null && game.awayScore !== null) return 'history'
   return 'open'
 }
 
