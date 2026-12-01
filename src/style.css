@@ -124,14 +124,7 @@ button:disabled { cursor: not-allowed; }
 .match-sync-field { display: flex; flex: 1; flex-direction: column; gap: 5px; color: var(--ink); font-size: 11px; font-weight: 600; }
 .match-sync-field input { width: 100%; min-height: 39px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--panel); font-size: 13px; }
 .match-sync-form { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
-.match-sync-divider { display: flex; align-items: center; gap: 10px; margin: 15px 0 4px; color: var(--muted); font-size: 10px; }
-.match-sync-divider::before, .match-sync-divider::after { height: 1px; flex: 1; background: var(--line); content: ''; }
-.match-sync-message, .match-sync-footnote { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .match-sync-error { margin: 12px 0 0; color: #b14c41; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
-.shared-match-details { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 18px 0; color: var(--muted); font-size: 11px; }
-.match-sync-status { margin: 3px 0 0; color: var(--ink); font-size: 11px; font-weight: 700; }
-.match-sync-status-offline, .match-sync-status-error { color: #b14c41; }
-.match-sync-status-syncing { color: #5d72d9; }
 
 .eyebrow { margin: 0 0 8px; color: #9a9993; font-size: 9px; font-weight: 700; letter-spacing: 1.15px; }
 .eyebrow > span { padding: 0 5px; color: #c7c5bd; }
@@ -190,7 +183,6 @@ h2 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.7px; }
 .live-pill > span { width: 5px; height: 5px; border-radius: 50%; background: #c6c4bd; }
 .live-pill.active { border-color: #f8d7c7; color: #d65b2b; background: #fff8f4; }
 .live-pill.active > span { background: var(--orange); box-shadow: 0 0 0 3px #f26a3620; }
-.versus { color: #c1bfb8; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; }
 .start-button { width: 138px; display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border: 0; border-radius: 6px; color: white; background: var(--orange); font-size: 10px; font-weight: 700; transition: background .15s; }
 .start-button:hover { background: #df5b2b; }
 .start-button > span { font-size: 9px; }
@@ -205,9 +197,6 @@ h2 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.7px; }
 .text-button .activity-undo-label { margin: 0; font-size: inherit; vertical-align: baseline; }
 h2 { margin-bottom: 0; font-size: 16px; }
 .step-number { color: #d7d4ce; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; }
-.team-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 20px 0 16px; padding: 4px; border-radius: 7px; background: #f7f6f3; }
-.team-switch button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 10px; overflow: hidden; border: 1px solid transparent; border-radius: 5px; color: #87857f; background: transparent; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.team-switch button.selected { border-color: #eeece7; color: #393834; background: white; box-shadow: 0 1px 3px #22222208; }
 .roster-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 0 7px; }
 .roster-heading .field-label { margin: 0; }
 .roster-heading > span { color: #a09e97; font-size: 9px; }
@@ -215,30 +204,9 @@ h2 { margin-bottom: 0; font-size: 16px; }
 .pregame-roster li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
 .pregame-roster li span:last-child { color: var(--muted); font-size: 10px; }
 .pregame-roster-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.roster-list { max-height: 154px; overflow-y: auto; margin-bottom: 10px; }
-.roster-row { display: flex; align-items: center; gap: 5px; padding: 3px 0; }
-.selected-check { color: var(--orange); font-size: 12px; font-weight: 700; }
-.roster-edit, .roster-remove { width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid #eeece7; border-radius: 6px; color: #85827b; background: white; font-size: 13px; }
-.roster-remove { color: #b06b59; font-size: 18px; }
-.roster-remove:disabled { cursor: not-allowed; opacity: .35; }
-.roster-empty { margin: 0 0 10px; padding: 12px; border: 1px dashed #e6e3dc; border-radius: 6px; color: #96938b; font-size: 10px; line-height: 1.5; }
-.player-form { display: flex; align-items: flex-end; gap: 7px; }
-.player-input { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 5px; color: #77756e; font-size: 9px; font-weight: 600; }
-.player-input input { width: 100%; min-width: 0; padding: 8px; border: 1px solid #eae8e2; border-radius: 6px; color: #373632; font-size: 10px; }
-.player-input input::placeholder { color: #aaa8a1; }
-.jersey-input { flex: 0 0 74px; }
-.add-player-button { min-height: 33px; padding: 0 10px; border: 0; border-radius: 6px; color: white; background: var(--orange); font-size: 9px; font-weight: 700; white-space: nowrap; }
-.add-player-button:hover { background: #df5b2b; }
-.cancel-edit { min-height: 33px; padding: 0 7px; border: 1px solid #eae8e2; border-radius: 6px; color: #77756e; background: white; font-size: 9px; }
 .form-error { margin: 7px 0 0; color: #b9472c; font-size: 9px; }
-.roster-requirement { margin: 9px 0 0; color: #929087; font-size: 9px; line-height: 1.5; }
-.player-select-label { margin: 17px 0 8px; line-height: 1.5; }
-.player-button-grid { max-height: 174px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow-y: auto; }
-.live-player-choice { min-height: 43px; }
 .start-button:disabled { cursor: not-allowed; color: #aaa79f; background: #e8e6e1; }
 .lineup-change-button { width: 32px; min-height: 32px; flex: 0 0 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; color: #67655f; background: white; font-size: 18px; font-weight: 600; }
-.picker-close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; color: #716f68; background: white; font-size: 21px; }
-.player-picker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .picker-cancel { width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid var(--line); border-radius: 7px; color: #66645e; background: #faf9f7; font-size: 12px; font-weight: 600; }
 .scoring-player-list { min-width: 0; }
 .scoring-player-list h3 { margin: 0 0 7px; color: #6f6d67; font-size: 14px; font-weight: 700; }
@@ -264,7 +232,6 @@ h2 { margin-bottom: 0; font-size: 16px; }
 .backcourt-strip { position: absolute; inset: auto 0 0; width: 100%; height: 9%; min-height: 20px; padding: 0 4px; border: 0; color: #fff3df; background: transparent; font-size: 10px; font-weight: 700; }
 .backcourt-strip.selected { color: white; background: rgb(71 140 89 / 90%); }
 .shot-location-hint { margin: 5px 0 0; color: #85827b; font-size: 9px; line-height: 1.3; }
-.picker-empty-slot { min-height: 42px; }
 .scoring-picker-footer { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; }
 .scoring-picker-footer .picker-cancel { margin: 0; }
 .picker-confirm { min-height: 44px; border: 0; border-radius: 7px; color: white; background: var(--orange); font-size: 12px; font-weight: 700; }
@@ -278,7 +245,6 @@ h2 { margin-bottom: 0; font-size: 16px; }
 .event-flow-fill { display: block; height: 100%; border-radius: 3px; background: var(--orange); transition: width 0.2s ease; }
 .event-flow-extra { width: 100%; min-height: 48px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--panel); font-size: 14px; font-weight: 600; }
 .event-flow-extra.selected { border-color: var(--orange); color: var(--ink); background: color-mix(in srgb, var(--orange) 12%, var(--panel)); }
-.coach-choice .jersey-number { font-size: 12px; }
 .period-label { color: var(--muted); font-size: 11px; }
 .score-row { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .user-profile-page { min-height: calc(100dvh - 74px); display: grid; place-items: start center; padding: 28px 0; }
@@ -304,21 +270,12 @@ h2 { margin-bottom: 0; font-size: 16px; }
 .user-profile-footer { display: flex; justify-content: flex-end; gap: 8px; }
 .user-profile-reset { align-self: flex-start; padding: 6px 0; border: 0; color: var(--muted); background: transparent; font-size: 11px; text-decoration: underline; text-underline-offset: 2px; }
 .new-match-button { padding: 0; border: 0; color: #77756e; background: transparent; font-size: 10px; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
-.court-status { color: #8d8a82; font-size: 9px; white-space: nowrap; }
-.court-toggle { width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid #eeece7; border-radius: 6px; color: #6c6962; background: white; font-size: 18px; }
-.court-toggle.active { border-color: #cfe4d2; color: #397f4c; background: #f0f8f1; }
 .lineup-count { margin: -7px 0 10px; color: #85827b; font-size: 11px; }
 .lineup-player-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 50vh; overflow-y: auto; }
 .lineup-player-grid .picker-player { min-height: 72px; border-color: #e5e2dc; background: #faf9f7; }
 .lineup-player-grid .picker-player.selected { border-color: #478c59; color: white; background: #478c59; }
 .lineup-player-grid .picker-player.selected .jersey-number { color: #397f4c; background: white; }
 .field-label { display: block; margin-bottom: 7px; color: #6f6d67; font-size: 10px; font-weight: 600; }
-.player-select { width: 100%; padding: 9px 11px; border: 1px solid #eae8e2; border-radius: 6px; color: #373632; background: white; font-size: 11px; }
-.add-player { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.add-player input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #eeece7; border-radius: 6px; color: var(--ink); font-size: 10px; }
-.add-player input::placeholder { color: #aaa8a1; }
-.add-player button { width: 30px; height: 30px; border: 1px solid #eeece7; border-radius: 6px; color: #716f68; background: white; font-size: 18px; line-height: 1; }
-.add-player button:disabled { opacity: .45; }
 .divider { height: 1px; margin: 17px 0; background: var(--line); }
 .action-label { margin-bottom: 9px; }
 .action-group + .action-group { margin-top: 15px; }
