@@ -34,7 +34,7 @@ const emit = defineEmits<{
 
     <template v-if="!gameStarted">
       <div class="roster-heading mb-[7px] flex items-center justify-between">
-        <p class="field-label m-0">{{ t('controls.roster', { side: t(teamId === 'home' ? 'controls.homeSide' : 'controls.awaySide') }) }}</p>
+        <p class="field-label m-0 text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.roster', { side: t(teamId === 'home' ? 'controls.homeSide' : 'controls.awaySide') }) }}</p>
         <span class="text-[9px] text-[#a09e97]">{{ t('controls.onCourtCount', { count: teamPlayers.filter((player) => player.isOnCourt).length }) }}</span>
       </div>
       <ul v-if="teamPlayers.length" class="pregame-roster mb-2.5 grid max-h-[154px] list-none gap-1.5 overflow-y-auto p-0">
@@ -43,19 +43,19 @@ const emit = defineEmits<{
           <span>{{ player.isOnCourt ? t('controls.court') : t('controls.bench') }}</span>
         </li>
       </ul>
-      <p v-else class="roster-empty">{{ t('controls.addRosterPrompt') }}</p>
+      <p v-else class="roster-empty mb-2.5 rounded-md border border-dashed border-[#e6e3dc] p-3 text-[10px] leading-[1.5] text-[#96938b]">{{ t('controls.addRosterPrompt') }}</p>
       <div class="pregame-roster-actions flex flex-wrap gap-2">
         <button class="team-setup-secondary" type="button" @click="emit('edit-roster')">{{ t('scoreboard.editPlayers') }}</button>
         <button class="team-setup-secondary" type="button" @click="emit('edit-lineup')">{{ t('controls.chooseLineup') }}</button>
       </div>
-      <p class="roster-requirement">
+      <p class="roster-requirement mt-[9px] text-[9px] leading-[1.5] text-[#929087]">
         {{ awaitingFirstPeriod ? t('controls.firstPeriodRequirement') : canStart ? t('controls.startReady') : t('controls.startRequirement') }}
       </p>
     </template>
 
     <template v-else>
       <div class="action-group [&+&]:mt-[15px]">
-        <p class="field-label action-label mb-[9px]">{{ t('controls.shots') }}</p>
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.shots') }}</p>
         <div class="action-grid grid grid-cols-3 gap-2">
           <GameActionButton icon="+FT" variant="scoring" :aria-label="t('controls.freeThrowMade')" @click="emit('add-action', 'score', 1)" />
           <GameActionButton icon="+2" variant="scoring" :aria-label="t('controls.twoPointMade')" @click="emit('add-action', 'score', 2)" />
@@ -66,7 +66,7 @@ const emit = defineEmits<{
         </div>
       </div>
       <div class="action-group [&+&]:mt-[15px]">
-        <p class="field-label action-label mb-[9px]">{{ t('scoreboard.opponentScore') }}</p>
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('scoreboard.opponentScore') }}</p>
         <div class="action-grid grid grid-cols-3 gap-2" role="group" :aria-label="t('scoreboard.opponentScore')">
           <GameActionButton
             v-for="value in ([1, 2, 3] as const)"
@@ -79,7 +79,7 @@ const emit = defineEmits<{
         </div>
       </div>
       <div class="action-group [&+&]:mt-[15px]">
-        <p class="field-label action-label mb-[9px]">{{ t('controls.rebounds') }}</p>
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.rebounds') }}</p>
         <div class="action-grid grid gap-2" :class="expertMode ? 'action-grid-two grid-cols-2' : 'grid-cols-3'">
           <GameActionButton v-if="!expertMode" icon="↕" @click="emit('add-action', 'rebound')">{{ t('controls.rebound') }}</GameActionButton>
           <GameActionButton v-if="expertMode" icon="↗" @click="emit('add-action', 'offensive_rebound')">{{ t('controls.offensive') }}</GameActionButton>
@@ -87,7 +87,7 @@ const emit = defineEmits<{
         </div>
       </div>
       <div class="action-group [&+&]:mt-[15px]">
-        <p class="field-label action-label mb-[9px]">{{ t('controls.otherActions') }}</p>
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.otherActions') }}</p>
         <div class="action-grid grid grid-cols-3 gap-2">
           <GameActionButton icon="↻" @click="emit('add-action', 'turnover')">{{ t('controls.turnover') }}</GameActionButton>
           <GameActionButton icon="!" @click="emit('add-action', 'foul')">{{ t('controls.foul') }}</GameActionButton>
