@@ -9,17 +9,14 @@ import AppCard from './ui/AppCard.vue'
 import AppNotice from './ui/AppNotice.vue'
 import StatusBadge from './ui/StatusBadge.vue'
 import { errorMessage } from '../domain/guards'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { gameStartMs, groupByDay, groupTeams, localDateKey, scheduleBucket, type ScheduleGame } from '../domain/schedule'
-import { sessionPhase } from '../domain/sessionWindow'
+import { ref, toRef } from 'vue'
+import { gameStartMs, type ScheduleGame } from '../domain/schedule'
 import { createInitialGameState, type GameState } from '../domain/game'
-import { useFavoriteTeams } from '../composables/useFavoriteTeams'
+import { useUpcomingGames } from '../composables/useUpcomingGames'
 import { isZoebasName, withStartingColors } from '../composables/teamColors'
-import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { useLocale } from '../i18n/useLocale'
-import { joinMatchSession, listMatchSessions, openScheduleSession, setSessionFinal, transferMatchScorer, type MatchSession, type SessionStatus } from '../services/sharedMatch'
+import { joinMatchSession, openScheduleSession, setSessionFinal, transferMatchScorer, type SessionStatus } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
-import { loadSchedule } from '../services/zoebasSchedule'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -37,104 +34,21 @@ const emit = defineEmits<{
   practice: []
 }>()
 const { t, locale } = useLocale()
-const allSessions = ref<MatchSession[]>([])
 // The game whose role is being chosen. Without a session nobody has started it yet; a viewer then opens the session without a scorer.
 const roleGame = ref<{ game: ScheduleGame; sessionId: string | null } | null>(null)
 const roleBusy = ref(false)
 const checking = ref(false)
-const error = ref('')
-const loading = ref(false)
-const now = ref(Date.now())
-let timer: number | undefined
-let lastRefresh = 0
-
-const schedule = ref<ScheduleGame[]>([])
-const scheduleError = ref('')
-const { favorites, setFavorites } = useFavoriteTeams()
-const { refreshOpponentTeams } = useOpponentTeams()
-const mode = ref<'mine' | 'all'>(favorites.value.length ? 'mine' : 'all')
-const editing = ref(false)
-const draftFavorites = ref<string[]>([])
-const testTeamNames = computed(() => new Set(schedule.value
-  .filter((game) => game.id.startsWith('test-game'))
-  .flatMap((game) => [game.homeTeam, game.awayTeam])))
 const zoebasClubName = 'Zoebas'
-// Only Zoebas teams (and test teams) are offered; opponent teams of other clubs are left out.
-const zoebasTeamNames = computed(() => new Set(schedule.value.flatMap((game) => [
-  game.homeClub === zoebasClubName ? game.homeTeam : null,
-  game.awayClub === zoebasClubName ? game.awayTeam : null,
-]).filter((name): name is string => name !== null)))
-const teamNames = computed(() => [...new Set(schedule.value.flatMap((game) => [game.homeTeam, game.awayTeam]))]
-  .filter((name) => zoebasTeamNames.value.has(name) || testTeamNames.value.has(name))
-  .sort((left, right) => left.localeCompare(right)))
-const teamSections = computed(() => groupTeams(teamNames.value, testTeamNames.value))
-const favoriteSections = computed(() => teamSections.value.map((section) => ({
-  group: section.group,
-  teams: section.teams.map((name) => ({ key: name, label: name })),
-})))
-
-const showMine = computed(() => mode.value === 'mine' && favorites.value.length > 0)
-const visibleSchedule = computed(() => showMine.value
-  ? schedule.value.filter((game) => favorites.value.includes(game.homeTeam) || favorites.value.includes(game.awayTeam))
-  : schedule.value)
-
-function selectAll() {
-  mode.value = 'all'
-  editing.value = false
-}
-
-// Without favorites, "mijn teams" goes straight to choosing them.
-function selectMine() {
-  mode.value = 'mine'
-  if (!favorites.value.length) startEditing()
-  else editing.value = false
-}
-
-function startEditing() {
-  draftFavorites.value = [...favorites.value]
-  editing.value = true
-}
-
-function toggleDraft(teamName: string) {
-  draftFavorites.value = draftFavorites.value.includes(teamName)
-    ? draftFavorites.value.filter((name) => name !== teamName)
-    : [...draftFavorites.value, teamName]
-}
-
-// Test teams are left out, so they are only ever selected by hand.
-const selectableTeamNames = computed(() => teamNames.value.filter((name) => !testTeamNames.value.has(name)))
-const allDraftSelected = computed(() => selectableTeamNames.value.length > 0
-  && selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)))
-
-function pickAllTeams() {
-  draftFavorites.value = [...selectableTeamNames.value]
-}
-
-function clearTeams() {
-  draftFavorites.value = []
-}
-
-function saveMyTeams() {
-  setFavorites(draftFavorites.value)
-  mode.value = favorites.value.length ? 'mine' : 'all'
-  editing.value = false
-  void refresh()
-}
-
-const openGames = computed(() => visibleSchedule.value.filter((game) => scheduleBucket(game, now.value) === 'open'))
-const upcomingDays = computed(() => groupByDay(visibleSchedule.value.filter((game) => scheduleBucket(game, now.value) === 'upcoming')))
-const historyGames = computed(() => visibleSchedule.value
-  .filter((game) => scheduleBucket(game, now.value) === 'history')
-  .sort((left, right) => gameStartMs(right) - gameStartMs(left)))
-const historyDays = computed(() => groupByDay(historyGames.value))
-
-function sessionForGame(game: ScheduleGame) {
-  return allSessions.value.find((session) => session.scheduleId === game.id)
-}
-
-function canJoinSession(session: MatchSession | undefined) {
-  return !!session && (session.status === 'open' || session.status === 'live')
-}
+const {
+  error, scheduleError, mode, editing, draftFavorites, favoriteSections, showMine,
+  openGames, upcomingDays, historyDays, allDraftSelected,
+  sessionForGame, isCurrentGame, canPick, isLiveGame, isExpandedDay, refresh,
+  selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
+} = useUpcomingGames({
+  configured: toRef(props, 'configured'),
+  hasCurrentGame: toRef(props, 'hasCurrentGame'),
+  currentMatchId: toRef(props, 'currentMatchId'),
+})
 
 function scheduleGameState(game: ScheduleGame): GameState {
   const state = createInitialGameState()
@@ -179,18 +93,6 @@ async function finalizeSession(id: string) {
     console.error('Failed to finalise the session.', reason)
     error.value = errorMessage(reason)
   }
-}
-
-function isCurrentGame(game: ScheduleGame) {
-  return !!props.currentMatchId && sessionForGame(game)?.id === props.currentMatchId
-}
-
-function canPick(game: ScheduleGame) {
-  if (isCurrentGame(game)) return true
-  if (props.hasCurrentGame) return false
-  const session = sessionForGame(game)
-  if (session) return canJoinSession(session)
-  return sessionPhase(new Date(gameStartMs(game)).toISOString(), now.value) === 'open'
 }
 
 // Tapping your own running game resumes it. Any other open game first finds out whether it already has a scorer:
@@ -263,58 +165,10 @@ function statusLabel(status: SessionStatus) {
   return t(`sessions.status.${status}`)
 }
 
-function isLiveGame(game: ScheduleGame) {
-  return sessionForGame(game)?.status === 'live' || game.status.trim().toLowerCase() === 'live'
-}
-
 function formatDay(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-// Today's games and the next day with games start expanded; later days stay collapsed.
-function isExpandedDay(date: string, index: number) {
-  return date === localDateKey(new Date(now.value)) || index === 0
-}
-
-async function refreshSchedule() {
-  try {
-    schedule.value = await loadSchedule()
-    scheduleError.value = ''
-  } catch (reason) {
-    console.error('Failed to load the schedule.', reason)
-    scheduleError.value = errorMessage(reason)
-  }
-  void refreshOpponentTeams()
-}
-
-async function refresh() {
-  if (loading.value || !props.configured) return
-  lastRefresh = Date.now()
-  loading.value = true
-  try {
-    allSessions.value = await listMatchSessions(true)
-    error.value = ''
-    await refreshSchedule()
-  } catch (reason) {
-    console.error('Failed to load match sessions.', reason)
-    error.value = errorMessage(reason)
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(() => {
-  void refresh()
-  window.addEventListener('online', refresh)
-  timer = window.setInterval(() => {
-    now.value = Date.now()
-    if (now.value - lastRefresh >= 30_000) void refresh()
-  }, 10_000)
-})
-onUnmounted(() => {
-  window.removeEventListener('online', refresh)
-  if (timer !== undefined) window.clearInterval(timer)
-})
 </script>
 
 <template>
