@@ -1,5 +1,8 @@
 import { getSupabaseClient } from './supabaseClient'
-import type { ScheduleGame, ScheduleKind } from '../domain/schedule'
+import { localDateKey, type ScheduleGame, type ScheduleKind } from '../domain/schedule'
+
+const apiBaseUrl = 'https://api.foys.io/competition/public-api/v1'
+const organisationId = 'F7729CA8-4E22-4AE3-BEDE-6E36C2F507EB'
 
 type ScheduleRow = {
   id: string
@@ -20,7 +23,84 @@ type ScheduleRow = {
   away_position: number | null
 }
 
-export async function loadSchedule(): Promise<ScheduleGame[]> {
+type FoysMatch = {
+  id?: string | number | null
+  date?: unknown
+  startTime?: unknown
+  homeTeamName?: unknown
+  awayTeamName?: unknown
+  homeScore?: unknown
+  awayScore?: unknown
+  status?: unknown
+  accommodationName?: unknown
+  homeOrganisation?: { name?: unknown }
+  awayOrganisation?: { name?: unknown }
+  homeLogoUrl?: unknown
+  awayLogoUrl?: unknown
+}
+
+function parseFoysScore(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function optionalText(value: unknown, max = 500) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null
+}
+
+export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, today: string): ScheduleGame[] {
+  if (!payload || typeof payload !== 'object' || !('items' in payload) || !Array.isArray(payload.items)) {
+    throw new Error('The live FOYS schedule returned invalid data.')
+  }
+  const merged = new Map(schedule.map((game) => [game.id, game]))
+  for (const value of payload.items as FoysMatch[]) {
+    const date = typeof value.date === 'string' ? value.date.slice(0, 10) : ''
+    const startTime = typeof value.startTime === 'string' ? value.startTime.slice(0, 5) : ''
+    const homeTeam = optionalText(value.homeTeamName, 60)
+    const awayTeam = optionalText(value.awayTeamName, 60)
+    if (date !== today || !homeTeam || !awayTeam || !/^\d{2}:\d{2}$/.test(startTime)) continue
+    const id = value.id === null || value.id === undefined
+      ? `${date}-${startTime}-${homeTeam}-${awayTeam}`
+      : String(value.id)
+    const current = merged.get(id)
+    const status = optionalText(value.status, 60) ?? ''
+    const terminal = ['final', 'cancelled'].includes(status.toLowerCase())
+    const homeScore = parseFoysScore(value.homeScore)
+    const awayScore = parseFoysScore(value.awayScore)
+    merged.set(id, {
+      ...current,
+      id,
+      kind: terminal || status.toLowerCase() === 'live' || homeScore !== null || awayScore !== null ? 'result' : 'program',
+      date,
+      startTime,
+      homeTeam,
+      awayTeam,
+      homeScore,
+      awayScore,
+      status,
+      venue: optionalText(value.accommodationName, 120) ?? current?.venue ?? '',
+      homeClub: optionalText(value.homeOrganisation?.name, 60) ?? current?.homeClub ?? null,
+      awayClub: optionalText(value.awayOrganisation?.name, 60) ?? current?.awayClub ?? null,
+      homeLogoUrl: optionalText(value.homeLogoUrl) ?? current?.homeLogoUrl ?? null,
+      awayLogoUrl: optionalText(value.awayLogoUrl) ?? current?.awayLogoUrl ?? null,
+    })
+  }
+  return [...merged.values()].sort((left, right) =>
+    left.date.localeCompare(right.date) || left.startTime.localeCompare(right.startTime))
+}
+
+async function loadLiveFoysGames(today: string) {
+  const params = new URLSearchParams({
+    organisationId,
+    startDate: today,
+    endDate: today,
+    maxResultCount: '100',
+  })
+  const response = await fetch(`${apiBaseUrl}/matches?${params}`)
+  if (!response.ok) throw new Error(`The live FOYS schedule request failed (${response.status}).`)
+  return await response.json()
+}
+
+export async function loadSchedule(now = new Date()): Promise<ScheduleGame[]> {
   const client = getSupabaseClient()
   if (!client) throw new Error('Supabase is not configured.')
   const { data, error } = await client
@@ -33,7 +113,7 @@ export async function loadSchedule(): Promise<ScheduleGame[]> {
   const { data: statsData, error: statsError } = await client.rpc('scheduled_games_with_stats')
   if (statsError) console.error('Failed to load which games have statistics.', statsError)
   const withStats = new Set<string>(statsError ? [] : (statsData as string[] | null) ?? [])
-  return (data as ScheduleRow[]).map((row) => ({
+  const schedule = (data as ScheduleRow[]).map((row) => ({
     id: row.id,
     kind: row.kind,
     date: row.match_date,
@@ -52,4 +132,11 @@ export async function loadSchedule(): Promise<ScheduleGame[]> {
     awayPosition: row.away_position,
     hasStats: withStats.has(row.id),
   }))
+  try {
+    const today = localDateKey(now)
+    return mergeLiveFoysGames(schedule, await loadLiveFoysGames(today), today)
+  } catch (error) {
+    console.warn('Failed to refresh today’s official live scores.', error)
+    return schedule
+  }
 }
