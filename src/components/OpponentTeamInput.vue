@@ -43,7 +43,7 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <div class="opponent-input team-setup-field relative flex min-w-0 flex-1 flex-col gap-[5px] text-[10px] font-semibold text-[#77756e]">
     <label :for="id">{{ label }}</label>
-    <div class="opponent-input-control flex items-center gap-2 [&_input]:min-h-[37px] [&_input]:min-w-0 [&_input]:flex-1 [&_input]:rounded-md [&_input]:border [&_input]:border-line [&_input]:bg-white [&_input]:px-[9px] [&_input]:py-[7px] [&_input]:text-xs [&_input]:text-ink dark:[&_input]:bg-control">
+    <div class="opponent-input-control ui-opponent-control">
       <TeamLogo :name="modelValue" :teams="teams" />
       <input
         :id="id" type="text" maxlength="60" role="combobox" autocomplete="off" aria-autocomplete="list"

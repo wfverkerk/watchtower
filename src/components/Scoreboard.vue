@@ -62,7 +62,7 @@ const emit = defineEmits<{
       <template v-if="!readOnly">
         <button
           v-if="!gameStarted && !matchFinished"
-          class="start-button flex w-[138px] items-center justify-between rounded-md border-0 bg-orange px-[11px] py-[9px] text-[10px] font-bold text-white transition-colors hover:bg-[#df5b2b] disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f] max-sm:w-28 max-sm:p-2 max-sm:text-[9px] max-xs:w-[104px]"
+          class="start-button ui-start-button"
           :disabled="!canStart"
           @click="emit('toggle-game')"
         >

@@ -22,8 +22,8 @@ const emit = defineEmits<{ select: [match: ZoebasMatch] }>()
   <button
     v-for="match in matches"
     :key="match.id"
-    class="team-setup-match-option grid gap-[3px] rounded-[7px] border border-line bg-panel p-[9px_10px] text-left text-[10px] text-ink disabled:cursor-not-allowed disabled:opacity-55 [&.selected]:border-orange [&.selected]:bg-[color-mix(in_srgb,var(--orange)_8%,var(--panel))] [&>span]:text-muted [&_strong]:text-[11px]"
-    :class="{ selected: selectedId === match.id }"
+    class="team-setup-match-option ui-match-option"
+    :data-selected="selectedId === match.id"
     type="button"
     :disabled="match.status === 'Cancelled'"
     :aria-pressed="selectedId === match.id"

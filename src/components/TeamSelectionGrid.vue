@@ -48,11 +48,10 @@ const { t } = useLocale()
         :aria-pressed="selected.includes(team.key)"
         @click="emit('select', team.key)"
         :class="[
-          variant === 'favorite'
-            ? 'favorite-team-tile flex cursor-pointer items-center justify-between gap-1.5 rounded-[10px] border-2 border-line bg-transparent px-2 py-1.5 text-left text-[0.85em] font-semibold text-inherit [&.is-favorite]:border-[#e0457b] [&.is-favorite_.favorite-tile-heart]:text-[#e0457b]'
-            : 'flex min-h-12 items-center justify-center gap-2 rounded-[7px] border border-line bg-panel p-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-orange focus-visible:outline-offset-2 aria-pressed:border-orange aria-pressed:bg-[color-mix(in_srgb,var(--orange)_12%,var(--panel))]',
+          variant === 'favorite' ? 'favorite-team-tile ui-team-selection-favorite' : 'ui-team-selection-catalog',
           { 'is-favorite': variant === 'favorite' && selected.includes(team.key) },
         ]"
+        :data-selected="selected.includes(team.key)"
       >
         <template v-if="variant === 'catalog'">
           <TeamLogo :name="team.label" />

@@ -320,8 +320,8 @@ onUnmounted(() => {
 <template>
   <section class="sessions-page grid gap-4 pb-8">
     <div class="landing-toggle inline-flex justify-self-center gap-0.5 rounded-full border border-line p-[3px]" role="group" :aria-label="t('sessions.myTeams')">
-      <button type="button" class="cursor-pointer rounded-full border-0 bg-transparent px-3.5 py-1.5 font-bold text-inherit opacity-60 [&.is-active]:bg-orange [&.is-active]:text-white [&.is-active]:opacity-100" :class="{ 'is-active': mode === 'mine' }" :aria-pressed="mode === 'mine' ? 'true' : 'false'" @click="selectMine">{{ t('sessions.myTeams') }}</button>
-      <button type="button" class="cursor-pointer rounded-full border-0 bg-transparent px-3.5 py-1.5 font-bold text-inherit opacity-60 [&.is-active]:bg-orange [&.is-active]:text-white [&.is-active]:opacity-100" :class="{ 'is-active': mode === 'all' }" :aria-pressed="mode === 'all' ? 'true' : 'false'" @click="selectAll">{{ t('sessions.allTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': mode === 'mine' }" :data-selected="mode === 'mine'" :aria-pressed="mode === 'mine'" @click="selectMine">{{ t('sessions.myTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': mode === 'all' }" :data-selected="mode === 'all'" :aria-pressed="mode === 'all'" @click="selectAll">{{ t('sessions.allTeams') }}</button>
     </div>
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
