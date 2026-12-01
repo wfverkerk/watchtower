@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Player } from '../domain/game'
-import PlayerChoiceButton from './PlayerChoiceButton.vue'
+import PlayerButton from './PlayerButton.vue'
 
 const props = withDefaults(defineProps<{
   players: Player[]
@@ -33,14 +33,15 @@ function selected(player: Player) {
 
 <template>
   <div>
-    <PlayerChoiceButton
+    <PlayerButton
       v-for="player in players"
       :key="player.id"
       :player="player"
       :foul-count="playerFouls[player.id] ?? 0"
       :no-assist="isNoAssist(player)"
-      :class="{ selected: selected(player), 'no-assist-button': isNoAssist(player) }"
-      :aria-pressed="showPressed ? selected(player) : undefined"
+      :selected="selected(player)"
+      :class="{ 'no-assist-button': isNoAssist(player) }"
+      :show-pressed="showPressed"
       :disabled="disabled || (maxSelections !== undefined && !selected(player) && selectedIds.length >= maxSelections)"
       @click="emit('select', selectionId(player))"
     />

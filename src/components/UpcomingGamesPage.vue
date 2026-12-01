@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import ScorerRoleDialog from './ScorerRoleDialog.vue'
 import ScheduleSide from './ScheduleSide.vue'
+import ScheduleGameCard from './ScheduleGameCard.vue'
+import FavoriteTeamEditor from './FavoriteTeamEditor.vue'
+import ScheduleDayList from './ScheduleDayList.vue'
 import AppButton from './ui/AppButton.vue'
 import AppCard from './ui/AppCard.vue'
 import AppNotice from './ui/AppNotice.vue'
 import StatusBadge from './ui/StatusBadge.vue'
 import { errorMessage } from '../domain/guards'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { gameStartMs, groupByDay, groupTeams, localDateKey, scheduleBucket, teamGroupLabelKeys, winnerSide, type ScheduleGame } from '../domain/schedule'
+import { gameStartMs, groupByDay, groupTeams, localDateKey, scheduleBucket, type ScheduleGame } from '../domain/schedule'
 import { sessionPhase } from '../domain/sessionWindow'
 import { createInitialGameState, type GameState } from '../domain/game'
 import { useFavoriteTeams } from '../composables/useFavoriteTeams'
@@ -65,6 +68,10 @@ const teamNames = computed(() => [...new Set(schedule.value.flatMap((game) => [g
   .filter((name) => zoebasTeamNames.value.has(name) || testTeamNames.value.has(name))
   .sort((left, right) => left.localeCompare(right)))
 const teamSections = computed(() => groupTeams(teamNames.value, testTeamNames.value))
+const favoriteSections = computed(() => teamSections.value.map((section) => ({
+  group: section.group,
+  teams: section.teams.map((name) => ({ key: name, label: name })),
+})))
 
 const showMine = computed(() => mode.value === 'mine' && favorites.value.length > 0)
 const visibleSchedule = computed(() => showMine.value
@@ -320,33 +327,20 @@ onUnmounted(() => {
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
     <p v-if="checking" class="statistics-hint" role="status">{{ t('roles.checking') }}</p>
     <AppNotice v-if="scheduleError" tone="error" role="alert">{{ t('sessions.scheduleError') }}: {{ scheduleError }}</AppNotice>
-    <AppCard v-if="editing" class="my-teams-editor" :title="t('sessions.pickMyTeams')">
-      <div class="session-actions flex flex-wrap gap-2">
-        <AppButton :disabled="allDraftSelected" @click="pickAllTeams">{{ t('sessions.selectAllTeams') }}</AppButton>
-        <AppButton :disabled="!draftFavorites.length" @click="clearTeams">{{ t('sessions.deselectAllTeams') }}</AppButton>
-      </div>
-      <div v-for="section in teamSections" :key="section.group" class="favorite-team-section mb-3 grid gap-1.5">
-        <h3 class="m-0 text-[0.95em] opacity-75">{{ t(teamGroupLabelKeys[section.group]) }}</h3>
-        <div class="favorite-team-grid grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2 p-0.5">
-          <button
-            v-for="name in section.teams"
-            :key="name"
-            type="button"
-            class="favorite-team-tile flex cursor-pointer items-center justify-between gap-1.5 rounded-[10px] border-2 border-line bg-transparent px-2 py-1.5 text-left text-[0.85em] font-semibold text-inherit [&.is-favorite]:border-[#e0457b] [&.is-favorite_.favorite-tile-heart]:text-[#e0457b]"
-            :class="{ 'is-favorite': draftFavorites.includes(name) }"
-            :aria-pressed="draftFavorites.includes(name) ? 'true' : 'false'"
-            :aria-label="name"
-            @click="toggleDraft(name)"
-          >
-            <span>{{ name }}</span>
-            <span class="favorite-tile-heart text-[1.1em] leading-none text-line" aria-hidden="true">♥</span>
-          </button>
-        </div>
-      </div>
-      <div class="session-actions flex flex-wrap gap-2">
-        <AppButton variant="primary" :disabled="!draftFavorites.length" @click="saveMyTeams">{{ t('sessions.saveMyTeams') }}</AppButton>
-      </div>
-    </AppCard>
+    <FavoriteTeamEditor
+      v-if="editing"
+      :title="t('sessions.pickMyTeams')"
+      :sections="favoriteSections"
+      :selected="draftFavorites"
+      :all-selected="allDraftSelected"
+      :select-all-label="t('sessions.selectAllTeams')"
+      :deselect-all-label="t('sessions.deselectAllTeams')"
+      :save-label="t('sessions.saveMyTeams')"
+      @select="toggleDraft"
+      @select-all="pickAllTeams"
+      @deselect-all="clearTeams"
+      @save="saveMyTeams"
+    />
     <template v-if="!editing">
     <AppCard>
       <p v-if="!openGames.length && !practiceGame" class="statistics-hint">{{ t('sessions.openEmpty') }}</p>
@@ -369,73 +363,49 @@ onUnmounted(() => {
           </span>
         </button>
       </article>
-      <article v-for="game in openGames" :key="game.id" class="session-row schedule-game relative grid gap-1.5 border-t border-line py-3.5" :class="{ 'is-live': isLiveGame(game) }">
-        <button type="button" class="schedule-open-trigger grid w-full cursor-pointer gap-1.5 border-0 bg-transparent p-0 text-left text-inherit after:absolute after:inset-0 after:rounded-[inherit] after:content-['']" :disabled="!canPick(game)" @click="tapGame(game)">
-          <span class="schedule-match grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,1fr)] items-center gap-3">
-            <ScheduleSide :team="game.homeTeam" :club="game.homeClub" :logo-url="game.homeLogoUrl" />
-            <span v-if="isLiveGame(game)" class="schedule-center grid min-w-0 items-center justify-items-center gap-1 self-center text-center break-anywhere">
-              <span v-if="game.venue" class="schedule-venue text-[0.9em] opacity-75">{{ game.venue }}</span>
-              <span class="schedule-score is-live inline-flex animate-[live-score-pulse_1.6s_ease-in-out_infinite] flex-col items-center rounded-xl bg-[#e5484d] px-3.5 py-1 text-[2em] leading-[1.2] text-white motion-reduce:animate-none">
-                <span>{{ sessionForGame(game)?.homeScore ?? game.homeScore ?? 0 }} – {{ sessionForGame(game)?.awayScore ?? game.awayScore ?? 0 }}</span>
-                <span class="live-score-label text-[0.4em] font-bold tracking-[0.08em] uppercase">{{ statusLabel('live') }}</span>
-              </span>
-              <time class="schedule-time is-small text-[0.9em] leading-normal">{{ game.startTime }}</time>
-            </span>
-            <span v-else class="schedule-center grid min-w-0 items-center justify-items-center gap-1 self-center text-center break-anywhere">
-              <span v-if="game.venue" class="schedule-venue text-[0.9em] opacity-75">{{ game.venue }}</span>
-              <time class="schedule-time text-[2em] leading-[1.2]">{{ game.startTime }}</time>
-            </span>
-            <ScheduleSide :team="game.awayTeam" :club="game.awayClub" :logo-url="game.awayLogoUrl" />
-          </span>
-        </button>
+      <ScheduleGameCard
+        v-for="game in openGames"
+        :key="game.id"
+        :game="{ ...game, homeScore: sessionForGame(game)?.homeScore ?? game.homeScore, awayScore: sessionForGame(game)?.awayScore ?? game.awayScore }"
+        :live="isLiveGame(game)"
+        :live-label="statusLabel('live')"
+        clickable
+        :disabled="!canPick(game)"
+        @select="tapGame(game)"
+      >
         <StatusBadge v-if="sessionForGame(game) && !isLiveGame(game)" :status="sessionForGame(game)!.status">{{ statusLabel(sessionForGame(game)!.status) }}</StatusBadge>
         <span v-else-if="!sessionForGame(game) && !canPick(game)" class="statistics-hint">{{ t('sessions.opensBefore') }}</span>
         <div v-if="sessionForGame(game)?.canReview && sessionForGame(game)?.status === 'in_review'" class="session-actions relative z-1 flex flex-wrap gap-2">
           <AppButton variant="primary" @click="finalizeSession(sessionForGame(game)!.id)">{{ t('sessions.finalise') }}</AppButton>
         </div>
-      </article>
+      </ScheduleGameCard>
     </AppCard>
-    <AppCard :title="t('sessions.upcomingTitle')">
-      <p v-if="!upcomingDays.length" class="statistics-hint">{{ t('sessions.upcomingEmpty') }}</p>
-      <details v-for="(day, index) in upcomingDays" :key="day.date" class="history-day border-t border-line py-2" :open="isExpandedDay(day.date, index)">
-        <summary class="schedule-day-summary cursor-pointer py-1.5 font-bold capitalize [&_small]:ml-1.5 [&_small]:font-normal [&_small]:opacity-70">{{ formatDay(day.date) }} <small>{{ day.games.length }}</small></summary>
-        <article v-for="game in day.games" :key="game.id" class="session-row schedule-game relative grid gap-1.5 border-t border-line py-3.5">
-          <div class="schedule-match grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,1fr)] items-center gap-3">
-            <ScheduleSide :team="game.homeTeam" :club="game.homeClub" :logo-url="game.homeLogoUrl" :position="game.homePosition" />
-            <span class="schedule-center grid min-w-0 items-center justify-items-center gap-1 self-center text-center break-anywhere">
-              <span v-if="game.venue" class="schedule-venue text-[0.9em] opacity-75">{{ game.venue }}</span>
-              <time class="schedule-time text-[2em] leading-[1.2]">{{ game.startTime }}</time>
-            </span>
-            <ScheduleSide :team="game.awayTeam" :club="game.awayClub" :logo-url="game.awayLogoUrl" :position="game.awayPosition" />
-          </div>
-        </article>
-      </details>
-    </AppCard>
-    <AppCard :title="t('sessions.historyTitle')">
-      <p v-if="!historyGames.length" class="statistics-hint">{{ t('sessions.historyEmpty') }}</p>
-      <details v-for="day in historyDays" :key="day.date" class="history-day border-t border-line py-2">
-        <summary class="cursor-pointer py-1.5 font-bold capitalize [&_small]:ml-1.5 [&_small]:font-normal [&_small]:opacity-70">{{ formatDay(day.date) }} <small>{{ day.games.length }}</small></summary>
-        <article v-for="game in day.games" :key="game.id" class="session-row schedule-game relative grid gap-1.5 border-t border-line py-3.5">
+    <ScheduleDayList
+      :title="t('sessions.upcomingTitle')"
+      :days="upcomingDays"
+      :empty="t('sessions.upcomingEmpty')"
+      :format-day="formatDay"
+      :expanded="isExpandedDay"
+    >
+      <template #game="{ game }">
+        <ScheduleGameCard :game="game" mode="upcoming" />
+      </template>
+    </ScheduleDayList>
+    <ScheduleDayList
+      :title="t('sessions.historyTitle')"
+      :days="historyDays"
+      :empty="t('sessions.historyEmpty')"
+      :format-day="formatDay"
+    >
+      <template #game="{ game }">
+        <ScheduleGameCard :game="game" mode="history">
           <span class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold" :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'">{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span>
-          <div class="schedule-match grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,1fr)] items-center gap-3">
-            <ScheduleSide :team="game.homeTeam" :club="game.homeClub" :logo-url="game.homeLogoUrl" />
-            <span class="schedule-center grid min-w-0 items-center justify-items-center gap-1 self-center text-center break-anywhere">
-              <span v-if="game.venue" class="schedule-venue text-[0.9em] opacity-75">{{ game.venue }}</span>
-              <span class="schedule-score inline-flex items-center gap-2 rounded-xl bg-line px-3.5 py-1 text-[2em] leading-[1.2]">
-                <span :class="winnerSide(game) === 'home' ? 'is-winner font-extrabold' : 'is-loser'">{{ game.homeScore ?? '–' }}</span>
-                –
-                <span :class="winnerSide(game) === 'away' ? 'is-winner font-extrabold' : 'is-loser'">{{ game.awayScore ?? '–' }}</span>
-              </span>
-              <time class="schedule-time is-small text-[0.9em] leading-normal">{{ game.startTime }}</time>
-            </span>
-            <ScheduleSide :team="game.awayTeam" :club="game.awayClub" :logo-url="game.awayLogoUrl" />
-          </div>
           <div v-if="sessionForGame(game)?.canReview && sessionForGame(game)?.status === 'in_review'" class="session-actions flex flex-wrap gap-2">
             <AppButton variant="primary" @click="finalizeSession(sessionForGame(game)!.id)">{{ t('sessions.finalise') }}</AppButton>
           </div>
-        </article>
-      </details>
-    </AppCard>
+        </ScheduleGameCard>
+      </template>
+    </ScheduleDayList>
     </template>
     <div v-if="!editing && showMine" class="session-actions my-teams-change mt-4 flex flex-wrap gap-2">
       <AppButton @click="startEditing">{{ t('sessions.changeMyTeams') }}</AppButton>

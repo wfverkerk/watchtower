@@ -679,8 +679,8 @@ watch(locale, (value) => {
     />
     </template>
 
-    <footer class="app-footer">
-      <div class="footer-copy"><span class="footer-ball">◉</span> {{ t('app.footer') }} <span>·</span> Watchtower</div>
+    <footer class="app-footer flex items-center justify-between gap-3 pt-[22px] pb-[30px] text-[9px] text-[#aaa89f] max-xs:items-end">
+      <div class="footer-copy flex items-center gap-2 max-xs:flex-wrap max-xs:gap-[5px]"><span class="footer-ball text-[11px] text-orange">◉</span> {{ t('app.footer') }} <span>·</span> Watchtower</div>
       <button
         v-if="game.gameStarted && !teamSetupOpen && !userProfileOpen && !rosterEditing && !statisticsOpen"
         class="new-match-button"
@@ -689,7 +689,7 @@ watch(locale, (value) => {
         :title="t('scoreboard.editPlayersHint')"
         @click="openRosterEditor"
       >{{ t('scoreboard.editPlayers') }}</button>
-      <span class="connection-indicator"><span class="connection-label">{{ connectionLabel }}</span><span class="connection-status" :class="`is-${connection}`" role="status" :aria-label="connectionLabel"></span></span>
+      <span class="connection-indicator ml-auto flex items-center gap-2"><span class="connection-label whitespace-nowrap text-[11px] text-[#aaa89f]">{{ connectionLabel }}</span><span class="connection-status size-[0.9em] shrink-0 rounded-full bg-[#aaa89f]" :class="connection === 'online' ? 'is-online !bg-[#3a9d4a]' : connection === 'offline' ? 'is-offline !bg-[#d24a3a]' : ''" role="status" :aria-label="connectionLabel"></span></span>
     </footer>
 
     <ThankYouOverlay v-if="thankYou" :teams="thankYou.teams" @done="closeThankYou" />

@@ -75,89 +75,96 @@ function actionIcon(action: GameAction) {
     steal: '↗',
   }[action.type]
 }
+
+function actionIconClass(action: GameAction) {
+  if (action.type === 'score') return 'text-[#347f4c] bg-[#e8f3eb]'
+  if (action.type === 'missed_shot') return 'text-[#b85b55] bg-[#f8e9e7]'
+  if (action.type === 'assist') return 'text-[#80579b] bg-[#f0e9f5]'
+  return 'text-[#77756f] bg-[#f2f1ed]'
+}
 </script>
 
 <template>
-  <section class="panel activity-panel">
-    <div class="section-title">
+  <section class="panel activity-panel min-h-[450px] p-[22px_23px] max-sm:min-h-0 max-sm:p-[19px_17px]">
+    <div class="section-title flex items-start justify-between">
       <div>
-        <p class="eyebrow">{{ t('activity.heading') }}</p>
-        <h2>{{ t('activity.recent') }} <span class="count">{{ activityItems.length }}</span></h2>
+        <p class="eyebrow mb-[5px]">{{ t('activity.heading') }}</p>
+        <h2>{{ t('activity.recent') }} <span class="count ml-1 inline-grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#f2f1ed] align-[2px] text-[9px] text-[#85827b]">{{ activityItems.length }}</span></h2>
       </div>
-      <div class="activity-header-actions">
-        <button v-if="!readOnly" class="text-button activity-undo" :disabled="!canUndo" @click="emit('undo')">
-          <span aria-hidden="true">↶</span><span class="activity-undo-label">{{ t('app.undo') }}</span>
+      <div class="activity-header-actions flex items-center gap-2.5">
+        <button v-if="!readOnly" class="text-button activity-undo whitespace-nowrap" :disabled="!canUndo" @click="emit('undo')">
+          <span aria-hidden="true">↶</span><span class="activity-undo-label m-0 text-inherit align-baseline">{{ t('app.undo') }}</span>
         </button>
-        <span class="activity-mark" aria-hidden="true">↗</span>
+        <span class="activity-mark grid size-6 place-items-center rounded-full border border-[#eeece7] text-xs text-[#a4a199] dark:border-line" aria-hidden="true">↗</span>
       </div>
     </div>
 
-    <TransitionGroup v-show="activityItems.length" tag="div" name="activity" class="activity-list">
+    <TransitionGroup v-show="activityItems.length" tag="div" name="activity" class="activity-list mt-[13px] max-h-[400px] min-h-[176px] overflow-y-auto">
       <template v-for="entry in activityItems" :key="`${entry.kind}-${entry.kind === 'action' ? entry.item.action.id : entry.item.id}`">
-      <div v-if="entry.kind === 'action'" class="activity-row" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
+      <div v-if="entry.kind === 'action'" class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
         <template v-for="item in [entry.item]" :key="item.action.id">
-        <span class="activity-dot"></span>
-        <span class="activity-action-icon" :class="`activity-action-icon-${item.action.type}`" aria-hidden="true">{{ actionIcon(item.action) }}</span>
-        <div class="activity-description">
-          <strong>
-            <span v-if="isCoachAction(item.action)" class="activity-coach-marker" :title="t('picker.coach')">C</span>
+        <span class="activity-dot size-[7px] shrink-0 rounded-full bg-[var(--activity-color,var(--muted))]"></span>
+        <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md font-display text-[10px] font-bold" :class="actionIconClass(item.action)" aria-hidden="true">{{ actionIcon(item.action) }}</span>
+        <div class="activity-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
+          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-semibold text-[#47453f]">
+            <span v-if="isCoachAction(item.action)" class="activity-coach-marker mr-1 inline-block min-w-[22px] rounded-[5px] bg-[#fff0e8] px-1 py-[3px] text-center font-display text-[10px] font-bold text-[#c65a31]" :title="t('picker.coach')">C</span>
             {{ actionPlayer(item.action) }} <FoulMarker v-if="item.action.playerId !== null && !isCoachAction(item.action)" :count="playerFouls[item.action.playerId] ?? 0" /><template v-if="item.assistName">&nbsp;<span class="assist-attribution">{{ t('activity.assistAttribution', { name: displayPlayerName(item.assistName) }) }}</span></template>
           </strong>
           <span>{{ actionLabel(item) }}</span>
         </div>
-        <time>{{ actionTime(item.action.createdAt) }}</time>
+        <time class="text-[9px] text-[#aaa8a1]">{{ actionTime(item.action.createdAt) }}</time>
         <button
-          class="activity-edit"
+          class="activity-edit size-[30px] shrink-0 rounded-md border border-[#eeece7] bg-white text-[13px] text-[#77756e] hover:border-[#d7d3cb] hover:bg-[#fffaf6] hover:text-orange dark:border-line dark:bg-control"
           v-if="!readOnly && item.action.playerId !== null"
           :aria-label="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
           :title="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
           @click="emit('edit-action', item.action)"
         >✎</button>
-        <button v-else-if="!readOnly && item.action.type === 'score'" class="activity-edit" :aria-label="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })" :title="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })" @click="emit('remove-opponent-score', item.action)">×</button>
+        <button v-else-if="!readOnly && item.action.type === 'score'" class="activity-edit size-[30px] shrink-0 rounded-md border border-[#eeece7] bg-white text-[13px] text-[#77756e] hover:border-[#d7d3cb] hover:bg-[#fffaf6] hover:text-orange dark:border-line dark:bg-control" :aria-label="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })" :title="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })" @click="emit('remove-opponent-score', item.action)">×</button>
         </template>
       </div>
-      <div v-else class="activity-row" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">
-        <span class="activity-dot" :class="{ orange: entry.item.type !== 'substitution' }"></span>
-        <span class="activity-action-icon" aria-hidden="true">{{ entry.item.type === 'substitution' ? '⇄' : '◷' }}</span>
-        <div class="activity-description">
-          <strong>{{ entry.item.type === 'substitution' ? t('activity.substitution') : t(entry.item.type === 'period_start' ? 'activity.periodStart' : 'activity.periodEnd', { period: formatPeriod(entry.item.period, youth) }) }}</strong>
+      <div v-else class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">
+        <span class="activity-dot size-[7px] shrink-0 rounded-full" :class="entry.item.type === 'substitution' ? 'bg-[var(--activity-color)]' : 'bg-orange'"></span>
+        <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md bg-[#f2f1ed] font-display text-[10px] font-bold text-[#77756f]" aria-hidden="true">{{ entry.item.type === 'substitution' ? '⇄' : '◷' }}</span>
+        <div class="activity-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
+          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-semibold text-[#47453f]">{{ entry.item.type === 'substitution' ? t('activity.substitution') : t(entry.item.type === 'period_start' ? 'activity.periodStart' : 'activity.periodEnd', { period: formatPeriod(entry.item.period, youth) }) }}</strong>
           <template v-if="entry.item.type === 'substitution'">
             <span v-if="entry.item.out.length">{{ t('activity.playersOut', { players: timelinePlayers(entry.item.out) }) }}</span>
             <span v-if="entry.item.in.length">{{ t('activity.playersIn', { players: timelinePlayers(entry.item.in) }) }}</span>
           </template>
         </div>
-        <time>{{ actionTime(entry.item.createdAt) }}</time>
+        <time class="text-[9px] text-[#aaa8a1]">{{ actionTime(entry.item.createdAt) }}</time>
       </div>
       </template>
     </TransitionGroup>
-    <div v-if="!activityItems.length" class="empty-state">
-      <div class="empty-icon">◎</div>
-      <strong>{{ t('activity.emptyTitle') }}</strong>
-      <span>{{ t('activity.emptyDescription') }}</span>
+    <div v-if="!activityItems.length" class="empty-state flex min-h-[176px] flex-col items-center justify-center gap-1.5 text-[#a3a198]">
+      <div class="empty-icon mb-[3px] grid size-[33px] place-items-center rounded-full bg-[#f6f5f2] text-xl text-[#aaa79e]">◎</div>
+      <strong class="text-[10px] font-semibold text-[#77756e]">{{ t('activity.emptyTitle') }}</strong>
+      <span class="text-[9px]">{{ t('activity.emptyDescription') }}</span>
     </div>
 
-    <div v-if="!hideStats" class="divider"></div>
-    <div v-if="!hideStats" class="stats-heading">
-      <p class="eyebrow">{{ t('activity.stats') }}</p>
-      <span>{{ t('activity.live') }}</span>
+    <div v-if="!hideStats" class="divider my-[17px] h-px bg-line"></div>
+    <div v-if="!hideStats" class="stats-heading flex items-center justify-between">
+      <p class="eyebrow m-0">{{ t('activity.stats') }}</p>
+      <span class="text-[8px] font-bold tracking-[0.8px] text-[#78a582]">{{ t('activity.live') }}</span>
     </div>
-    <div v-if="!hideStats" class="team-stats">
-      <div v-for="team in teams" :key="team.id" class="team-stat-row">
-        <div class="team-stat-name">
-          <span class="team-dot" :style="{ background: team.color }"></span>
-          <strong>{{ displayTeamName(team) }}</strong>
+    <div v-if="!hideStats" class="team-stats mt-2.5">
+      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-[34px] items-center justify-between gap-2.5 border-b border-[#f5f3ef] dark:border-[#30343c]">
+        <div class="team-stat-name flex min-w-0 items-center gap-[7px]">
+          <span class="team-dot size-[7px] shrink-0 rounded-full bg-[var(--team-color)]" :style="{ '--team-color': team.color }"></span>
+          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] font-semibold text-[#605e58]">{{ displayTeamName(team) }}</strong>
         </div>
-        <div class="stat-values">
+        <div class="stat-values flex flex-wrap justify-end gap-x-2.5 gap-y-[5px] text-[7px] tracking-[0.3px] whitespace-nowrap text-[#a09e97]">
           <template v-for="stats in teamStats.filter((item) => item.teamId === team.id)" :key="stats.teamId">
-            <span><b>{{ stats.offensiveRebounds }}</b> {{ t('activity.oreb') }}</span>
-            <span><b>{{ stats.defensiveRebounds }}</b> {{ t('activity.dreb') }}</span>
-            <span v-if="stats.legacyRebounds"><b>{{ stats.legacyRebounds }}</b> {{ t('activity.reb') }}</span>
-            <span><b>{{ stats.assists }}</b> {{ t('activity.ast') }}</span>
-            <span><b>{{ stats.turnovers }}</b> {{ t('activity.to') }}</span>
-            <span><b>{{ stats.fouls }}</b> {{ t('activity.fouls') }}</span>
-            <span><b>{{ stats.blocks }}</b> {{ t('activity.blk') }}</span>
-            <span><b>{{ stats.steals }}</b> {{ t('activity.stl') }}</span>
-            <span><b>{{ stats.missedShots }}</b> {{ t('activity.missed') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.offensiveRebounds }}</b> {{ t('activity.oreb') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.defensiveRebounds }}</b> {{ t('activity.dreb') }}</span>
+            <span v-if="stats.legacyRebounds"><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.legacyRebounds }}</b> {{ t('activity.reb') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.assists }}</b> {{ t('activity.ast') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.turnovers }}</b> {{ t('activity.to') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.fouls }}</b> {{ t('activity.fouls') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.blocks }}</b> {{ t('activity.blk') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.steals }}</b> {{ t('activity.stl') }}</span>
+            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.missedShots }}</b> {{ t('activity.missed') }}</span>
           </template>
         </div>
       </div>

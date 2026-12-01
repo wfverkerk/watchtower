@@ -5,9 +5,10 @@ import { isAppLocale, useLocale } from '../i18n/useLocale'
 import { foulCode, isFoulCoachId, turnoverTypes, type FoulType, type Player, type ShotLocation, type StatType, type TurnoverType } from '../domain/game'
 import type { EventFlowStep } from '../domain/eventFlow'
 import ShotLocationPicker from './ShotLocationPicker.vue'
-import EventFlowPlayerButton from './EventFlowPlayerButton.vue'
+import PlayerButton from './PlayerButton.vue'
 import BaseDialog from './BaseDialog.vue'
 import DialogHeader from './DialogHeader.vue'
+import EventOptionButton from './EventOptionButton.vue'
 
 type PendingAction = { type: StatType; value: number }
 
@@ -85,20 +86,20 @@ function actionLabel(action: PendingAction) {
     close-on-backdrop
     @close="emit('cancel')"
   >
-      <div v-if="flow.length > 1" class="event-flow-progress">
-        <div class="event-flow-meta">
-          <button v-if="stepIndex > 0" type="button" class="event-flow-back" @click="emit('go-to-step', stepIndex - 1)">{{ t('picker.back') }}</button>
+      <div v-if="flow.length > 1" class="event-flow-progress mb-2.5">
+        <div class="event-flow-meta mb-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-muted">
+          <button v-if="stepIndex > 0" type="button" class="event-flow-back border-0 bg-transparent p-0 text-[11px] font-bold text-orange" @click="emit('go-to-step', stepIndex - 1)">{{ t('picker.back') }}</button>
           <span>{{ t('picker.flowStep', { step: stepIndex + 1, total: flow.length }) }}</span>
         </div>
         <div
-          class="event-flow-bar"
+          class="event-flow-bar h-1.5 overflow-hidden rounded-[3px] bg-line"
           role="progressbar"
           :aria-label="t('picker.flowProgress')"
           :aria-valuemin="1"
           :aria-valuemax="flow.length"
           :aria-valuenow="stepIndex + 1"
         >
-          <span class="event-flow-fill" :style="{ width: `${progressPercent}%` }" />
+          <span class="event-flow-fill block h-full rounded-[3px] bg-orange transition-[width] duration-200" :style="{ width: `${progressPercent}%` }" />
         </div>
       </div>
 
@@ -108,11 +109,12 @@ function actionLabel(action: PendingAction) {
         <template v-if="action.type === 'foul'">
           <section class="scoring-player-list" :aria-label="t('picker.fieldPlayers')">
             <h3>{{ t('picker.fieldPlayers') }}</h3>
-            <div class="event-flow-grid">
-              <EventFlowPlayerButton
+            <div class="event-flow-grid grid grid-cols-3 gap-2">
+              <PlayerButton
                 v-for="player in players.filter((item) => item.isOnCourt)"
                 :key="player.id"
                 :player="player"
+                variant="tile"
                 :foul-count="playerFouls[player.id] ?? 0"
                 :selected="scorerId === player.id"
                 @click="emit('select-player', player.id)"
@@ -121,11 +123,12 @@ function actionLabel(action: PendingAction) {
           </section>
           <section class="scoring-player-list" :aria-label="t('picker.benchAndCoaches')">
             <h3>{{ t('picker.benchAndCoaches') }}</h3>
-            <div class="event-flow-grid">
-              <EventFlowPlayerButton
+            <div class="event-flow-grid grid grid-cols-3 gap-2">
+              <PlayerButton
                 v-for="player in players.filter((item) => !item.isOnCourt)"
                 :key="player.id"
                 :player="player"
+                variant="tile"
                 :foul-count="playerFouls[player.id] ?? 0"
                 :selected="scorerId === player.id"
                 @click="emit('select-player', player.id)"
@@ -134,11 +137,12 @@ function actionLabel(action: PendingAction) {
           </section>
         </template>
         <section v-else class="scoring-player-list" :aria-label="questionLabel">
-          <div class="event-flow-grid">
-            <EventFlowPlayerButton
+          <div class="event-flow-grid grid grid-cols-3 gap-2">
+            <PlayerButton
               v-for="player in players"
               :key="player.id"
               :player="player"
+              variant="tile"
               :foul-count="playerFouls[player.id] ?? 0"
               :selected="scorerId === player.id"
               @click="emit('select-player', player.id)"
@@ -148,20 +152,19 @@ function actionLabel(action: PendingAction) {
       </template>
 
       <section v-else-if="currentStep === 'assist'" class="scoring-player-list" :aria-label="t('picker.chooseAssister')">
-        <div class="event-flow-grid">
-          <button
-            type="button"
-            class="event-flow-player event-flow-special"
-            :class="{ selected: assistPlayerId === 'none' }"
+        <div class="event-flow-grid grid grid-cols-3 gap-2">
+          <EventOptionButton
+            :label="t('picker.noAssist')"
+            special
+            :selected="assistPlayerId === 'none'"
             :aria-pressed="assistPlayerId === 'none'"
             @click="emit('select-assist', 'none')"
-          >
-            <span class="event-flow-name">{{ t('picker.noAssist') }}</span>
-          </button>
-          <EventFlowPlayerButton
+          />
+          <PlayerButton
             v-for="player in assistCandidates"
             :key="player.id"
             :player="player"
+            variant="tile"
             :foul-count="playerFouls[player.id] ?? 0"
             :selected="assistPlayerId === player.id"
             @click="emit('select-assist', player.id)"
@@ -171,27 +174,26 @@ function actionLabel(action: PendingAction) {
 
       <section v-else-if="currentStep === 'rebound'" class="scoring-player-list" :aria-label="t('picker.reboundQuestion')">
         <div class="event-flow-grid">
-          <EventFlowPlayerButton
+          <PlayerButton
             v-for="player in players"
             :key="player.id"
             :player="player"
+            variant="tile"
             :foul-count="playerFouls[player.id] ?? 0"
             :selected="reboundId === player.id"
             @click="emit('select-rebound', player.id)"
           />
-          <button
-            type="button"
-            class="event-flow-player event-flow-special"
-            :class="{ selected: reboundId === 'opponent' }"
+          <EventOptionButton
+            :label="t('picker.reboundOpponent')"
+            special
+            :selected="reboundId === 'opponent'"
             :aria-pressed="reboundId === 'opponent'"
             @click="emit('select-rebound', 'opponent')"
-          >
-            <span class="event-flow-name">{{ t('picker.reboundOpponent') }}</span>
-          </button>
+          />
         </div>
         <button
           type="button"
-          class="event-flow-extra"
+          class="event-flow-extra mt-2 min-h-12 w-full rounded-lg border border-line bg-panel text-sm font-semibold text-muted [&.selected]:border-orange [&.selected]:bg-[color-mix(in_srgb,var(--orange)_12%,var(--panel))] [&.selected]:text-ink"
           :class="{ selected: reboundId === 'none' }"
           :aria-pressed="reboundId === 'none'"
           @click="emit('select-rebound', 'none')"
@@ -205,43 +207,37 @@ function actionLabel(action: PendingAction) {
       />
 
       <section v-else-if="currentStep === 'foulType'" class="foul-type-picker" :aria-label="t('picker.foulType')">
-        <div class="event-flow-grid">
-          <button
+        <div class="event-flow-grid grid grid-cols-3 gap-2">
+          <EventOptionButton
             v-for="type in foulOptions"
             :key="type"
-            type="button"
-            class="event-flow-player"
-            :class="{ selected: foulType === type }"
+            :code="foulCode(type)"
+            :label="t(`picker.foulTypes.${foulSubtitle(type)}`)"
+            :selected="foulType === type"
             :disabled="type === 'P' && personalLimitReached"
             :aria-pressed="foulType === type"
             @click="emit('select-foul-type', type)"
-          >
-            <span class="event-flow-number">{{ foulCode(type) }}</span>
-            <span class="event-flow-name">{{ t(`picker.foulTypes.${foulSubtitle(type)}`) }}</span>
-          </button>
+          />
         </div>
       </section>
 
       <section v-else-if="currentStep === 'turnoverType'" class="foul-type-picker" :aria-label="t('picker.turnoverType')">
-        <div class="event-flow-grid">
-          <button
+        <div class="event-flow-grid grid grid-cols-3 gap-2">
+          <EventOptionButton
             v-for="type in turnoverTypes"
             :key="type"
-            type="button"
-            class="event-flow-player"
-            :class="{ selected: turnoverType === type }"
+            :code="turnoverTypeAbbreviation(type) ?? ''"
+            :label="t(turnoverTypeLabelKey(type))"
+            :selected="turnoverType === type"
             :aria-pressed="turnoverType === type"
             @click="emit('select-turnover-type', type)"
-          >
-            <span class="event-flow-number">{{ turnoverTypeAbbreviation(type) ?? '' }}</span>
-            <span class="event-flow-name">{{ t(turnoverTypeLabelKey(type)) }}</span>
-          </button>
+          />
         </div>
       </section>
 
-      <div v-if="flow.length > 1 && action.type !== 'turnover'" class="scoring-picker-footer">
-        <button class="picker-cancel" @click="emit('cancel')">{{ t('picker.cancel') }}</button>
-        <button class="picker-confirm" :disabled="!scorerId" @click="emit('finish')">{{ t('picker.submit') }}</button>
+      <div v-if="flow.length > 1 && action.type !== 'turnover'" class="scoring-picker-footer mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
+        <button class="picker-cancel min-h-11 w-full rounded-[7px] border border-line bg-[#faf9f7] text-xs font-semibold text-[#66645e]" @click="emit('cancel')">{{ t('picker.cancel') }}</button>
+        <button class="picker-confirm min-h-11 rounded-[7px] border-0 bg-orange text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f]" :disabled="!scorerId" @click="emit('finish')">{{ t('picker.submit') }}</button>
       </div>
   </BaseDialog>
 </template>
