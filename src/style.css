@@ -126,7 +126,7 @@
 
   &[data-status='open'] { @apply bg-[#d5e8d4] text-[#1f5a1a]; }
   &[data-status='live'] { @apply animate-[live-pulse_1.6s_ease-in-out_infinite] bg-[#e5484d] tracking-[0.04em] text-white uppercase motion-reduce:animate-none; }
-  &[data-status='closed'], &[data-status='in_review'] { @apply bg-[#fff2cc] text-[#6b4e00]; }
+  &[data-status='ready'], &[data-status='closed'], &[data-status='in_review'] { @apply bg-[#fff2cc] text-[#6b4e00]; }
   &[data-status='final'] { @apply bg-[#dae8fc] text-[#1d3d7a]; }
 }
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, type App } from 'vue'
 import UpcomingGamesPage from './UpcomingGamesPage.vue'
 import { useFavoriteTeams } from '../composables/useFavoriteTeams'
-import { joinMatchSession, openScheduleSession, transferMatchScorer } from '../services/sharedMatch'
+import { joinMatchSession, listMatchSessions, openScheduleSession, transferMatchScorer } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { loadSchedule } from '../services/zoebasSchedule'
 import { openVideoReplaySession } from '../services/videoReplay'
@@ -101,6 +101,56 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(document.querySelector('.schedule-game.is-live')).not.toBeNull())
     expect(document.querySelector('.schedule-score.is-live')?.textContent).toContain('28 – 24')
     expect(document.querySelector('.live-score-label')?.textContent).toBe('Live')
+  })
+
+  it('does not block an official live game when the device time is behind its schedule', async () => {
+    const now = new Date()
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-live-ahead',
+      kind: 'result',
+      date,
+      startTime: '23:59',
+      homeTeam: 'Team A',
+      awayTeam: 'Team B',
+      homeScore: 0,
+      awayScore: 0,
+      status: 'Live',
+      venue: 'Sporthal',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game.is-live')).not.toBeNull())
+    expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.disabled).toBe(false)
+    expect(document.body.textContent).not.toContain('Deelnemen kan vanaf 15 minuten voor aanvang.')
+  })
+
+  it('marks a joinable game as ready to start before its scheduled start', async () => {
+    const now = new Date()
+    const start = new Date(now.getTime() + 10 * 60_000)
+    const date = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+    vi.mocked(listMatchSessions).mockResolvedValueOnce([])
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-ready',
+      kind: 'program',
+      date,
+      startTime: start.toTimeString().slice(0, 5),
+      homeTeam: 'Team A',
+      awayTeam: 'Team B',
+      homeScore: null,
+      awayScore: null,
+      status: '',
+      venue: 'Sporthal',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('[data-status="ready"]')).not.toBeNull())
+    expect(document.querySelector('[data-status="ready"]')?.textContent).toBe('Klaar om te starten')
+    expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.disabled).toBe(false)
   })
 
   it('lets you become the scorer of a game without one, after a disclaimer and a choice of team', async () => {

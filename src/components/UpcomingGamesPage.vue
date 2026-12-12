@@ -47,7 +47,7 @@ const canSimulateServer = import.meta.env.DEV
 const {
   error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
   openGames, upcomingDays, historyDays, allDraftSelected,
-  sessionForGame, isCurrentGame, canPick, isLiveGame, isExpandedDay, refresh,
+  sessionForGame, isCurrentGame, canPick, isLiveGame, isReadyGame, isExpandedDay, refresh,
   selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
 } = useUpcomingGames({
   configured: toRef(props, 'configured'),
@@ -274,7 +274,8 @@ function selectServerScenario(name: ServerScenarioName | '') {
         :disabled="!canPick(game)"
         @select="tapGame(game)"
       >
-        <StatusBadge v-if="sessionForGame(game) && !isLiveGame(game)" :status="sessionForGame(game)!.status">{{ statusLabel(sessionForGame(game)!.status) }}</StatusBadge>
+        <StatusBadge v-if="isReadyGame(game)" status="ready">{{ t('sessions.status.ready') }}</StatusBadge>
+        <StatusBadge v-else-if="sessionForGame(game) && !isLiveGame(game)" :status="sessionForGame(game)!.status">{{ statusLabel(sessionForGame(game)!.status) }}</StatusBadge>
         <span v-else-if="!sessionForGame(game) && !canPick(game)" class="statistics-hint">{{ t('sessions.opensBefore') }}</span>
       </ScheduleGameCard>
     </AppCard>

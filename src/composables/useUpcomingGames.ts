@@ -67,13 +67,19 @@ export function useUpcomingGames(options: {
     if (isCurrentGame(game)) return true
     if (options.hasCurrentGame.value) return false
     const session = sessionForGame(game)
-    return session
-      ? session.status === 'open' || session.status === 'live'
-      : sessionPhase(new Date(gameStartMs(game)).toISOString(), now.value) === 'open'
+    if (session) return session.status === 'open' || session.status === 'live'
+    return isLiveGame(game)
+      || sessionPhase(new Date(gameStartMs(game)).toISOString(), now.value) === 'open'
   }
 
   function isLiveGame(game: ScheduleGame) {
     return sessionForGame(game)?.status === 'live' || game.status.trim().toLowerCase() === 'live'
+  }
+
+  function isReadyGame(game: ScheduleGame) {
+    if (!canPick(game) || isLiveGame(game)) return false
+    const startsAt = sessionForGame(game)?.startsAt ?? new Date(gameStartMs(game)).toISOString()
+    return now.value < Date.parse(startsAt)
   }
 
   function selectAll() {
@@ -126,7 +132,8 @@ export function useUpcomingGames(options: {
 
   async function refresh() {
     if (loading.value || !options.configured.value) return
-    lastRefresh.value = Date.now()
+    now.value = Date.now()
+    lastRefresh.value = now.value
     loading.value = true
     try {
       allSessions.value = await listMatchSessions(true)
@@ -144,23 +151,31 @@ export function useUpcomingGames(options: {
     return date === localDateKey(new Date(now.value)) || index === 0
   }
 
+  function refreshClock() {
+    now.value = Date.now()
+  }
+
   onMounted(() => {
     void refresh()
     window.addEventListener('online', refresh)
+    window.addEventListener('focus', refreshClock)
+    document.addEventListener('visibilitychange', refreshClock)
     timer = window.setInterval(() => {
-      now.value = Date.now()
+      refreshClock()
       if (now.value - lastRefresh.value >= 30_000) void refresh()
     }, 10_000)
   })
   onUnmounted(() => {
     window.removeEventListener('online', refresh)
+    window.removeEventListener('focus', refreshClock)
+    document.removeEventListener('visibilitychange', refreshClock)
     if (timer !== undefined) window.clearInterval(timer)
   })
 
   return {
     error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections,
     showMine, openGames, upcomingDays, historyGames, historyDays, allDraftSelected,
-    sessionForGame, isCurrentGame, canPick, isLiveGame, isExpandedDay, refresh,
+    sessionForGame, isCurrentGame, canPick, isLiveGame, isReadyGame, isExpandedDay, refresh,
     selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
   }
 }
