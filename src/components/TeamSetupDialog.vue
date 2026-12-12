@@ -28,6 +28,7 @@ const props = defineProps<{
   error: string
   home?: boolean
   rosterProfile?: TeamProfile
+  rosterClub?: string | null
   requireOnCourt?: boolean
 }>()
 
@@ -522,6 +523,7 @@ function stepCompleted(index: number) {
           <button v-if="sharedRoster.length" type="button" class="team-setup-add-player" @click="useSharedRoster">{{ t('statistics.useRoster') }}</button>
           <RosterEditor
             :profile="currentProfile"
+            :club="rosterClub"
             :disabled="jerseySaving || jerseyLoading"
             :clear-court-on-absence="!rosterProfile"
             :show-shared-jerseys-hint="(!rosterProfile || !!currentProfile.catalogTeamId) && !currentProfile.catalogTeamId?.startsWith('local-')"

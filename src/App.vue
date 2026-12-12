@@ -528,7 +528,7 @@ watch(locale, (value) => {
     />
 
     <TeamSetupDialog
-      v-else-if="userProfile && teamSetupOpen && !teamSetupInitializing && !statisticsOpen"
+      v-else-if="userProfile && teamSetupOpen && !teamSetupInitializing && !statisticsOpen && !rosterEditing"
       :profiles="teamProfiles"
       :selected-profile-ids="selectedTeamProfileIds"
       :catalog-teams="teamCatalog"
@@ -556,6 +556,7 @@ watch(locale, (value) => {
       :catalog-loading="teamCatalogLoading"
       :catalog-error="teamCatalogError"
       :roster-profile="rosterEditProfile"
+      :roster-club="game.teams[0]?.club ?? (game.teams[0]?.zoebas ? 'Zoebas' : null)"
       :require-on-court="(game.period ?? 0) > 0"
       :error="storageError"
       can-cancel

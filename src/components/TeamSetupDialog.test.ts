@@ -33,6 +33,22 @@ afterEach(() => {
 })
 
 describe('shared team roster', () => {
+  it('shows the club and team while adding players to an active game', async () => {
+    const profile = {
+      id: 'profile', name: 'X14-1', catalogTeamId: 'x14-1',
+      players: [{ id: 'p1', name: 'Jamie', jerseyNumber: '12', isParticipating: true, isOnCourt: false }],
+    }
+    app = createApp({ render: () => h(TeamSetupDialog, {
+      profiles: [profile], selectedProfileIds: ['profile', 'away'],
+      catalogTeams: [], catalogLoading: false, catalogError: '', canCancel: true, error: '',
+      rosterProfile: profile, rosterClub: 'Zoebas', home: true,
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelector('.team-setup-team-context')?.textContent)
+      .toContain('Spelers: Zoebas · X14-1'))
+  })
+
   it('uses a stable player ID but never inserts the private name into the match setup', async () => {
     const profile = {
       id: 'profile', name: 'Team', catalogTeamId: 'team',

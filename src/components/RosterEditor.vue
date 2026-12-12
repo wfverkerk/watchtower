@@ -6,6 +6,7 @@ import RosterPlayerRow from './RosterPlayerRow.vue'
 
 const props = defineProps<{
   profile: TeamProfile
+  club?: string | null
   disabled: boolean
   clearCourtOnAbsence: boolean
   showSharedJerseysHint: boolean
@@ -32,6 +33,10 @@ function toggleParticipation(player: TeamProfilePlayer) {
 </script>
 
 <template>
+  <p class="team-setup-team-context mb-2 rounded-lg bg-page px-3 py-2 text-[11px] text-muted">
+    <span>{{ t('teamSetup.players') }}:</span>
+    <strong class="ml-1 text-ink">{{ club && club !== profile.name ? ` ${club} · ` : ' ' }}{{ profile.name }}</strong>
+  </p>
   <div class="team-setup-roster-heading mt-4 flex items-center justify-between gap-2">
     <h3 class="m-0 text-[13px] text-[#6f6d67]">{{ t('teamSetup.players') }}</h3>
     <span class="text-[10px] text-[#85827b]">{{ t('teamSetup.participantCount', { count: participatingMembersCount }) }}</span>
