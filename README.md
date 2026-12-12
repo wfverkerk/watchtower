@@ -105,6 +105,7 @@ nabootsen zonder op een actieve wedstrijd te wachten:
 - `/?serverScenario=foys-unknown-status`: lege/onbekende FOYS-status
 - `/?serverScenario=foys-final`: definitieve FOYS-wedstrijd
 - `/?serverScenario=manually-closed`: handmatig gesloten Watchtower-sessie
+- `/?serverScenario=starts-in-15-minutes`: wedstrijd exact aan de openingsgrens
 
 Bij geen actieve wedstrijden toont de app een inklapbare **Serverdiagnose**
 met de aantallen agenda-items en sessies, huidige tijd en laatste refresh. De

@@ -43,4 +43,10 @@ describe('server scenarios', () => {
     const scenario = loadServerScenario(name)!
     expect(scenario.sessions[0]).toMatchObject({ status: 'closed', closed: true })
   })
+
+  it('offers participation exactly 15 minutes before the start', () => {
+    const scenario = loadServerScenario('starts-in-15-minutes')!
+    expect(Date.parse(scenario.sessions[0].startsAt) - Date.now()).toBeLessThanOrEqual(15 * 60_000)
+    expect(scenario.schedule[0].status).toBe('')
+  })
 })

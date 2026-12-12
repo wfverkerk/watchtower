@@ -24,7 +24,20 @@ export type ScheduleGame = {
 export type ScheduleBucket = 'open' | 'upcoming' | 'history'
 
 export function gameStartMs(game: Pick<ScheduleGame, 'date' | 'startTime'>) {
-  return new Date(`${game.date}T${game.startTime}:00`).getTime()
+  const [year, month, day] = game.date.split('-').map(Number)
+  const [hour, minute] = game.startTime.slice(0, 5).split(':').map(Number)
+  const naive = Date.UTC(year, month - 1, day, hour, minute)
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Amsterdam',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(naive)).map((part) => [part.type, Number(part.value)]))
+  const represented = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+  return naive - (represented - naive)
 }
 
 export function localDateKey(date: Date) {

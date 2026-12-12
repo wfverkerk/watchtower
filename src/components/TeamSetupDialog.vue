@@ -150,6 +150,45 @@ const hasMatchSelection = computed(() => props.practice ? !opponentError.value :
   && Number.isFinite(new Date(manualStart.value).getTime())
 ))
 
+function hydrateRosterFromCatalog() {
+  if (!props.rosterProfile) return
+  const profile = draftProfiles.value.find((item) => item.id === props.rosterProfile?.id)
+  const team = props.catalogTeams.find((item) => item.id === (profile?.catalogTeamId ?? props.rosterProfile?.catalogTeamId))
+  if (!profile || !team) return
+  const used = new Set<string>()
+  const catalogPlayers = team.playerNames.map((name, index): TeamProfilePlayer => {
+    const saved = profile.players.find((player) =>
+      !used.has(player.id)
+      && (
+        player.catalogName === name
+        || player.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()
+        || player.id === `${team.id}-player-${index + 1}`
+      ),
+    ) ?? profile.players[index]
+    if (saved) used.add(saved.id)
+    return {
+      id: saved?.id ?? `${team.id}-player-${index + 1}`,
+      name: saved?.name || name,
+      jerseyNumber: saved?.jerseyNumber ?? '',
+      catalogName: name,
+      isParticipating: saved?.isParticipating ?? true,
+      isOnCourt: saved?.isOnCourt ?? false,
+      ...(saved?.statisticsPrivate ? { statisticsPrivate: true } : {}),
+    }
+  })
+  profile.name = team.name
+  profile.catalogTeamId = team.id
+  profile.players = [
+    ...catalogPlayers,
+    ...profile.players.filter((player) => !used.has(player.id)),
+  ]
+  selectedCatalogTeamId.value = team.id
+  catalogPlayerIds.value = catalogPlayers.map((player) => player.id)
+  void loadJerseys(team, true)
+}
+
+watch(() => props.catalogTeams, hydrateRosterFromCatalog, { immediate: true, deep: true })
+
 onMounted(() => {
   if (!props.rosterProfile) void refreshOpponentTeams()
 })

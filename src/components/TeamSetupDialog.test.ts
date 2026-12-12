@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, type App } from 'vue'
 import { loadTeamSetupDraft } from '../services/teamProfiles'
+import { loadJerseyNumbers } from '../services/jerseyNumbers'
 import TeamSetupDialog from './TeamSetupDialog.vue'
 
 vi.mock('../services/statistics', () => ({
@@ -47,6 +48,35 @@ describe('shared team roster', () => {
 
     await vi.waitFor(() => expect(document.querySelector('.team-setup-team-context')?.textContent)
       .toContain('Spelers: Zoebas · X14-1'))
+  })
+
+  it('hydrates an empty active roster from the public team catalog and jersey numbers', async () => {
+    const profile = {
+      id: 'profile', name: 'X14-1', catalogTeamId: 'x14-1',
+      players: [],
+    }
+    vi.mocked(loadJerseyNumbers).mockResolvedValueOnce([
+      { position: 1, name: 'Marley', number: '4' },
+      { position: 2, name: 'Stef', number: '5' },
+    ])
+    app = createApp({ render: () => h(TeamSetupDialog, {
+      profiles: [profile], selectedProfileIds: ['profile', 'away'],
+      catalogTeams: [{ id: 'x14-1', name: 'X14-1', sourceTeamId: 'source', playerNames: ['Marley', 'Stef'] }],
+      catalogLoading: false, catalogError: '', canCancel: true, error: '',
+      rosterProfile: profile, home: true,
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelectorAll('.team-setup-roster .team-setup-player')).toHaveLength(2))
+    await vi.waitFor(() => {
+      const inputs = [...document.querySelectorAll<HTMLInputElement>('.team-setup-roster input')]
+      expect(inputs.filter((input) => input.getAttribute('inputmode') !== 'numeric').map((input) => input.value))
+        .toEqual(['Marley', 'Stef'])
+      const numbers = inputs
+        .filter((input) => input.getAttribute('inputmode') === 'numeric')
+        .map((input) => input.value)
+      expect(numbers).toEqual(['4', '5'])
+    })
   })
 
   it('uses a stable player ID but never inserts the private name into the match setup', async () => {

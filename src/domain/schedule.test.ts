@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupByDay, groupTeams, scheduleBucket, winnerSide, type ScheduleGame } from './schedule'
+import { gameStartMs, groupByDay, groupTeams, scheduleBucket, winnerSide, type ScheduleGame } from './schedule'
 
 const base: ScheduleGame = {
   id: '1',
@@ -16,6 +16,13 @@ const base: ScheduleGame = {
 const now = new Date(2026, 10, 15, 12, 30).getTime()
 
 describe('schedule buckets', () => {
+  it('interprets game times in Amsterdam instead of the device time zone', () => {
+    expect(new Date(gameStartMs({ date: '2026-01-15', startTime: '18:30' })).toISOString())
+      .toBe('2026-01-15T17:30:00.000Z')
+    expect(new Date(gameStartMs({ date: '2026-07-15', startTime: '18:30' })).toISOString())
+      .toBe('2026-07-15T16:30:00.000Z')
+  })
+
   it('keeps planned games of today open until the local day ends', () => {
     expect(scheduleBucket(base, now)).toBe('open')
     expect(scheduleBucket(base, new Date(2026, 10, 15, 15, 0).getTime())).toBe('open')
