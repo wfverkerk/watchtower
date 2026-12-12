@@ -3,11 +3,16 @@ import { ref } from 'vue'
 import { useLocale } from '../i18n/useLocale'
 import BaseDialog from './BaseDialog.vue'
 import JoinSidePicker from './JoinSidePicker.vue'
+import ScheduleSide from './ScheduleSide.vue'
 import AppButton from './ui/AppButton.vue'
 
 defineProps<{
   homeName: string
   awayName: string
+  homeClub?: string | null
+  awayClub?: string | null
+  homeLogoUrl?: string | null
+  awayLogoUrl?: string | null
   busy?: boolean
 }>()
 
@@ -30,7 +35,11 @@ const step = ref<'choose' | 'scorer'>('choose')
   >
     <div class="role-dialog grid gap-3">
       <h2 id="role-dialog-title" class="m-0 text-[19px]">{{ t('roles.title') }}</h2>
-      <p class="statistics-hint">{{ homeName }} – {{ awayName }}</p>
+      <div class="role-teams grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-page p-3">
+        <ScheduleSide :team="homeName" :club="homeClub" :logo-url="homeLogoUrl" />
+        <span class="text-muted" aria-hidden="true">–</span>
+        <ScheduleSide :team="awayName" :club="awayClub" :logo-url="awayLogoUrl" />
+      </div>
 
       <template v-if="step === 'choose'">
         <p class="role-notice m-0 rounded-lg bg-[#f26a3618] px-2.5 py-2 text-[13px] font-semibold text-ink" role="status">{{ t('roles.noScorer') }}</p>
@@ -55,6 +64,10 @@ const step = ref<'choose' | 'scorer'>('choose')
         <JoinSidePicker
           :home-name="homeName"
           :away-name="awayName"
+          :home-club="homeClub"
+          :away-club="awayClub"
+          :home-logo-url="homeLogoUrl"
+          :away-logo-url="awayLogoUrl"
           @confirm="emit('scorer', $event)"
           @cancel="step = 'choose'"
         />

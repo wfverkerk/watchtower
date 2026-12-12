@@ -47,6 +47,19 @@ function optionalText(value: unknown, max = 500) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null
 }
 
+function matchingScheduleGame(
+  schedule: ScheduleGame[],
+  id: string,
+  date: string,
+  startTime: string,
+  homeTeam: string,
+  awayTeam: string,
+) {
+  return schedule.find((game) => game.id === id)
+    ?? schedule.find((game) => game.date === date && game.startTime === startTime
+      && game.homeTeam === homeTeam && game.awayTeam === awayTeam)
+}
+
 export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, today: string): ScheduleGame[] {
   if (!payload || typeof payload !== 'object' || !('items' in payload) || !Array.isArray(payload.items)) {
     throw new Error('The live FOYS schedule returned invalid data.')
@@ -61,14 +74,15 @@ export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, t
     const id = value.id === null || value.id === undefined
       ? `${date}-${startTime}-${homeTeam}-${awayTeam}`
       : String(value.id)
-    const current = merged.get(id)
+    const current = matchingScheduleGame(schedule, id, date, startTime, homeTeam, awayTeam)
+    const scheduleId = current?.id ?? id
     const status = optionalText(value.status, 60) ?? ''
     const terminal = ['final', 'cancelled'].includes(status.toLowerCase())
     const homeScore = parseFoysScore(value.homeScore)
     const awayScore = parseFoysScore(value.awayScore)
-    merged.set(id, {
+    merged.set(scheduleId, {
       ...current,
-      id,
+      id: scheduleId,
       kind: terminal || status.toLowerCase() === 'live' || homeScore !== null || awayScore !== null ? 'result' : 'program',
       date,
       startTime,

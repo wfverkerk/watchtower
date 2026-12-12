@@ -41,8 +41,13 @@ describe('statistics database authorization', () => {
     const code = (await db.query<{ access_code: string }>("select access_code from public.statistics_teams where id='x12-1'")).rows[0].access_code
     const otherCode = (await db.query<{ access_code: string }>("select access_code from public.statistics_teams where id='x12-2'")).rows[0].access_code
 
+    await db.exec(`with player as (
+      insert into public.statistics_players (team_id, public_name, jersey_number, is_private)
+      values ('x12-1', null, '12', true) returning id
+    ) insert into public.statistics_private_names (player_id, name) select id, 'Secret Name' from player;`)
     await asUser(coach)
-    await db.query("select public.statistics_save_player('x12-1', null, 'Secret Name', '12', true)")
+    await expect(db.query("select public.statistics_save_player('x12-1', null, 'Secret Name', '12', true)"))
+      .rejects.toThrow('permission denied')
     const coachRoster = (await db.query<{ roster: { id: string; name: string | null; isPrivate: boolean }[] }>(
       "select public.statistics_roster('x12-1') roster",
     )).rows[0].roster
@@ -52,7 +57,7 @@ describe('statistics database authorization', () => {
     await asUser(outsider)
     await expect(db.query("select public.statistics_roster('x12-1')")).rejects.toThrow('No access')
     await expect(db.query("select public.statistics_history('x12-1')")).rejects.toThrow('No access')
-    await expect(db.query("select public.statistics_save_player('x12-1', null, 'Test', '1', false)")).rejects.toThrow('Coach access')
+    await expect(db.query("select public.statistics_save_player('x12-1', null, 'Test', '1', false)")).rejects.toThrow('permission denied')
 
     await asUser(viewer)
     await db.query('select public.statistics_join_team($1)', [code])
@@ -62,7 +67,7 @@ describe('statistics database authorization', () => {
     )).rows[0].roster
     expect(publicRoster.find((player) => player.isPrivate)?.name).toBeNull()
     await expect(db.query('select * from public.statistics_private_names')).rejects.toThrow('permission denied')
-    await expect(db.query("select public.statistics_save_player('x12-1', null, 'Test', '1', false)")).rejects.toThrow('Coach access')
+    await expect(db.query("select public.statistics_save_player('x12-1', null, 'Test', '1', false)")).rejects.toThrow('permission denied')
 
     const localId = `home-${privatePlayer.id}`
     const startsAt = new Date().toISOString()
@@ -374,11 +379,29 @@ describe('statistics database authorization', () => {
     await asUser(coach)
     await db.exec(insertEvent.replace(`'${viewer}', 'Viewer'`, `'${coach}', 'Coach'`))
     await asUser(viewer)
-    await expect(db.query('select public.set_session_final($1)', [opened.match_id])).rejects.toThrow('team coach')
-    await asUser(coach)
-    await db.query('select public.set_session_final($1)', [opened.match_id])
+    await expect(db.query('select public.set_session_final($1)', [opened.match_id])).rejects.toThrow('permission denied')
+    await db.exec(`reset role; update public.shared_matches set review_status = 'final' where id = '${opened.match_id}';`)
     expect(await statusOf(opened.match_id)).toBe('final')
     await expect(db.exec(insertEvent.replace(`'${viewer}', 'Viewer'`, `'${coach}', 'Coach'`))).rejects.toThrow('Session is locked')
+  })
+
+  it('opens a live result row as a scheduled scoring session', async () => {
+    await db.exec(`reset role; insert into public.zoebas_schedule (id, kind, match_date, start_time, home_team, away_team, status)
+      values ('live-result', 'result', current_date, localtime - interval '5 minutes', 'X12-1', 'Opponent', 'Live');`)
+    await asUser(viewer)
+    const startsAt = await db.query<{ starts_at: string }>(
+      "select (match_date + start_time) at time zone 'Europe/Amsterdam' starts_at from public.zoebas_schedule where id = 'live-result'",
+    )
+    const start = startsAt.rows[0].starts_at
+    const result = await db.query<{ value: { match_id: string } }>(
+      "select public.open_schedule_session('live-result', $1, 'Scorer') value",
+      [{
+        teams: [{ id: 'home', name: 'X12-1', color: '#000' }, { id: 'away', name: 'Opponent', color: '#fff' }],
+        players: [],
+        matchInfo: { startsAt: start },
+      }],
+    )
+    expect(result.rows[0].value.match_id).toBeTruthy()
   })
 
   it('lets only the scorer register and lets members take the role over while a match is live', async () => {
@@ -509,34 +532,24 @@ describe('statistics database authorization', () => {
     expect(await statusOf()).toBe('in_review')
   })
 
-  it('restricts the admin dashboard to platform admins and coach changes to managers', async () => {
-    const newCoach = '44444444-4444-4444-8444-444444444444'
-    await db.exec(`alter table auth.users add column if not exists email text;
-      update auth.users set email = 'coach@test.dev' where id = '${coach}';
-      insert into auth.users (id, is_anonymous, email) values ('${newCoach}', false, 'new@test.dev');
-      insert into public.platform_admins values ('${outsider}');`)
-
+  it('removes direct coach administration', async () => {
     await asUser(coach)
-    await expect(db.query('select public.admin_dashboard()')).rejects.toThrow('Platform admin access required')
-    await expect(db.query("select public.set_team_coach('x12-1', 'new@test.dev', array['finalise_review'])")).rejects.toThrow('Team manager access required')
+    await expect(db.query('select public.admin_dashboard()')).rejects.toThrow('permission denied')
+    await expect(db.query("select public.set_team_coach('x12-1', 'new@test.dev', array['finalise_review'])"))
+      .rejects.toThrow('permission denied')
 
     await asUser(viewer)
-    await expect(db.query("select public.set_team_coach('x12-1', 'new@test.dev', array['finalise_review'])")).rejects.toThrow('Team manager access required')
+    await expect(db.query('select public.remove_team_coach($1, $2)', ['x12-1', coach]))
+      .rejects.toThrow('permission denied')
 
     await asUser(outsider)
-    const dashboard = JSON.stringify((await db.query<{ result: unknown }>('select public.admin_dashboard() result')).rows[0].result)
-    expect(dashboard).toContain('coach@test.dev')
-    await db.query("select public.set_team_coach('x12-1', 'coach@test.dev', array['finalise_review', 'manage_coaches'])")
+    await expect(db.query('select public.is_platform_admin()')).rejects.toThrow('permission denied')
+  })
 
-    await asUser(coach)
-    await db.query("select public.set_team_coach('x12-1', 'new@test.dev', array['finalise_review'])")
-    await expect(db.query("select public.set_team_coach('x12-1', 'new@test.dev', array['manage_coaches'])")).rejects.toThrow('Only platform admins')
-    await expect(db.query("select public.set_team_coach('x12-1', 'nobody@test.dev', array['finalise_review'])")).rejects.toThrow('No account')
-    await db.query('select public.remove_team_coach($1, $2)', ['x12-1', newCoach])
-    await db.exec('reset role')
-    const remaining = (await db.query<{ count: number }>(
-      'select count(*)::integer count from public.statistics_coaches where team_id = $1 and user_id = $2', ['x12-1', newCoach],
-    )).rows[0].count
-    expect(remaining).toBe(0)
+  it('requires a valid password token before creating a video replay session', async () => {
+    await asUser(viewer)
+    await expect(db.query("select public.unlock_video_replay('incorrect')")).rejects.toThrow('Invalid video replay password')
+    await expect(db.query("select public.open_video_replay_session(gen_random_uuid(), '{}'::jsonb, 'Viewer')"))
+      .rejects.toThrow('Video replay access is locked')
   })
 })

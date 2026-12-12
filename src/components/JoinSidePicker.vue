@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useLocale } from '../i18n/useLocale'
-import TeamLogo from './TeamLogo.vue'
+import ScheduleSide from './ScheduleSide.vue'
 import AppButton from './ui/AppButton.vue'
 
-defineProps<{ homeName: string; awayName: string }>()
+defineProps<{
+  homeName: string
+  awayName: string
+  homeClub?: string | null
+  awayClub?: string | null
+  homeLogoUrl?: string | null
+  awayLogoUrl?: string | null
+}>()
 const emit = defineEmits<{ confirm: [side: 'home' | 'away']; cancel: [] }>()
 const { t } = useLocale()
 const side = ref<'home' | 'away' | null>(null)
@@ -24,8 +31,11 @@ const side = ref<'home' | 'away' | null>(null)
         :aria-pressed="side === option"
         @click="side = option"
       >
-        <TeamLogo :name="option === 'home' ? homeName : awayName" placeholder />
-        <strong>{{ option === 'home' ? homeName : awayName }}</strong>
+        <ScheduleSide
+          :team="option === 'home' ? homeName : awayName"
+          :club="option === 'home' ? homeClub : awayClub"
+          :logo-url="option === 'home' ? homeLogoUrl : awayLogoUrl"
+        />
       </button>
     </div>
     <div class="session-actions flex flex-wrap gap-2">

@@ -15,8 +15,9 @@ import { createInitialGameState, type GameState } from '../domain/game'
 import { useUpcomingGames } from '../composables/useUpcomingGames'
 import { isZoebasName, withStartingColors } from '../composables/teamColors'
 import { useLocale } from '../i18n/useLocale'
-import { joinMatchSession, openScheduleSession, setSessionFinal, transferMatchScorer, type SessionStatus } from '../services/sharedMatch'
+import { joinMatchSession, openScheduleSession, transferMatchScorer, type SessionStatus } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
+import { openVideoReplaySession } from '../services/videoReplay'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -26,6 +27,7 @@ const props = defineProps<{
   displayName: string
   currentMatchId: string | null
   practiceGame?: OpenPracticeGame | null
+  replayUnlocked?: boolean
 }>()
 const emit = defineEmits<{
   resume: []
@@ -84,14 +86,19 @@ function claimMessage(reason: unknown) {
   return message
 }
 
-async function finalizeSession(id: string) {
+async function startVideoReplay(game: ScheduleGame) {
+  if (roleBusy.value || props.hasCurrentGame) return
+  roleBusy.value = true
   error.value = ''
   try {
-    await setSessionFinal(id)
-    await refresh()
+    const replay = await openVideoReplaySession(scheduleGameState(game), props.displayName)
+    await transferMatchScorer(replay.matchId)
+    emit('join', replay.matchId, 'home')
   } catch (reason) {
-    console.error('Failed to finalise the session.', reason)
+    console.error('Failed to start video replay.', reason)
     error.value = errorMessage(reason)
+  } finally {
+    roleBusy.value = false
   }
 }
 
@@ -229,9 +236,6 @@ function formatDay(date: string) {
       >
         <StatusBadge v-if="sessionForGame(game) && !isLiveGame(game)" :status="sessionForGame(game)!.status">{{ statusLabel(sessionForGame(game)!.status) }}</StatusBadge>
         <span v-else-if="!sessionForGame(game) && !canPick(game)" class="statistics-hint">{{ t('sessions.opensBefore') }}</span>
-        <div v-if="sessionForGame(game)?.canReview && sessionForGame(game)?.status === 'in_review'" class="session-actions relative z-1 flex flex-wrap gap-2">
-          <AppButton variant="primary" @click="finalizeSession(sessionForGame(game)!.id)">{{ t('sessions.finalise') }}</AppButton>
-        </div>
       </ScheduleGameCard>
     </AppCard>
     <ScheduleDayList
@@ -254,8 +258,15 @@ function formatDay(date: string) {
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="history">
           <span class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold" :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'">{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span>
-          <div v-if="sessionForGame(game)?.canReview && sessionForGame(game)?.status === 'in_review'" class="session-actions flex flex-wrap gap-2">
-            <AppButton variant="primary" @click="finalizeSession(sessionForGame(game)!.id)">{{ t('sessions.finalise') }}</AppButton>
+          <div
+            v-if="replayUnlocked && game.homeScore !== null && game.awayScore !== null"
+            class="session-actions flex flex-wrap gap-2"
+          >
+            <AppButton
+              variant="primary"
+              :disabled="roleBusy || hasCurrentGame"
+              @click="startVideoReplay(game)"
+            >{{ t('videoReplay.start') }}</AppButton>
           </div>
         </ScheduleGameCard>
       </template>
@@ -268,6 +279,10 @@ function formatDay(date: string) {
       v-if="roleGame"
       :home-name="roleGame.game.homeTeam"
       :away-name="roleGame.game.awayTeam"
+      :home-club="roleGame.game.homeClub"
+      :away-club="roleGame.game.awayClub"
+      :home-logo-url="roleGame.game.homeLogoUrl"
+      :away-logo-url="roleGame.game.awayLogoUrl"
       :busy="roleBusy"
       @view="chooseViewer"
       @scorer="chooseScorer"

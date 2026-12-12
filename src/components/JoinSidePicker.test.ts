@@ -13,7 +13,15 @@ afterEach(() => {
 
 function mount(onConfirm: (side: string) => void) {
   app = createApp({
-    render: () => h(JoinSidePicker, { homeName: 'MSE-1', awayName: 'VSE-1', onConfirm }),
+    render: () => h(JoinSidePicker, {
+      homeName: 'MSE-1',
+      awayName: 'VSE-1',
+      homeClub: 'Monta',
+      awayClub: 'Vereniging',
+      homeLogoUrl: 'https://cdn.test/monta.png',
+      awayLogoUrl: 'https://cdn.test/vereniging.png',
+      onConfirm,
+    }),
   })
   const host = document.body.appendChild(document.createElement('div'))
   app.mount(host)
@@ -33,6 +41,10 @@ describe('join side picker', () => {
     expect(options[1].classList.contains('is-selected')).toBe(true)
     expect(options[0].classList.contains('is-other')).toBe(true)
     expect(continueButton.disabled).toBe(false)
+    expect(options[0].textContent).toContain('Monta')
+    expect(options[1].textContent).toContain('Vereniging')
+    expect(options[0].querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/monta.png')
+    expect(options[1].querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/vereniging.png')
 
     continueButton.click()
     expect(onConfirm).toHaveBeenCalledWith('away')

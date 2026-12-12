@@ -10,16 +10,14 @@ import Scoreboard from './components/Scoreboard.vue'
 import TeamSetupDialog from './components/TeamSetupDialog.vue'
 import UserProfileDialog from './components/UserProfileDialog.vue'
 import UpcomingGamesPage from './components/UpcomingGamesPage.vue'
-import AdminDashboard from './components/AdminDashboard.vue'
 import { errorMessage } from './domain/guards'
 import { isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
 import type { TeamProfile } from './services/teamProfiles'
 import { loadUserProfile, saveUserProfile as persistUserProfile, type UserProfile } from './services/userProfile'
 import { resetLocalData } from './services/resetLocalData'
 import type { ZoebasMatch } from './services/zoebasMatches'
-import { isAuthCallbackBlocked } from './services/supabaseClient'
 import { loadSharedGame } from './services/sharedMatch'
-import { isPlatformAdmin } from './services/admin'
+import { hasVideoReplayAccess } from './services/videoReplay'
 import { useGameSession } from './composables/useGameSession'
 import { rememberTeamColor } from './composables/teamColors'
 import ThankYouOverlay from './components/ThankYouOverlay.vue'
@@ -36,7 +34,6 @@ const connectionLabel = computed(() => t(connection.value === 'online'
 const userProfile = ref<UserProfile | null>(null)
 const userProfileOpen = ref(false)
 const userProfileError = ref('')
-const CoachLoginDialog = defineAsyncComponent(() => import('./components/CoachLoginDialog.vue'))
 const LiveMatchPage = defineAsyncComponent(() => import('./components/LiveMatchPage.vue'))
 const StatisticsPage = defineAsyncComponent(() => import('./components/StatisticsPage.vue'))
 const PracticePage = defineAsyncComponent(() => import('./components/PracticePage.vue'))
@@ -46,20 +43,13 @@ const viewerMatchId = ref<string | null>(null)
 const rosterEditing = ref(false)
 const statisticsOpen = ref(false)
 const practiceOpen = ref(false)
-const platformAdmin = ref(false)
-const adminOpen = ref(false)
-watch(userProfileOpen, (open) => {
-  if (!open) return
-  void isPlatformAdmin().then((value) => { platformAdmin.value = value }).catch(() => { platformAdmin.value = false })
-})
-const coachLoginOpen = ref(false)
+const videoReplayUnlocked = ref(hasVideoReplayAccess())
 const homeOpen = ref(true)
 const practiceSetup = ref(false)
 const sharedInitialGame = ref<GameState | null>(null)
 const sharedInitialError = ref('')
 const onlineRefresh = ref(0)
 const pageError = ref('')
-const authCallbackBlocked = isAuthCallbackBlocked()
 try {
   userProfile.value = loadUserProfile()
   userProfileOpen.value = userProfile.value === null
@@ -170,7 +160,6 @@ const {
   cancelLineupEdit,
   markMatchFinished,
   finishLocalMatch,
-  releaseFinishedMatch,
   joinSharedMatch,
 } = useGameSession(computed(() => userProfile.value?.expertMode ?? false))
 const hasCurrentGame = computed(() => {
@@ -455,7 +444,6 @@ watch(locale, (value) => {
     <AppNotice v-if="storageError" tone="error" role="alert">{{ storageError }}</AppNotice>
     <AppNotice v-if="pageError" tone="error" role="alert">{{ pageError }}</AppNotice>
     <AppNotice v-if="sharedInitialError" tone="error" role="alert">{{ sharedInitialError }}</AppNotice>
-    <AppNotice v-if="authCallbackBlocked" tone="error" role="alert">{{ t('statistics.authCallbackBlocked') }}</AppNotice>
     <AppNotice v-if="!matchLink && matchSyncError" tone="error" role="alert">{{ matchSyncError }}</AppNotice>
     <AppNotice v-if="offlineSetupError" tone="error" role="alert">{{ t('userProfile.offlineSetupError') }}</AppNotice>
     <AppNotice v-if="wakeLockStatus === 'unsupported' || wakeLockStatus === 'error'" tone="error" role="status">
@@ -477,34 +465,23 @@ watch(locale, (value) => {
       @locale-change="previewProfileLocale"
       @theme-change="previewTheme"
       @reset="resetApp"
-      :is-admin="platformAdmin"
-      @coach-login="coachLoginOpen = true"
-      @admin="userProfileOpen = false; adminOpen = true"
-    />
-
-    <AdminDashboard v-if="adminOpen" @close="adminOpen = false" />
-
-    <CoachLoginDialog
-      v-if="coachLoginOpen"
-      :has-match="!!matchLink"
-      :release-match="releaseFinishedMatch"
-      @close="coachLoginOpen = false"
+      @replay-unlocked="videoReplayUnlocked = true"
+      @replay-locked="videoReplayUnlocked = false"
     />
 
     <StatisticsPage
-      v-if="statisticsOpen && !userProfileOpen && !coachLoginOpen"
+      v-if="statisticsOpen && !userProfileOpen"
       :match-link="matchLink"
       :sync-status="matchSyncStatus"
       :current-team-id="game.catalogTeamId"
       @close="statisticsOpen = false"
-      @coach-login="coachLoginOpen = true"
       @finished="markMatchFinished"
       @match-completed="showThankYou(false)"
     />
 
 
     <PracticePage
-      v-else-if="practiceOpen && userProfile && !userProfileOpen && !coachLoginOpen"
+      v-else-if="practiceOpen && userProfile && !userProfileOpen"
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :display-name="userProfile.name"
@@ -513,19 +490,20 @@ watch(locale, (value) => {
     />
 
     <MatchViewerPage
-      v-else-if="viewerMatchId && userProfile && !userProfileOpen && !coachLoginOpen"
+      v-else-if="viewerMatchId && userProfile && !userProfileOpen"
       :key="viewerMatchId"
       :match-id="viewerMatchId"
       @close="viewerMatchId = null"
     />
 
     <UpcomingGamesPage
-      v-else-if="homeOpen && userProfile && !userProfileOpen && !coachLoginOpen"
+      v-else-if="homeOpen && userProfile && !userProfileOpen"
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :practice-game="openPracticeGame"
       :display-name="userProfile.name"
       :current-match-id="matchLink?.matchId ?? null"
+      :replay-unlocked="videoReplayUnlocked"
       @resume="homeOpen = false"
       @join="joinSession"
       @view="viewerMatchId = $event"

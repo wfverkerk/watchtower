@@ -12,7 +12,6 @@ const api = vi.hoisted(() => ({
   finishStatisticsMatch: vi.fn(),
   joinStatisticsTeam: vi.fn(),
   linkStatisticsPlayer: vi.fn(),
-  saveStatisticsPlayer: vi.fn(),
   selectOfficialScorer: vi.fn(),
 }))
 vi.mock('../services/statistics', () => api)

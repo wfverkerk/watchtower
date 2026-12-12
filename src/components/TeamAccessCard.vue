@@ -17,7 +17,6 @@ defineProps<{
 
 const emit = defineEmits<{
   join: []
-  coach: []
   'update:code': [value: string]
   'update:teamId': [value: string]
   'update:includePractice': [value: boolean]
@@ -34,7 +33,6 @@ const { t } = useLocale()
       <AppButton variant="primary" type="submit" :disabled="busy || !code.trim()">{{ t('statistics.joinTeam') }}</AppButton>
     </form>
     <p class="statistics-hint">{{ t('statistics.teamCodeHint') }}</p>
-    <AppButton @click="emit('coach')">{{ t('statistics.coachLogin') }}</AppButton>
     <label v-if="teams.length" class="match-sync-field mt-4">{{ t('statistics.team') }}
       <select :value="teamId" :disabled="busy" @change="emit('update:teamId', ($event.target as HTMLSelectElement).value)">
         <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>

@@ -86,10 +86,6 @@ export async function openScheduleSession(scheduleId: string, gameData: GameStat
   return parseMatchResponse({ ...record(data), tracker_id: trackerId, display_name: displayName.trim() })
 }
 
-export async function setSessionFinal(matchId: string) {
-  await callRpc('set_session_final', { p_match_id: matchId })
-}
-
 export async function joinMatchSession(matchId: string, displayName: string) {
   const trackerId = await ensureAnonymousUser()
   const data = await callRpc('join_match_session', {

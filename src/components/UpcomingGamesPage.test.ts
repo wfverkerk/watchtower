@@ -6,6 +6,7 @@ import { useFavoriteTeams } from '../composables/useFavoriteTeams'
 import { joinMatchSession, openScheduleSession, transferMatchScorer } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { loadSchedule } from '../services/zoebasSchedule'
+import { openVideoReplaySession } from '../services/videoReplay'
 
 vi.mock('../services/sharedMatch', () => ({
   listMatchSessions: vi.fn(async () => [{
@@ -17,9 +18,9 @@ vi.mock('../services/sharedMatch', () => ({
   openScheduleSession: vi.fn(),
   joinMatchSession: vi.fn(async () => ({ link: { matchId: 'match', trackerId: 'me' } })),
   transferMatchScorer: vi.fn(async () => {}),
-  setSessionFinal: vi.fn(),
 }))
 vi.mock('../services/statistics', () => ({ loadMatchScorers: vi.fn() }))
+vi.mock('../services/videoReplay', () => ({ openVideoReplaySession: vi.fn() }))
 const scorerInfo = (scorerId: string | null) => ({ finishedAt: null, officialTrackerId: null, scorerId, scorers: [] })
 vi.mock('../services/zoebasSchedule', () => {
   const now = new Date()
@@ -34,6 +35,14 @@ vi.mock('../services/zoebasSchedule', () => {
 })
 
 let app: App | undefined
+function createReplayGame() {
+  return {
+    teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
+    players: [],
+    actions: [],
+  } as never
+}
+
 afterEach(() => {
   app?.unmount()
   document.body.replaceChildren()
@@ -265,12 +274,39 @@ describe('upcoming sessions', () => {
     expect(document.querySelectorAll('.stats-label.no-stats')).toHaveLength(2)
   })
 
+  it('starts an unlocked history game as a separate video recording', async () => {
+    const result = {
+      id: 'r1', kind: 'result' as const, date: '2026-11-10', startTime: '18:00',
+      homeTeam: 'Team A', awayTeam: 'Team B', homeScore: 60, awayScore: 55,
+      status: 'Finished', venue: '', hasStats: true,
+    }
+    vi.mocked(loadSchedule).mockResolvedValueOnce([result])
+    vi.mocked(openVideoReplaySession).mockResolvedValueOnce({ matchId: 'replay', gameData: createReplayGame() })
+    const join = vi.fn()
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+      replayUnlocked: true, onJoin: join,
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.history-day')).not.toBeNull())
+    const button = [...document.querySelectorAll<HTMLButtonElement>('button')]
+      .find((item) => item.textContent === 'Opnieuw loggen vanuit video')!
+    button.click()
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('replay', 'home'))
+    expect(openVideoReplaySession).toHaveBeenCalledWith(expect.objectContaining({
+      matchInfo: expect.objectContaining({ id: 'r1', date: '2026-11-10' }),
+      actions: [],
+    }), 'Scorer')
+    expect(transferMatchScorer).toHaveBeenCalledWith('replay')
+  })
+
   it('filters on my teams when favorites exist and reopens the team editor from the bottom button', async () => {
     useFavoriteTeams().setFavorites(['Team A'])
     const result = (id: string, homeTeam: string, awayTeam: string) => ({
       id, kind: 'result' as const, date: '2026-11-08', startTime: '18:00', homeTeam, awayTeam,
       homeScore: 60, awayScore: 55, status: 'Finished', venue: '', hasStats: false,
     })
+
     vi.mocked(loadSchedule).mockResolvedValueOnce([result('m1', 'Team A', 'Team B'), result('m2', 'Team C', 'Team D')])
     app = createApp({ render: () => h(UpcomingGamesPage, {
       configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer', onJoin: vi.fn(),

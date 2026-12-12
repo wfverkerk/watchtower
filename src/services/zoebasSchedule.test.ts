@@ -70,4 +70,22 @@ describe('live FOYS schedule merge', () => {
       venue: 'De Crosser',
     })
   })
+
+  it('keeps the database id when FOYS changes the id but the game metadata matches', () => {
+    const merged = mergeLiveFoysGames(schedule, {
+      items: [{
+        id: 999,
+        date: '2026-12-06',
+        startTime: '14:00:00',
+        homeTeamName: 'X12-1',
+        awayTeamName: 'X12-2',
+        status: 'Live',
+        homeScore: 10,
+        awayScore: 8,
+      }],
+    }, '2026-12-06')
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0]).toMatchObject({ id: '42', kind: 'result', homeScore: 10, awayScore: 8 })
+  })
 })

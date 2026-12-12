@@ -56,12 +56,6 @@ export async function loadStatisticsRoster(teamId: string): Promise<StatisticsPl
   return value
 }
 
-export async function saveStatisticsPlayer(teamId: string, playerId: string | null, name: string, number: string, isPrivate: boolean) {
-  await rpc('statistics_save_player', {
-    p_team_id: teamId, p_player_id: playerId, p_name: name.trim(), p_number: number, p_private: isPrivate,
-  })
-}
-
 export async function loadMatchScorers(matchId: string): Promise<MatchScorers> {
   const value = await rpc('match_scorers', { p_match_id: matchId })
   const nullableString = (entry: unknown) => entry === undefined || entry === null || typeof entry === 'string'

@@ -30,7 +30,7 @@ import { lineupChanges } from '../domain/matchTimeline'
 import { getEventFlow } from '../domain/eventFlow'
 import { localDateKey } from '../domain/schedule'
 import { loadGameState, saveGameState } from '../services/gameStorage'
-import { loadLocalMatches, saveLocalMatch } from '../services/localMatches'
+import { saveLocalMatch } from '../services/localMatches'
 import { applyGameRoster, createGameRosterDraft } from '../services/gameRoster'
 import {
   createDefaultTeamProfiles,
@@ -44,7 +44,6 @@ import {
 } from '../services/teamProfiles'
 import {
   appendMatchEvents,
-  invalidMatchEventsStorageKey,
   loadMatchEvents,
   loadMatchLink,
   saveMatchLink,
@@ -855,27 +854,6 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     }
   }
 
-  async function releaseFinishedMatch() {
-    const link = matchLink.value
-    if (loadLocalMatches().some((match) => match.submission && !match.submission.resultMatchId)) {
-      throw new Error(t('statistics.syncBeforeSwitch'))
-    }
-    if (!link) {
-      if (loadMatchEvents().length || loadPendingMatchSnapshots().length
-        || window.localStorage.getItem(invalidMatchEventsStorageKey) !== null) throw new Error(t('statistics.syncBeforeSwitch'))
-      return
-    }
-    if (matchSyncStatus.value !== 'synced') throw new Error(t('statistics.syncBeforeSwitch'))
-    const status = await loadMatchScorers(link.matchId)
-    if (!status.finishedAt || loadMatchEvents().length || loadPendingMatchSnapshots().length
-      || window.localStorage.getItem(invalidMatchEventsStorageKey) !== null) {
-      throw new Error(t('statistics.finishBeforeSwitch'))
-    }
-    saveMatchLink(null)
-    matchLink.value = null
-    matchSyncStatus.value = 'local'
-  }
-
   function openLineupEditor() {
     selectedTeamId.value = game.teams[0].id
     startingPeriod.value = false
@@ -1276,7 +1254,6 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     cancelLineupEdit,
     markMatchFinished,
     finishLocalMatch,
-    releaseFinishedMatch,
     joinSharedMatch,
   }
 }

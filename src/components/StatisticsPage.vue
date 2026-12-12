@@ -4,7 +4,6 @@ import AppButton from './ui/AppButton.vue'
 import AppNotice from './ui/AppNotice.vue'
 import TeamAccessCard from './TeamAccessCard.vue'
 import CurrentMatchCard from './CurrentMatchCard.vue'
-import StatisticsRosterCard from './StatisticsRosterCard.vue'
 import PlayerStatisticsCard from './PlayerStatisticsCard.vue'
 import StatisticsHistoryCard from './StatisticsHistoryCard.vue'
 import { errorMessage } from '../domain/guards'
@@ -17,12 +16,12 @@ import { isSupabaseConfigured } from '../services/supabaseClient'
 import { setLiveMatchTracker } from '../services/sharedMatch'
 import {
   finishStatisticsMatch, joinStatisticsTeam, linkStatisticsPlayer, loadMatchScorers, loadStatisticsHistory,
-  loadStatisticsRoster, loadStatisticsTeams, saveStatisticsPlayer, selectOfficialScorer,
+  loadStatisticsRoster, loadStatisticsTeams, selectOfficialScorer,
   type MatchScorers, type StatisticsMatch, type StatisticsPlayer, type StatisticsTeam,
 } from '../services/statistics'
 
 const props = defineProps<{ matchLink: MatchLink | null; syncStatus: string; currentTeamId?: string }>()
-const emit = defineEmits<{ close: []; 'coach-login': []; finished: []; 'match-completed': [] }>()
+const emit = defineEmits<{ close: []; finished: []; 'match-completed': [] }>()
 const { t } = useLocale()
 const teams = ref<StatisticsTeam[]>([])
 const teamId = ref('')
@@ -40,10 +39,6 @@ const scorerId = ref('')
 const liveScorerId = ref('')
 const busy = ref(false)
 const error = ref('')
-const editingPlayerId = ref<string | null>(null)
-const playerName = ref('')
-const playerNumber = ref('')
-const playerPrivate = ref(false)
 let request = 0
 let scorerRefreshPending = false
 
@@ -144,24 +139,6 @@ async function joinTeam() {
   })
 }
 
-async function savePlayer() {
-  await run(async () => {
-    await saveStatisticsPlayer(teamId.value, editingPlayerId.value, playerName.value, playerNumber.value, playerPrivate.value)
-    editingPlayerId.value = null
-    playerName.value = ''
-    playerNumber.value = ''
-    playerPrivate.value = false
-    await refreshTeam()
-  })
-}
-
-function editPlayer(player: StatisticsPlayer) {
-  editingPlayerId.value = player.id
-  playerName.value = player.name ?? ''
-  playerNumber.value = player.jerseyNumber
-  playerPrivate.value = player.isPrivate
-}
-
 async function finishMatch() {
   const link = props.matchLink
   if (!link || !teamId.value || !scorerId.value) return
@@ -227,7 +204,6 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
       @update:team-id="teamId = $event"
       @update:include-practice="includePractice = $event"
       @join="joinTeam"
-      @coach="emit('coach-login')"
     />
 
     <CurrentMatchCard
@@ -247,23 +223,6 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
     />
 
     <template v-if="selectedTeam">
-      <StatisticsRosterCard
-        v-if="selectedTeam.isCoach"
-        :busy="busy"
-        :roster="roster"
-        :player-name="playerName"
-        :player-number="playerNumber"
-        :player-private="playerPrivate"
-        :editing-player-id="editingPlayerId"
-        :display-player="displayPlayer"
-        @update:player-name="playerName = $event"
-        @update:player-number="playerNumber = $event"
-        @update:player-private="playerPrivate = $event"
-        @save="savePlayer"
-        @cancel="editingPlayerId = null; playerName = ''; playerNumber = ''; playerPrivate = false"
-        @edit="editPlayer"
-      />
-
       <PlayerStatisticsCard
         :roster="roster"
         :selected-player-id="selectedPlayerId"
