@@ -24,7 +24,7 @@ export function useUpcomingGames(options: {
   const editing = ref(false)
   const draftFavorites = ref<string[]>([])
   let timer: number | undefined
-  let lastRefresh = 0
+  const lastRefresh = ref(0)
 
   const testTeamNames = computed(() => new Set(schedule.value
     .filter((game) => game.id.startsWith('test-game'))
@@ -126,7 +126,7 @@ export function useUpcomingGames(options: {
 
   async function refresh() {
     if (loading.value || !options.configured.value) return
-    lastRefresh = Date.now()
+    lastRefresh.value = Date.now()
     loading.value = true
     try {
       allSessions.value = await listMatchSessions(true)
@@ -149,7 +149,7 @@ export function useUpcomingGames(options: {
     window.addEventListener('online', refresh)
     timer = window.setInterval(() => {
       now.value = Date.now()
-      if (now.value - lastRefresh >= 30_000) void refresh()
+      if (now.value - lastRefresh.value >= 30_000) void refresh()
     }, 10_000)
   })
   onUnmounted(() => {
@@ -158,7 +158,7 @@ export function useUpcomingGames(options: {
   })
 
   return {
-    error, scheduleError, loading, now, mode, editing, draftFavorites, favoriteSections,
+    error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections,
     showMine, openGames, upcomingDays, historyGames, historyDays, allDraftSelected,
     sessionForGame, isCurrentGame, canPick, isLiveGame, isExpandedDay, refresh,
     selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,

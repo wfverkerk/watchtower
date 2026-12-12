@@ -3,6 +3,7 @@ import { getSupabaseClient, ensureAnonymousUser } from './supabaseClient'
 import { callRpc } from './supabaseRpc'
 import { isGameAction, type MatchEventType } from './matchEventLog'
 import { errorMessage, isRecord } from '../domain/guards'
+import { activeServerScenario, scenarioTrackerId } from './serverScenario'
 
 export type LiveEvent = {
   id: string
@@ -46,6 +47,13 @@ export function parseEvent(value: unknown): LiveEvent {
 }
 
 export async function loadLiveMatch(matchId: string): Promise<LiveMatch> {
+  if (activeServerScenario()) return {
+    sourceId: scenarioTrackerId,
+    ownerId: scenarioTrackerId,
+    scorerId: scenarioTrackerId,
+    events: [],
+    links: [],
+  }
   const client = getSupabaseClient()
   if (!client) throw new Error('Supabase is not configured.')
   await ensureAnonymousUser()

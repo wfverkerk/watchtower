@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { getSupabaseClient } from '../services/supabaseClient'
+import { activeServerScenario } from '../services/serverScenario'
 
 export type ConnectionState = 'checking' | 'online' | 'offline'
 
@@ -10,6 +11,10 @@ let started = false
 
 // A cheap read of a public table: it succeeds only when the online database answers.
 async function checkConnection() {
+  if (activeServerScenario()) {
+    connection.value = 'online'
+    return
+  }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     connection.value = 'offline'
     return

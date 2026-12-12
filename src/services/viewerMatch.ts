@@ -3,6 +3,7 @@ import type { GameState } from '../domain/game'
 import { ensureAnonymousUser, getSupabaseClient } from './supabaseClient'
 import { officialLiveActions, parseEvent, type LiveAction, type LiveEvent } from './liveMatch'
 import { parseLiveState, type LiveState } from './matchLiveState'
+import { activeServerScenario, scenarioTrackerId } from './serverScenario'
 
 // Everything a viewer sees of a match. Events are applied one by one as they arrive, so a viewer does not
 // download the whole match again for every action.
@@ -41,6 +42,16 @@ export function viewerActions(game: GameState, match: ViewerMatch): LiveAction[]
 }
 
 export async function loadViewerMatch(matchId: string): Promise<ViewerMatch> {
+  if (activeServerScenario()) {
+    return {
+      ownerId: scenarioTrackerId,
+      sourceId: scenarioTrackerId,
+      scorerId: 'scenario-other',
+      finishedAt: null,
+      events: [],
+      state: null,
+    }
+  }
   const client = getSupabaseClient()
   if (!client) throw new Error('Supabase is not configured.')
   await ensureAnonymousUser()
@@ -73,6 +84,10 @@ export async function watchViewerMatch(
   onChange: (match: ViewerMatch) => void,
   onError: (message: string) => void,
 ) {
+  if (activeServerScenario()) {
+    onChange(await loadViewerMatch(matchId))
+    return () => undefined
+  }
   const client = getSupabaseClient()
   if (!client) throw new Error('Supabase is not configured.')
   await ensureAnonymousUser()

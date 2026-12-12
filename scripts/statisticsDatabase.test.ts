@@ -555,6 +555,33 @@ describe('statistics database authorization', () => {
     expect(await statusOf()).toBe('in_review')
   })
 
+  it('keeps a scheduled session live while FOYS reports the game as live', async () => {
+    await db.exec(`reset role; insert into public.zoebas_schedule
+      (id, kind, match_date, start_time, home_team, away_team, status)
+      values ('still-live', 'result', current_date, localtime - interval '35 minutes', 'X14-1', 'Opponent', 'Live');`)
+    await asUser(coach)
+    const startsAt = (await db.query<{ starts_at: string }>(
+      "select (match_date + start_time) at time zone 'Europe/Amsterdam' starts_at from public.zoebas_schedule where id = 'still-live'",
+    )).rows[0].starts_at
+    const gameData = {
+      teams: [{ id: 'home', name: 'X14-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }],
+      players: [],
+      matchInfo: { startsAt },
+    }
+    const created = (await db.query<{ result: { match_id: string } }>(
+      "select public.open_schedule_session('still-live', $1, 'Coach') result", [gameData],
+    )).rows[0].result
+    const statusOf = () => db.query<{ status: string }>(
+      "select s->>'status' status from jsonb_array_elements(public.list_match_sessions(true)) s where s->>'id' = $1",
+      [created.match_id],
+    ).then(({ rows }) => rows[0].status)
+    expect(await statusOf()).toBe('live')
+    await db.exec(`reset role; update public.zoebas_schedule set status = 'In progress' where id = 'still-live';`)
+    expect(await statusOf()).toBe('live')
+    await db.exec(`reset role; update public.zoebas_schedule set status = 'Final' where id = 'still-live';`)
+    expect(await statusOf()).toBe('in_review')
+  })
+
   it('removes direct coach administration', async () => {
     await asUser(coach)
     await expect(db.query('select public.admin_dashboard()')).rejects.toThrow('permission denied')

@@ -3,6 +3,7 @@ import type { MatchEvent, MatchLink } from './matchEventLog'
 import type { MatchSnapshot } from './matchSnapshots'
 import { callRpc } from './supabaseRpc'
 import { ensureAnonymousUser, getSupabaseClient } from './supabaseClient'
+import { activeServerScenario, scenarioGame } from './serverScenario'
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -109,6 +110,8 @@ export async function releaseMatchScorer(matchId: string) {
 }
 
 export async function loadSharedGame(matchId: string): Promise<GameState> {
+  const simulated = scenarioGame()
+  if (simulated) return simulated
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')
   await ensureAnonymousUser()
@@ -120,6 +123,7 @@ export async function loadSharedGame(matchId: string): Promise<GameState> {
 }
 
 export async function uploadMatchEvents(events: MatchEvent[]) {
+  if (activeServerScenario()) return
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')
   for (let offset = 0; offset < events.length; offset += 100) {
@@ -142,6 +146,7 @@ export async function uploadMatchEvents(events: MatchEvent[]) {
 }
 
 export async function uploadMatchSnapshot(snapshot: MatchSnapshot) {
+  if (activeServerScenario()) return
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')
   const { matchId, revision, baseRevision, trackerId: _trackerId, ...data } = snapshot

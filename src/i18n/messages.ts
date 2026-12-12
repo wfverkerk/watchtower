@@ -57,6 +57,12 @@ export const messages = {
       unlocked: 'Videoregistratie is ontgrendeld op dit apparaat.',
       invalidPassword: 'Het wachtwoord is onjuist.', start: 'Opnieuw loggen vanuit video',
     },
+    diagnostics: {
+      title: 'Serverdiagnose', source: 'Bron', liveServer: 'Live Supabase-server', simulatedServer: 'Gesimuleerde server',
+      scheduleCount: 'Agenda-items', sessionCount: 'Sessies', openCount: 'Open wedstrijden', currentTime: 'Huidige tijd',
+      lastRefresh: 'Laatst ververst', notYet: 'Nog niet', loading: 'Bezig met laden', yes: 'Ja', no: 'Nee',
+      simulate: 'Simuleer servergedrag', realServer: 'Echte server',
+    },
     scoreboard: {
       label: 'Wedstrijdscore',
       home: 'THUIS',
@@ -493,6 +499,12 @@ export const messages = {
       unlocked: 'Video recording is unlocked on this device.',
       invalidPassword: 'The password is incorrect.', start: 'Record again from video',
     },
+    diagnostics: {
+      title: 'Server diagnostics', source: 'Source', liveServer: 'Live Supabase server', simulatedServer: 'Simulated server',
+      scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
+      lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
+      simulate: 'Simulate server behavior', realServer: 'Real server',
+    },
     scoreboard: {
       label: 'Game score',
       home: 'HOME',
@@ -908,6 +920,12 @@ export const messages = {
       unlocked: 'Video recording is unlocked on this device.',
       invalidPassword: 'The password is incorrect.', start: 'Record again from video',
     },
+    diagnostics: {
+      title: 'Server diagnostics', source: 'Source', liveServer: 'Live Supabase server', simulatedServer: 'Simulated server',
+      scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
+      lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
+      simulate: 'Simulate server behavior', realServer: 'Real server',
+    },
     scoreboard: {
       label: 'Wynik meczu', home: 'GOSPODARZE', away: 'GOŚCIE', ready: 'GOTOWY DO STARTU',
       live: 'NA ŻYWO', start: 'Rozpocznij mecz', pause: 'Wstrzymaj',
@@ -1190,6 +1208,12 @@ export const messages = {
       password: 'Password', unlock: 'Unlock', lock: 'Lock video recording',
       unlocked: 'Video recording is unlocked on this device.',
       invalidPassword: 'The password is incorrect.', start: 'Record again from video',
+    },
+    diagnostics: {
+      title: 'Server diagnostics', source: 'Source', liveServer: 'Live Supabase server', simulatedServer: 'Simulated server',
+      scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
+      lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
+      simulate: 'Simulate server behavior', realServer: 'Real server',
     },
     scoreboard: {
       label: 'Σκορ αγώνα', home: 'ΓΗΠΕΔΟΥΧΟΣ', away: 'ΦΙΛΟΞΕΝΟΥΜΕΝΟΣ',
@@ -1475,6 +1499,12 @@ export const messages = {
         password: 'Password', unlock: 'Unlock', lock: 'Lock video recording',
         unlocked: 'Video recording is unlocked on this device.',
         invalidPassword: 'The password is incorrect.', start: 'Record again from video',
+      },
+      diagnostics: {
+        title: 'Server diagnostics', source: 'Source', liveServer: 'Live Supabase server', simulatedServer: 'Simulated server',
+        scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
+        lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
+        simulate: 'Simulate server behavior', realServer: 'Real server',
       },
       scoreboard: {
         label: 'Maç skoru', home: 'EV SAHİBİ', away: 'DEPLASMAN', ready: 'BAŞLAMAYA HAZIR',
@@ -1778,6 +1808,12 @@ export const messages = {
       password: 'Password', unlock: 'Unlock', lock: 'Lock video recording',
       unlocked: 'Video recording is unlocked on this device.',
       invalidPassword: 'The password is incorrect.', start: 'Record again from video',
+    },
+    diagnostics: {
+      title: 'Server diagnostics', source: 'Source', liveServer: 'Live Supabase server', simulatedServer: 'Simulated server',
+      scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
+      lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
+      simulate: 'Simulate server behavior', realServer: 'Real server',
     },
     scoreboard: {
       label: 'Skóre zápasu',

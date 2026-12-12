@@ -89,3 +89,23 @@ Stel in de GitHub Actions-variables minimaal in:
 
 GitHub Pages moet als source **GitHub Actions** gebruiken. Handmatig publiceren
 kan via **Actions → Deploy GitHub Pages → Run workflow**.
+
+## Lokale server-scenario's
+
+Start `npm run dev` en open één van deze development-only URL's om Supabase te
+nabootsen zonder op een actieve wedstrijd te wachten:
+
+- `/?serverScenario=empty`: lege agenda en sessielijst
+- `/?serverScenario=no-scorer`: actieve wedstrijd zonder scorer
+- `/?serverScenario=other-scorer`: actieve wedstrijd met een andere scorer
+- `/?serverScenario=own-scorer`: dit apparaat is de scorer
+- `/?serverScenario=empty-roster`: de server levert nog geen spelers
+- `/?serverScenario=foys-live-inactive`: FOYS Live na 35 minuten zonder acties
+- `/?serverScenario=foys-in-progress`: FOYS “In progress” na inactiviteit
+- `/?serverScenario=foys-unknown-status`: lege/onbekende FOYS-status
+- `/?serverScenario=foys-final`: definitieve FOYS-wedstrijd
+- `/?serverScenario=manually-closed`: handmatig gesloten Watchtower-sessie
+
+Bij geen actieve wedstrijden toont de app een inklapbare **Serverdiagnose**
+met de aantallen agenda-items en sessies, huidige tijd en laatste refresh. De
+scenario-testset draait met `npm run test:scenarios`.

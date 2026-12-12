@@ -18,6 +18,7 @@ import { useLocale } from '../i18n/useLocale'
 import { joinMatchSession, openScheduleSession, transferMatchScorer, type SessionStatus } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { openVideoReplaySession } from '../services/videoReplay'
+import { activeServerScenario, serverScenarioDescription, serverScenarioNames, type ServerScenarioName } from '../services/serverScenario'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -41,8 +42,10 @@ const roleGame = ref<{ game: ScheduleGame; sessionId: string | null } | null>(nu
 const roleBusy = ref(false)
 const checking = ref(false)
 const zoebasClubName = 'Zoebas'
+const serverScenario = activeServerScenario()
+const canSimulateServer = import.meta.env.DEV
 const {
-  error, scheduleError, mode, editing, draftFavorites, favoriteSections, showMine,
+  error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
   openGames, upcomingDays, historyDays, allDraftSelected,
   sessionForGame, isCurrentGame, canPick, isLiveGame, isExpandedDay, refresh,
   selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
@@ -51,6 +54,12 @@ const {
   hasCurrentGame: toRef(props, 'hasCurrentGame'),
   currentMatchId: toRef(props, 'currentMatchId'),
 })
+
+function trackedSide(game: ScheduleGame): 'home' | 'away' | null {
+  const home = isZoebasName(game.homeClub) || isZoebasName(game.homeTeam)
+  const away = isZoebasName(game.awayClub) || isZoebasName(game.awayTeam)
+  return home === away ? null : home ? 'home' : 'away'
+}
 
 function scheduleGameState(game: ScheduleGame): GameState {
   const state = createInitialGameState()
@@ -71,7 +80,7 @@ async function startScheduleSession(game: ScheduleGame, side: 'home' | 'away') {
   try {
     const joined = await openScheduleSession(game.id, scheduleGameState(game), props.displayName)
     await transferMatchScorer(joined.link.matchId)
-    emit('join', joined.link.matchId, side, game)
+    emit('join', joined.link.matchId, trackedSide(game) ?? side, game)
     await refresh()
   } catch (reason) {
     console.error('Failed to open the scheduled session.', reason)
@@ -93,7 +102,7 @@ async function startVideoReplay(game: ScheduleGame) {
   try {
     const replay = await openVideoReplaySession(scheduleGameState(game), props.displayName)
     await transferMatchScorer(replay.matchId)
-    emit('join', replay.matchId, 'home', game)
+    emit('join', replay.matchId, trackedSide(game) ?? 'home', game)
   } catch (reason) {
     console.error('Failed to start video replay.', reason)
     error.value = errorMessage(reason)
@@ -119,7 +128,7 @@ async function tapGame(game: ScheduleGame) {
     const joined = await joinMatchSession(session.id, props.displayName)
     const info = await loadMatchScorers(session.id)
     if (!info.scorerId) roleGame.value = { game, sessionId: session.id }
-    else if (info.scorerId === joined.link.trackerId) emit('join', session.id, 'home', game)
+    else if (info.scorerId === joined.link.trackerId) emit('join', session.id, trackedSide(game) ?? 'home', game)
     else emit('view', session.id)
   } catch (reason) {
     console.error('Failed to open the game.', reason)
@@ -155,7 +164,7 @@ async function chooseScorer(side: 'home' | 'away') {
   try {
     if (target.sessionId) {
       await transferMatchScorer(target.sessionId)
-      emit('join', target.sessionId, side, target.game)
+      emit('join', target.sessionId, trackedSide(target.game) ?? side, target.game)
     } else {
       await startScheduleSession(target.game, side)
     }
@@ -176,6 +185,13 @@ function formatDay(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+function selectServerScenario(name: ServerScenarioName | '') {
+  const url = new URL(window.location.href)
+  if (name) url.searchParams.set('serverScenario', name)
+  else url.searchParams.delete('serverScenario')
+  window.location.assign(url)
+}
+
 </script>
 
 <template>
@@ -188,6 +204,9 @@ function formatDay(date: string) {
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
     <p v-if="checking" class="statistics-hint" role="status">{{ t('roles.checking') }}</p>
     <AppNotice v-if="scheduleError" tone="error" role="alert">{{ t('sessions.scheduleError') }}: {{ scheduleError }}</AppNotice>
+    <AppNotice v-if="serverScenario" tone="info" role="status">
+      {{ t('diagnostics.simulatedServer') }}: {{ serverScenarioDescription(serverScenario) }}
+    </AppNotice>
     <FavoriteTeamEditor
       v-if="editing"
       :title="t('sessions.pickMyTeams')"
@@ -203,6 +222,27 @@ function formatDay(date: string) {
       @save="saveMyTeams"
     />
     <template v-if="!editing">
+    <details v-if="!openGames.length" class="server-diagnostics panel p-3 text-[12px]">
+      <summary class="cursor-pointer font-bold">{{ t('diagnostics.title') }}</summary>
+      <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
+        <dt>{{ t('diagnostics.source') }}</dt><dd>{{ serverScenario ? serverScenarioDescription(serverScenario) : t('diagnostics.liveServer') }}</dd>
+        <dt>{{ t('diagnostics.scheduleCount') }}</dt><dd>{{ schedule.length }}</dd>
+        <dt>{{ t('diagnostics.sessionCount') }}</dt><dd>{{ allSessions.length }}</dd>
+        <dt>{{ t('diagnostics.openCount') }}</dt><dd>{{ openGames.length }}</dd>
+        <dt>{{ t('diagnostics.currentTime') }}</dt><dd>{{ new Date(now).toLocaleString() }}</dd>
+        <dt>{{ t('diagnostics.lastRefresh') }}</dt><dd>{{ lastRefresh ? new Date(lastRefresh).toLocaleString() : t('diagnostics.notYet') }}</dd>
+        <dt>{{ t('diagnostics.loading') }}</dt><dd>{{ loading ? t('diagnostics.yes') : t('diagnostics.no') }}</dd>
+      </dl>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <AppButton :disabled="loading" @click="refresh">{{ t('sessions.refresh') }}</AppButton>
+        <label v-if="canSimulateServer" class="match-sync-field">{{ t('diagnostics.simulate') }}
+          <select :value="serverScenario ?? ''" @change="selectServerScenario(($event.target as HTMLSelectElement).value as ServerScenarioName | '')">
+            <option value="">{{ t('diagnostics.realServer') }}</option>
+            <option v-for="name in serverScenarioNames" :key="name" :value="name">{{ name }} · {{ serverScenarioDescription(name) }}</option>
+          </select>
+        </label>
+      </div>
+    </details>
     <AppCard>
       <p v-if="!openGames.length && !practiceGame" class="statistics-hint">{{ t('sessions.openEmpty') }}</p>
       <div v-if="!openGames.length && !practiceGame" class="session-actions flex flex-wrap gap-2">
@@ -283,6 +323,7 @@ function formatDay(date: string) {
       :away-club="roleGame.game.awayClub"
       :home-logo-url="roleGame.game.homeLogoUrl"
       :away-logo-url="roleGame.game.awayLogoUrl"
+      :tracked-side="trackedSide(roleGame.game)"
       :busy="roleBusy"
       @view="chooseViewer"
       @scorer="chooseScorer"

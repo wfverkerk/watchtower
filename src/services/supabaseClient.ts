@@ -1,8 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { activeServerScenario, scenarioTrackerId } from './serverScenario'
 
 let client: SupabaseClient | null = null
 
 export function isSupabaseConfigured() {
+  if (activeServerScenario()) return true
   return Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
 }
 
@@ -19,6 +21,7 @@ export function getSupabaseClient() {
 }
 
 export async function ensureAnonymousUser() {
+  if (activeServerScenario()) return scenarioTrackerId
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')
 

@@ -13,6 +13,7 @@ defineProps<{
   awayClub?: string | null
   homeLogoUrl?: string | null
   awayLogoUrl?: string | null
+  trackedSide?: 'home' | 'away' | null
   busy?: boolean
 }>()
 
@@ -68,6 +69,7 @@ const step = ref<'choose' | 'scorer'>('choose')
           :away-club="awayClub"
           :home-logo-url="homeLogoUrl"
           :away-logo-url="awayLogoUrl"
+          :fixed-side="trackedSide"
           @confirm="emit('scorer', $event)"
           @cancel="step = 'choose'"
         />

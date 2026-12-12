@@ -4,17 +4,18 @@ import { useLocale } from '../i18n/useLocale'
 import ScheduleSide from './ScheduleSide.vue'
 import AppButton from './ui/AppButton.vue'
 
-defineProps<{
+const emit = defineEmits<{ confirm: [side: 'home' | 'away']; cancel: [] }>()
+const { t } = useLocale()
+const props = defineProps<{
   homeName: string
   awayName: string
   homeClub?: string | null
   awayClub?: string | null
   homeLogoUrl?: string | null
   awayLogoUrl?: string | null
+  fixedSide?: 'home' | 'away' | null
 }>()
-const emit = defineEmits<{ confirm: [side: 'home' | 'away']; cancel: [] }>()
-const { t } = useLocale()
-const side = ref<'home' | 'away' | null>(null)
+const side = ref<'home' | 'away' | null>(props.fixedSide ?? null)
 </script>
 
 <template>
@@ -29,6 +30,7 @@ const side = ref<'home' | 'away' | null>(null)
         :class="{ 'is-selected': side === option, 'is-other': side !== null && side !== option }"
         :data-state="side === option ? 'selected' : side !== null ? 'other' : 'default'"
         :aria-pressed="side === option"
+        :disabled="!!fixedSide && option !== fixedSide"
         @click="side = option"
       >
         <ScheduleSide

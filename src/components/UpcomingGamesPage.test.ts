@@ -126,6 +126,32 @@ describe('upcoming sessions', () => {
     expect(transferMatchScorer).toHaveBeenCalledWith('match')
   })
 
+  it('automatically records the Zoebas side when Zoebas plays away', async () => {
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-a', kind: 'result', date: new Date().toISOString().slice(0, 10), startTime: new Date().toTimeString().slice(0, 5),
+      homeTeam: 'Cady \'73 X14-1', awayTeam: 'X14-1', homeClub: 'Cady \'73', awayClub: 'Zoebas',
+      homeScore: 10, awayScore: 12, status: 'Live', venue: 'Sporthal',
+    }])
+    vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null))
+    const join = vi.fn()
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer', onJoin: join,
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.role-options')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.role-option')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.join-side-picker')).not.toBeNull())
+    const options = document.querySelectorAll<HTMLButtonElement>('.join-side-option')
+    expect(options[0].disabled).toBe(true)
+    expect(options[1].disabled).toBe(false)
+    document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith(
+      'match', 'away', expect.objectContaining({ id: 'game-a' }),
+    ))
+  })
+
   it('lets you choose to watch along instead, and watches directly when the game already has a scorer', async () => {
     vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null)).mockResolvedValueOnce(scorerInfo('someone-else'))
     const view = vi.fn()
@@ -362,6 +388,10 @@ describe('upcoming sessions', () => {
     }) })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Er zijn geen officiële wedstrijden vandaag.'))
+    const diagnostics = document.querySelector<HTMLDetailsElement>('.server-diagnostics')!
+    diagnostics.open = true
+    expect(diagnostics.textContent).toContain('Serverdiagnose')
+    expect(diagnostics.textContent).toContain('Agenda-items')
     const practiceButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === 'Oefenwedstrijd starten')!
     practiceButton.click()
     expect(practice).toHaveBeenCalledOnce()
