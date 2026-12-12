@@ -456,6 +456,29 @@ describe('statistics database authorization', () => {
     await expect(db.query('select public.transfer_match_scorer($1)', [matchId])).rejects.toThrow('not possible')
   })
 
+  it('lets only the current scorer release the live scorer role', async () => {
+    await asUser(coach)
+    const gameData = {
+      teams: [{ id: 'home', name: 'X12-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }],
+      players: [],
+      matchInfo: { startsAt: new Date(Date.now() - 60_000).toISOString() },
+    }
+    const match = (await db.query<{ result: { match_id: string } }>(
+      "select public.create_match_session($1, 'Coach', $2) result",
+      [gameData, gameData.matchInfo.startsAt],
+    )).rows[0].result
+    await db.query('select public.transfer_match_scorer($1)', [match.match_id])
+    await asUser(viewer)
+    await expect(db.query('select public.release_match_scorer($1)', [match.match_id]))
+      .rejects.toThrow('current scorer')
+    await asUser(coach)
+    await db.query('select public.release_match_scorer($1)', [match.match_id])
+    const scorerId = (await db.query<{ scorer_id: string | null }>(
+      'select scorer_id from public.shared_matches where id = $1', [match.match_id],
+    )).rows[0].scorer_id
+    expect(scorerId).toBeNull()
+  })
+
   it('lets only a team coach take over a match in review', async () => {
     const gameData = { teams: [{ id: 'home', name: 'X12-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
     const insertEvent = (matchId: string, user: string, name: string) => `insert into public.match_events (id, match_id, tracker_id, tracker_name, action_id, event_type, action_data, occurred_at)

@@ -104,6 +104,10 @@ export async function transferMatchScorer(matchId: string) {
   await callRpc('transfer_match_scorer', { p_match_id: matchId })
 }
 
+export async function releaseMatchScorer(matchId: string) {
+  await callRpc('release_match_scorer', { p_match_id: matchId })
+}
+
 export async function loadSharedGame(matchId: string): Promise<GameState> {
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')

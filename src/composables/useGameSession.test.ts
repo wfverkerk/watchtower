@@ -7,7 +7,7 @@ import { loadMatchEvents, saveMatchLink } from '../services/matchEventLog'
 import { loadPendingMatchSnapshots } from '../services/matchSnapshots'
 import { loadLocalMatches } from '../services/localMatches'
 import { saveTeamProfiles } from '../services/teamProfiles'
-import { joinMatchSession } from '../services/sharedMatch'
+import { joinMatchSession, releaseMatchScorer } from '../services/sharedMatch'
 import { loadLiveMatch } from '../services/liveMatch'
 import { loadMatchScorers, restoreMyMatchSnapshot } from '../services/statistics'
 import { uploadLiveState } from '../services/matchLiveState'
@@ -19,6 +19,7 @@ vi.mock('../services/supabaseClient', () => ({
 }))
 vi.mock('../services/sharedMatch', () => ({
   joinMatchSession: vi.fn(),
+  releaseMatchScorer: vi.fn(async () => {}),
   uploadMatchEvents: vi.fn(async () => {}),
   uploadMatchSnapshot: vi.fn(async () => {}),
 }))
@@ -198,6 +199,25 @@ describe('local match preservation', () => {
 })
 
 describe('registering for the away side', () => {
+  it('releases the live scorer role and resets the local current game', async () => {
+    const game = createInitialGameState()
+    game.gameStarted = true
+    game.period = 1
+    saveGameState(game)
+    saveMatchLink({ matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' })
+    vi.mocked(loadMatchScorers).mockResolvedValue({ finishedAt: null, officialTrackerId: null, scorers: [] })
+    let session!: ReturnType<typeof useGameSession>
+    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(session.matchSyncStatus.value).toBe('synced'))
+
+    expect(await session.stopScoring()).toBe(true)
+    expect(releaseMatchScorer).toHaveBeenCalledWith('match')
+    expect(session.matchLink.value).toBeNull()
+    expect(session.game.gameStarted).toBe(false)
+    expect(session.game.actions).toEqual([])
+  })
+
   it('opens the saved roster for a scheduled team before the session has players', async () => {
     saveTeamProfiles([{
       id: 'zoebas-x14-1',

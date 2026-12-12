@@ -343,6 +343,8 @@ export const messages = {
       practiceLabel: 'Oefenwedstrijd', includePractice: 'Oefenwedstrijden meetellen ({count})',
     },
     roles: {
+      stopScoring: 'Stoppen met scoren', stopScoringConfirm: 'Stoppen met scoren? Jouw registratie blijft behouden en een andere deelnemer kan de scorersrol overnemen.',
+      stopScoringSyncFirst: 'Synchroniseer eerst alle acties voordat je stopt met scoren.',
       title: 'Hoe wil je deelnemen?',
       scorerTitle: 'Scorer worden',
       scorerText: 'Jij legt alle acties van deze wedstrijd vast.',
@@ -777,6 +779,8 @@ export const messages = {
       practiceLabel: 'Practice game', includePractice: 'Include practice games ({count})',
     },
     roles: {
+      stopScoring: 'Stop scoring', stopScoringConfirm: 'Stop scoring? Your recording remains saved and another participant can take over the scorer role.',
+      stopScoringSyncFirst: 'Synchronize all actions before stopping scoring.',
       title: 'How do you want to take part?',
       scorerTitle: 'Become the scorer',
       scorerText: 'You record all actions of this game.',
@@ -1063,6 +1067,8 @@ export const messages = {
       practiceLabel: 'Mecz treningowy', includePractice: 'Uwzględnij mecze treningowe ({count})',
     },
     roles: {
+      stopScoring: 'Stop scoring', stopScoringConfirm: 'Stop scoring? Your recording remains saved and another participant can take over the scorer role.',
+      stopScoringSyncFirst: 'Synchronize all actions before stopping scoring.',
       title: 'Jak chcesz uczestniczyć?', scorerTitle: 'Zostań protokolantem',
       scorerText: 'Zapisujesz wszystkie akcje tego meczu.', viewerTitle: 'Obserwuj',
       viewerText: 'Widzisz wynik, zawodników na boisku i przebieg meczu.',
@@ -1346,6 +1352,8 @@ export const messages = {
       practiceLabel: 'Προπονητικός αγώνας', includePractice: 'Συμπερίληψη προπονητικών αγώνων ({count})',
     },
     roles: {
+      stopScoring: 'Stop scoring', stopScoringConfirm: 'Stop scoring? Your recording remains saved and another participant can take over the scorer role.',
+      stopScoringSyncFirst: 'Synchronize all actions before stopping scoring.',
       title: 'Πώς θέλετε να συμμετάσχετε;', scorerTitle: 'Γίνετε καταγραφέας',
       scorerText: 'Καταγράφετε όλες τις ενέργειες αυτού του αγώνα.', viewerTitle: 'Παρακολούθηση',
       viewerText: 'Βλέπετε το σκορ, τους παίκτες στο γήπεδο και τη ροή του αγώνα.',
@@ -1626,6 +1634,8 @@ export const messages = {
         practiceLabel: 'Antrenman maçı', includePractice: 'Antrenman maçlarını dahil et ({count})',
       },
       roles: {
+        stopScoring: 'Stop scoring', stopScoringConfirm: 'Stop scoring? Your recording remains saved and another participant can take over the scorer role.',
+        stopScoringSyncFirst: 'Synchronize all actions before stopping scoring.',
         title: 'Nasıl katılmak istersiniz?', scorerTitle: 'Sayı sorumlusu olun',
         scorerText: 'Bu maçtaki tüm işlemleri siz kaydedersiniz.', viewerTitle: 'Takip et',
         viewerText: 'Skoru, sahadaki oyuncuları ve maç akışını görürsünüz.',
@@ -2055,6 +2065,8 @@ export const messages = {
       practiceLabel: 'Přátelský zápas', includePractice: 'Započítat přátelské zápasy ({count})',
     },
     roles: {
+      stopScoring: 'Stop scoring', stopScoringConfirm: 'Stop scoring? Your recording remains saved and another participant can take over the scorer role.',
+      stopScoringSyncFirst: 'Synchronize all actions before stopping scoring.',
       title: 'Jak se chcete zapojit?',
       scorerTitle: 'Stát se zapisovatelem',
       scorerText: 'Zaznamenáte všechny akce tohoto zápasu.',

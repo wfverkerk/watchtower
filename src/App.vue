@@ -12,6 +12,7 @@ import UserProfileDialog from './components/UserProfileDialog.vue'
 import UpcomingGamesPage from './components/UpcomingGamesPage.vue'
 import { errorMessage } from './domain/guards'
 import { isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
+import type { ScheduleGame } from './domain/schedule'
 import type { TeamProfile } from './services/teamProfiles'
 import { loadUserProfile, saveUserProfile as persistUserProfile, type UserProfile } from './services/userProfile'
 import { resetLocalData } from './services/resetLocalData'
@@ -160,6 +161,7 @@ const {
   cancelLineupEdit,
   markMatchFinished,
   finishLocalMatch,
+  stopScoring,
   joinSharedMatch,
 } = useGameSession(computed(() => userProfile.value?.expertMode ?? false))
 const hasCurrentGame = computed(() => {
@@ -260,12 +262,22 @@ const nextPeriodLabel = computed(() => {
   return formatPeriod(period, game.youth ?? false, true)
 })
 
-async function joinSession(id: string, side: 'home' | 'away' = 'home') {
+async function joinSession(id: string, side: 'home' | 'away' = 'home', scheduledGame?: ScheduleGame) {
   if (!userProfile.value) return
   pageError.value = ''
   try {
     if (!hasCurrentGame.value) {
       if (await joinSharedMatch(id, userProfile.value.name, side)) {
+        if (scheduledGame) {
+          const metadata = scheduledGame.kind === 'result' || scheduledGame.kind === 'program' ? scheduledGame : null
+          if (metadata) {
+            for (const [index, team] of game.teams.entries()) {
+              const scheduleSide = index === 0 ? side : side === 'home' ? 'away' : 'home'
+              const club = scheduleSide === 'home' ? metadata.homeClub : metadata.awayClub
+              if (club) team.club = club
+            }
+          }
+        }
         homeOpen.value = false
         if (!game.gameStarted && !teamPlayers.value.length) openRosterEditor()
       } else pageError.value = matchSyncError.value
@@ -279,6 +291,11 @@ async function joinSession(id: string, side: 'home' | 'away' = 'home') {
 function finishCurrentMatch() {
   if (matchLink.value) statisticsOpen.value = true
   else if (window.confirm(t('sessions.finishLocalConfirm')) && finishLocalMatch()) showThankYou(true)
+}
+
+async function stopCurrentScoring() {
+  if (!window.confirm(t('roles.stopScoringConfirm'))) return
+  if (await stopScoring()) homeOpen.value = true
 }
 
 // The thank-you screen covers the page the scorer finished on and ends on the games overview.
@@ -667,6 +684,13 @@ watch(locale, (value) => {
         :title="t('scoreboard.editPlayersHint')"
         @click="openRosterEditor"
       >{{ t('scoreboard.editPlayers') }}</button>
+      <button
+        v-if="matchLink && !matchLink.finished && !teamSetupOpen && !userProfileOpen && !rosterEditing && !statisticsOpen"
+        class="new-match-button"
+        type="button"
+        :disabled="matchSyncStatus !== 'synced'"
+        @click="stopCurrentScoring"
+      >{{ t('roles.stopScoring') }}</button>
       <span class="connection-indicator ml-auto flex items-center gap-2"><span class="connection-label whitespace-nowrap text-[11px] text-[#aaa89f]">{{ connectionLabel }}</span><span class="connection-status size-[0.9em] shrink-0 rounded-full bg-[#aaa89f]" :class="connection === 'online' ? 'is-online !bg-[#3a9d4a]' : connection === 'offline' ? 'is-offline !bg-[#d24a3a]' : ''" role="status" :aria-label="connectionLabel"></span></span>
     </footer>
 

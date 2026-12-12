@@ -31,7 +31,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   resume: []
-  join: [id: string, side: 'home' | 'away']
+  join: [id: string, side: 'home' | 'away', game?: ScheduleGame]
   view: [id: string]
   practice: []
 }>()
@@ -71,7 +71,7 @@ async function startScheduleSession(game: ScheduleGame, side: 'home' | 'away') {
   try {
     const joined = await openScheduleSession(game.id, scheduleGameState(game), props.displayName)
     await transferMatchScorer(joined.link.matchId)
-    emit('join', joined.link.matchId, side)
+    emit('join', joined.link.matchId, side, game)
     await refresh()
   } catch (reason) {
     console.error('Failed to open the scheduled session.', reason)
@@ -93,7 +93,7 @@ async function startVideoReplay(game: ScheduleGame) {
   try {
     const replay = await openVideoReplaySession(scheduleGameState(game), props.displayName)
     await transferMatchScorer(replay.matchId)
-    emit('join', replay.matchId, 'home')
+    emit('join', replay.matchId, 'home', game)
   } catch (reason) {
     console.error('Failed to start video replay.', reason)
     error.value = errorMessage(reason)
@@ -119,7 +119,7 @@ async function tapGame(game: ScheduleGame) {
     const joined = await joinMatchSession(session.id, props.displayName)
     const info = await loadMatchScorers(session.id)
     if (!info.scorerId) roleGame.value = { game, sessionId: session.id }
-    else if (info.scorerId === joined.link.trackerId) emit('join', session.id, 'home')
+    else if (info.scorerId === joined.link.trackerId) emit('join', session.id, 'home', game)
     else emit('view', session.id)
   } catch (reason) {
     console.error('Failed to open the game.', reason)
@@ -155,7 +155,7 @@ async function chooseScorer(side: 'home' | 'away') {
   try {
     if (target.sessionId) {
       await transferMatchScorer(target.sessionId)
-      emit('join', target.sessionId, side)
+      emit('join', target.sessionId, side, target.game)
     } else {
       await startScheduleSession(target.game, side)
     }

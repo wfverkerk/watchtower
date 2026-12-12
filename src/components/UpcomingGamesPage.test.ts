@@ -122,7 +122,7 @@ describe('upcoming sessions', () => {
     document.querySelectorAll<HTMLButtonElement>('.join-side-option')[1].click()
     await vi.waitFor(() => expect(document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.disabled).toBe(false))
     document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
-    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('match', 'away'))
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('match', 'away', expect.objectContaining({ id: 'game-a' })))
     expect(transferMatchScorer).toHaveBeenCalledWith('match')
   })
 
@@ -157,7 +157,7 @@ describe('upcoming sessions', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.querySelector('.schedule-game')).not.toBeNull())
     document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
-    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('match', 'home'))
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('match', 'home', expect.objectContaining({ id: 'game-a' })))
     expect(document.querySelector('.role-options')).toBeNull()
   })
 
@@ -231,7 +231,7 @@ describe('upcoming sessions', () => {
     document.querySelectorAll<HTMLButtonElement>('.join-side-option')[0].click()
     await vi.waitFor(() => expect(document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.disabled).toBe(false))
     document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
-    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('new-match', 'home'))
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('new-match', 'home', expect.objectContaining({ id: 'game-b' })))
     expect(transferMatchScorer).toHaveBeenCalledWith('new-match')
     expect(openScheduleSession).toHaveBeenCalledWith('game-b', expect.objectContaining({
       teams: [expect.objectContaining({ name: 'Team C' }), expect.objectContaining({ name: 'Team D' })],
@@ -292,7 +292,7 @@ describe('upcoming sessions', () => {
     const button = [...document.querySelectorAll<HTMLButtonElement>('button')]
       .find((item) => item.textContent === 'Opnieuw loggen vanuit video')!
     button.click()
-    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('replay', 'home'))
+    await vi.waitFor(() => expect(join).toHaveBeenCalledWith('replay', 'home', expect.objectContaining({ id: 'r1' })))
     expect(openVideoReplaySession).toHaveBeenCalledWith(expect.objectContaining({
       matchInfo: expect.objectContaining({ id: 'r1', date: '2026-11-10' }),
       actions: [],

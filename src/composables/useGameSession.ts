@@ -53,7 +53,7 @@ import {
   type MatchLink,
 } from '../services/matchEventLog'
 import {
-  joinMatchSession, uploadMatchEvents, uploadMatchSnapshot,
+  joinMatchSession, releaseMatchScorer, uploadMatchEvents, uploadMatchSnapshot,
 } from '../services/sharedMatch'
 import { loadPendingMatchSnapshots, queueMatchSnapshot, setMatchSnapshotBase, syncQueuedMatchSnapshots } from '../services/matchSnapshots'
 import { ensureAnonymousUser, isSupabaseConfigured } from '../services/supabaseClient'
@@ -857,6 +857,35 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     }
   }
 
+  async function stopScoring() {
+    const link = matchLink.value
+    if (!link || link.finished) return false
+    if (matchSyncStatus.value !== 'synced'
+      || loadMatchEvents().some((event) => !event.synced)
+      || loadPendingMatchSnapshots().length) {
+      matchSyncError.value = t('roles.stopScoringSyncFirst')
+      return false
+    }
+    try {
+      await releaseMatchScorer(link.matchId)
+      saveMatchLink(null)
+      matchLink.value = null
+      initializing = true
+      Object.assign(game, createInitialGameState(currentLocale.value))
+      initializing = false
+      game.players = []
+      game.actions = []
+      game.period = 0
+      matchSyncStatus.value = 'local'
+      matchSyncError.value = ''
+      return true
+    } catch (reason) {
+      console.error('Failed to release scorer role.', reason)
+      matchSyncError.value = errorMessage(reason)
+      return false
+    }
+  }
+
   function openLineupEditor() {
     selectedTeamId.value = game.teams[0].id
     startingPeriod.value = false
@@ -1257,6 +1286,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     cancelLineupEdit,
     markMatchFinished,
     finishLocalMatch,
+    stopScoring,
     joinSharedMatch,
   }
 }
