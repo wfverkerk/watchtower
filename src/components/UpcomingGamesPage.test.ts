@@ -128,15 +128,22 @@ describe('upcoming sessions', () => {
   })
 
   it('marks a joinable game as ready to start before its scheduled start', async () => {
-    const now = new Date()
-    const start = new Date(now.getTime() + 10 * 60_000)
-    const date = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+    const start = new Date(Date.now() + 10 * 60_000)
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Amsterdam',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(start).map((part) => [part.type, part.value]))
     vi.mocked(listMatchSessions).mockResolvedValueOnce([])
     vi.mocked(loadSchedule).mockResolvedValueOnce([{
       id: 'game-ready',
       kind: 'program',
-      date,
-      startTime: start.toTimeString().slice(0, 5),
+      date: `${parts.year}-${parts.month}-${parts.day}`,
+      startTime: `${parts.hour}:${parts.minute}`,
       homeTeam: 'Team A',
       awayTeam: 'Team B',
       homeScore: null,
