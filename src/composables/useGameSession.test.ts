@@ -6,6 +6,7 @@ import { saveGameState } from '../services/gameStorage'
 import { loadMatchEvents, saveMatchLink } from '../services/matchEventLog'
 import { loadPendingMatchSnapshots } from '../services/matchSnapshots'
 import { loadLocalMatches } from '../services/localMatches'
+import { saveTeamProfiles } from '../services/teamProfiles'
 import { joinMatchSession } from '../services/sharedMatch'
 import { loadLiveMatch } from '../services/liveMatch'
 import { loadMatchScorers, restoreMyMatchSnapshot } from '../services/statistics'
@@ -197,6 +198,40 @@ describe('local match preservation', () => {
 })
 
 describe('registering for the away side', () => {
+  it('opens the saved roster for a scheduled team before the session has players', async () => {
+    saveTeamProfiles([{
+      id: 'zoebas-x14-1',
+      name: 'X14-1',
+      catalogTeamId: 'x14-1',
+      players: [{ id: 'p1', name: 'Jamie', jerseyNumber: '12', isParticipating: true, isOnCourt: false }],
+    }, {
+      id: 'opponent',
+      name: 'Opponent',
+      players: [],
+    }])
+    const initial = createInitialGameState()
+    initial.teams = [
+      { id: 'home', name: 'X14-1', color: '#f26a36' },
+      { id: 'away', name: 'Opponent', color: '#5d72d9' },
+    ]
+    initial.players = []
+    const link = { matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' }
+    vi.mocked(joinMatchSession).mockResolvedValue({ link, gameData: initial } as Awaited<ReturnType<typeof joinMatchSession>>)
+    vi.mocked(restoreMyMatchSnapshot).mockImplementation(async (_id, game) => ({ revision: 0, game }))
+    vi.mocked(loadMatchScorers).mockResolvedValue({ finishedAt: null, officialTrackerId: null, scorers: [] })
+    vi.mocked(loadLiveMatch).mockResolvedValue({ sourceId: 'owner', ownerId: 'owner', links: [], events: [] })
+
+    let session!: ReturnType<typeof useGameSession>
+    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(session.teamSetupInitializing.value).toBe(false))
+
+    expect(await session.joinSharedMatch('match', 'Scorer')).toBe(true)
+    expect(session.rosterEditProfile.value.players).toEqual([
+      expect.objectContaining({ id: 'p1', name: 'Jamie', jerseyNumber: '12', isParticipating: true }),
+    ])
+  })
+
   it('turns the away team into the own team without leaking the other side\'s players or the catalog team', async () => {
     const initial = createInitialGameState()
     initial.catalogTeamId = 'x12-1'

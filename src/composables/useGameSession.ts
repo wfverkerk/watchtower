@@ -156,8 +156,11 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     const matchesGame = (profile: TeamProfile) =>
       profile.id !== selectedTeamProfileIds.value[1]
       && profile.name.trim().toLocaleLowerCase() === home.name.trim().toLocaleLowerCase()
-      && profile.players.some((player) =>
-        homePlayers.some((item) => item.id === player.id || item.id === `${home.id}-${player.id}`),
+      && (
+        homePlayers.length === 0
+        || profile.players.some((player) =>
+          homePlayers.some((item) => item.id === player.id || item.id === `${home.id}-${player.id}`),
+        )
       )
     const selected = teamProfiles.value.find((item) => item.id === selectedTeamProfileIds.value[0])
     const profile = selected && matchesGame(selected)

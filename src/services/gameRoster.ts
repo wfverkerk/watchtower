@@ -8,6 +8,7 @@ function findPlayer(players: Player[], teamId: string, id: string) {
 
 export function createGameRosterDraft(game: GameState, profile: TeamProfile): TeamProfile {
   const teamId = game.teams[0].id
+  const hasExistingRoster = game.players.some((player) => player.teamId === teamId)
   const matched = new Set<string>()
   const players = profile.players.flatMap((player) => {
     const existing = findPlayer(game.players, teamId, player.id)
@@ -17,7 +18,9 @@ export function createGameRosterDraft(game: GameState, profile: TeamProfile): Te
       ...player,
       ...(existing ? { name: existing.name, jerseyNumber: existing.jerseyNumber } : {}),
       ...(existing?.statisticsPrivate ? { statisticsPrivate: true } : {}),
-      isParticipating: !!existing && existing.isParticipating !== false,
+      isParticipating: existing
+        ? existing.isParticipating !== false
+        : !hasExistingRoster && player.isParticipating,
       isOnCourt: existing?.isOnCourt ?? false,
     }]
   })
