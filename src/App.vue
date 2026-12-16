@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { registerSW } from 'virtual:pwa-register'
-import ActivityPanel from './components/ActivityPanel.vue'
-import FoulMarker from './components/FoulMarker.vue'
-import GameControls from './components/GameControls.vue'
-import LineupDialog from './components/LineupDialog.vue'
-import PlayerPickerDialog from './components/PlayerPickerDialog.vue'
-import Scoreboard from './components/Scoreboard.vue'
-import TeamSetupDialog from './components/TeamSetupDialog.vue'
-import UserProfileDialog from './components/UserProfileDialog.vue'
-import UpcomingGamesPage from './components/UpcomingGamesPage.vue'
+import ActivityPanel from './features/match/ActivityPanel.vue'
+import FoulMarker from './features/match/FoulMarker.vue'
+import GameControls from './features/match/GameControls.vue'
+import LineupDialog from './features/match/LineupDialog.vue'
+import PlayerPickerDialog from './features/match/PlayerPickerDialog.vue'
+import Scoreboard from './features/match/Scoreboard.vue'
+import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
+import UserProfileDialog from './features/profile/UserProfileDialog.vue'
+import UpcomingGamesPage from './pages/UpcomingGamesPage.vue'
 import { errorMessage } from './domain/guards'
 import { isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
 import type { ScheduleGame } from './domain/schedule'
@@ -21,11 +21,11 @@ import { loadSharedGame } from './services/sharedMatch'
 import { hasVideoReplayAccess } from './services/videoReplay'
 import { useGameSession } from './composables/useGameSession'
 import { rememberTeamColor } from './composables/teamColors'
-import ThankYouOverlay from './components/ThankYouOverlay.vue'
+import ThankYouOverlay from './features/match/ThankYouOverlay.vue'
 import { useScreenWakeLock } from './composables/useScreenWakeLock'
 import { useSupabaseConnection } from './composables/useSupabaseConnection'
 import { isAppLocale, saveLocale, useLocale } from './i18n/useLocale'
-import AppNotice from './components/ui/AppNotice.vue'
+import AppNotice from './ui/AppNotice.vue'
 
 const { t, locale, displayTeamName, displayPlayerName, formatPeriod } = useLocale()
 const { connection } = useSupabaseConnection()
@@ -35,10 +35,10 @@ const connectionLabel = computed(() => t(connection.value === 'online'
 const userProfile = ref<UserProfile | null>(null)
 const userProfileOpen = ref(false)
 const userProfileError = ref('')
-const LiveMatchPage = defineAsyncComponent(() => import('./components/LiveMatchPage.vue'))
-const StatisticsPage = defineAsyncComponent(() => import('./components/StatisticsPage.vue'))
-const PracticePage = defineAsyncComponent(() => import('./components/PracticePage.vue'))
-const MatchViewerPage = defineAsyncComponent(() => import('./components/MatchViewerPage.vue'))
+const LiveMatchPage = defineAsyncComponent(() => import('./pages/LiveMatchPage.vue'))
+const StatisticsPage = defineAsyncComponent(() => import('./pages/StatisticsPage.vue'))
+const PracticePage = defineAsyncComponent(() => import('./pages/PracticePage.vue'))
+const MatchViewerPage = defineAsyncComponent(() => import('./pages/MatchViewerPage.vue'))
 // The session a viewer is watching; a viewer never gets a local game.
 const viewerMatchId = ref<string | null>(null)
 const rosterEditing = ref(false)

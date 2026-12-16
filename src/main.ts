@@ -11,7 +11,7 @@ if (isDevComponentPage) {
     window.history.replaceState(null, '', new URL('dev', window.location.href))
   }
   document.title = 'Componenten · Watchtower'
-  import('./components/DevComponentPage.vue').then(({ default: DevComponentPage }) => {
+  import('./dev/DevComponentPage.vue').then(({ default: DevComponentPage }) => {
     createApp(DevComponentPage).mount('#app')
   })
 } else {
