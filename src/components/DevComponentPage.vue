@@ -1,0 +1,562 @@
+<script setup lang="ts">
+import {
+  computed,
+  defineComponent,
+  h,
+  onErrorCaptured,
+  ref,
+  watch,
+  type Component,
+} from 'vue'
+import { createInitialGameState } from '../domain/game'
+import type { ScheduleGame } from '../domain/schedule'
+import type { TeamProfile } from '../services/teamProfiles'
+import type { StatisticsMatch, StatisticsPlayer } from '../services/statistics'
+
+type RawModule = Component
+type RawModules = Record<string, RawModule>
+type PreviewScene = { label: string; props?: Record<string, unknown>; slot?: string }
+type CatalogItem = {
+  name: string
+  path: string
+  group: string
+  component: Component
+  source: string
+}
+
+const modules = import.meta.glob('./**/*.vue', {
+  eager: true,
+  import: 'default',
+}) as RawModules
+const sources = import.meta.glob('./**/*.vue', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+
+const game = createInitialGameState('nl')
+game.teams[0] = { ...game.teams[0], name: 'Zoebas X12-1', club: 'Zoebas', color: '#f26a36', zoebas: true }
+game.teams[1] = { ...game.teams[1], name: 'Tigers U12-2', club: 'BC Tigers', color: '#536fbd' }
+game.players = game.players.map((player, index) => ({
+  ...player,
+  name: ['Milan', 'Viggo', 'Sam', 'Jesse', 'Noor', 'Alex', 'Daan', 'Finn', 'Luca', 'Mo'][index] ?? `Speler ${index + 1}`,
+  jerseyNumber: String([4, 7, 11, 13, 15, 2, 5, 8, 9, 12][index] ?? index + 1),
+}))
+game.gameStarted = true
+game.period = 2
+game.actions = [
+  { id: 'score-1', playerId: game.players[0]!.id, teamId: 'home', type: 'score', value: 2, createdAt: Date.now() - 90_000 },
+  { id: 'foul-1', playerId: game.players[1]!.id, teamId: 'home', type: 'foul', value: 0, createdAt: Date.now() - 45_000, foulType: 'P' },
+  { id: 'score-2', playerId: null, teamId: 'away', type: 'score', value: 3, createdAt: Date.now() - 20_000 },
+]
+
+const teams = game.teams
+const players = game.players
+const scheduleGame: ScheduleGame = {
+  id: 'demo-game',
+  kind: 'program',
+  date: '2026-12-16',
+  startTime: '18:30',
+  homeTeam: 'Zoebas X12-1',
+  awayTeam: 'Tigers U12-2',
+  homeScore: 48,
+  awayScore: 42,
+  status: 'scheduled',
+  venue: 'Sporthal Aan de Rijn',
+  homeClub: 'Zoebas',
+  awayClub: 'BC Tigers',
+  homePosition: 2,
+  awayPosition: 4,
+}
+const sections = [
+  { group: 'young', teams: [{ key: 'x10', label: 'Zoebas X10-1' }, { key: 'x12', label: 'Zoebas X12-1' }] },
+  { group: 'middle', teams: [{ key: 'u14', label: 'Zoebas U14-1' }, { key: 'u16', label: 'Zoebas U16-2' }] },
+] as const
+const opponentTeams = [
+  { id: 'tigers', name: 'Tigers U12-2', club: 'BC Tigers', logoPath: '' },
+  { id: 'lions', name: 'Lions U12-1', club: 'BC Lions', logoPath: '' },
+]
+const profiles: TeamProfile[] = [
+  {
+    id: 'zoebas',
+    name: 'Zoebas X12-1',
+    catalogTeamId: 'x12',
+    players: players.slice(0, 5).map((player) => ({
+      id: player.id,
+      name: player.name,
+      jerseyNumber: player.jerseyNumber,
+      isParticipating: true,
+      isOnCourt: true,
+    })),
+  },
+  {
+    id: 'tigers',
+    name: 'Tigers U12-2',
+    players: players.slice(5).map((player) => ({
+      id: player.id,
+      name: player.name,
+      jerseyNumber: player.jerseyNumber,
+      isParticipating: true,
+      isOnCourt: false,
+    })),
+  },
+]
+const roster: StatisticsPlayer[] = players.slice(0, 5).map((player) => ({
+  id: player.id,
+  name: player.name,
+  jerseyNumber: player.jerseyNumber,
+  isPrivate: false,
+}))
+const statisticsMatch: StatisticsMatch = {
+  id: 'history-1',
+  finishedAt: '2026-12-14T12:30:00.000Z',
+  trackerId: 'tracker-1',
+  snapshotUpdatedAt: '2026-12-14T12:31:00.000Z',
+  game,
+  matchDate: '2026-12-14',
+  links: {},
+  canEdit: true,
+  practice: false,
+}
+const stats = {
+  points: 12, twoPointMade: 4, threePointMade: 1, freeThrowMade: 1,
+  rebounds: 5, offensiveRebounds: 2, defensiveRebounds: 3, assists: 4,
+  turnovers: 2, steals: 1, blocks: 1, fouls: 2,
+  missedShots: 3, personalFouls: 2,
+}
+const teamStats = [
+  { teamId: 'home', offensiveRebounds: 4, defensiveRebounds: 8, legacyRebounds: 1, assists: 9, turnovers: 5, fouls: 7, blocks: 2, steals: 4, missedShots: 11 },
+  { teamId: 'away', offensiveRebounds: 3, defensiveRebounds: 7, legacyRebounds: 0, assists: 6, turnovers: 8, fouls: 9, blocks: 1, steals: 3, missedShots: 14 },
+]
+
+const baseProps: Record<string, Record<string, unknown>> = {
+  ActivityPanel: {
+    teams, recentActions: [{ action: game.actions[0], assistName: 'Sam' }], timeline: [],
+    youth: true, teamStats, playerName: (id: string) => players.find((player) => player.id === id)?.name ?? 'Speler',
+    canUndo: true, playerFouls: { 'home-2': 2 },
+  },
+  BaseDialog: { modal: false, variant: 'standard', label: 'Componentvoorbeeld' },
+  CurrentMatchCard: {
+    scorers: { finishedAt: null, officialTrackerId: 'tracker-1', liveTrackerId: 'tracker-1', canManageLive: true, scorerId: null, scorers: [{ id: 'tracker-1', name: 'Vandaag', updatedAt: '2026-12-16T14:00:00.000Z' }] },
+    busy: false, liveScorerId: 'tracker-1', scorerId: 'tracker-1', teamId: 'team-1', currentTeamId: 'team-1', syncStatus: 'synced',
+  },
+  DialogHeader: { eyebrow: 'Zoebas X12-1', title: 'Kies een speler' },
+  EventOptionButton: { label: 'Geen assist', special: true },
+  FavoriteTeamEditor: {
+    title: 'Mijn teams', sections, selected: ['x12', 'u16'], allSelected: false,
+    selectAllLabel: 'Alles selecteren', deselectAllLabel: 'Alles wissen', saveLabel: 'Opslaan',
+  },
+  FoulMarker: { count: 5 },
+  GameActionButton: { icon: '+2', variant: 'scoring' },
+  GameControls: {
+    teamId: 'home', teamPlayers: players.slice(0, 5), gameStarted: true,
+    canStart: true, awaitingFirstPeriod: false, expertMode: false,
+  },
+  JoinSidePicker: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers' },
+  LineupDialog: { teamName: 'Zoebas X12-1', players: players.slice(0, 6), selectedPlayerIds: ['home-1', 'home-2'], periodLabel: '2', error: '', playerFouls: { 'home-2': 5 } },
+  LiveMatchPage: { matchId: 'demo-match', initialGame: game, embedded: true },
+  MatchSetupStep: {
+    opponentName: 'Tigers U12-2', manualStart: '18:30', opponentTeams, loading: false, error: '',
+    matches: [ { id: 'match-1', date: '2026-12-16', startTime: '18:30', homeTeamName: 'Zoebas X12-1', awayTeamName: 'Tigers U12-2', homeScore: null, awayScore: null, status: 'planned', venue: 'Sporthal' } ],
+    upcomingMatches: [], pastMatches: [], selectedId: null, recommendedId: null, hasSelection: false,
+    formatDate: () => 'Vandaag · 18:30',
+  },
+  MatchViewerPage: { matchId: 'demo-match' },
+  OpponentRosterEditor: {
+    players: players.slice(5).map((player) => ({ id: player.id, name: player.name, jerseyNumber: player.jerseyNumber })),
+    title: 'Tegenstander', countLabel: '5 spelers', numberLabel: 'Nummer', nameLabel: 'Naam',
+    presentLabel: 'Aanwezig', addLabel: 'Speler toevoegen', removeLabel: 'Verwijderen',
+  },
+  OpponentSetupStep: {
+    opponentName: 'Tigers U12-2', teamName: 'Zoebas X12-1', opponentTeams,
+    players: players.slice(5).map((player) => ({ id: player.id, name: player.name, jerseyNumber: player.jerseyNumber })),
+    countLabel: '5 spelers', error: '',
+  },
+  OpponentTeamInput: { modelValue: 'Tigers', teams: opponentTeams, label: 'Tegenstander', placeholder: 'Zoek een team' },
+  PageHeader: { eyebrow: 'Overzicht', title: 'Componenten' },
+  PlayerButton: { player: players[0], foulCount: 2, variant: 'tile' },
+  PlayerPickerDialog: {
+    action: { type: 'score', value: 2 }, flow: ['player', 'assist'], stepIndex: 0,
+    teamName: 'Zoebas X12-1', players: players.slice(0, 5), scorerId: players[0]!.id,
+    assistPlayerId: null, reboundId: null, shotLocation: null, editing: false,
+    foulType: null, turnoverType: 'turnover', playerFouls: { [players[1]!.id]: 5 },
+  },
+  PlayerSelectionList: { players: players.slice(0, 5), playerFouls: { [players[1]!.id]: 5 }, selectedIds: [players[0]!.id] },
+  PlayerStatisticsCard: {
+    roster, selectedPlayerId: roster[0]!.id, selectedPlayer: roster[0],
+    playerGames: [{ match: statisticsMatch, stats }], totals: stats,
+    trend: [{ match: statisticsMatch, stats }], trendCount: 10, selectedMetric: 'points',
+    trendPoints: '0,80 25,55 50,65 75,25 100,35', matchLabel: () => 'Zoebas – Tigers',
+    displayPlayer: (player: StatisticsPlayer) => player.name ?? 'Privé',
+  },
+  PracticePage: { configured: true, hasCurrentGame: false, displayName: 'Milan' },
+  RosterEditor: { profile: profiles[0], club: 'Zoebas', disabled: false, clearCourtOnAbsence: true, showSharedJerseysHint: true, error: '' },
+  RosterPlayerRow: { player: profiles[0]!.players[0], numberLabel: 'Nummer', nameLabel: 'Naam' },
+  ScheduleDayList: {
+    title: 'Aankomende wedstrijden', days: [{ date: scheduleGame.date, games: [scheduleGame] }],
+    empty: 'Geen wedstrijden', formatDay: () => 'Woensdag 16 december', expanded: () => true,
+  },
+  ScheduleGameCard: { game: scheduleGame, mode: 'upcoming', clickable: true },
+  ScheduleSide: { team: 'Zoebas X12-1', club: 'Zoebas', position: 2 },
+  Scoreboard: {
+    teams, scores: [{ id: 'home', points: 48 }, { id: 'away', points: 42 }], scoreNotification: null,
+    gameStarted: true, canFinishMatch: true, canStart: true, canStartNewMatch: false,
+    period: 2, youth: true, teamFouls: { home: 3, away: 5 },
+  },
+  ScorerRoleDialog: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers', trackedSide: null, busy: false },
+  ShotLocationPicker: { location: { area: 'opponent', x: 55, y: 35 } },
+  StatisticsHistoryCard: { matches: [statisticsMatch], roster, busy: false, matchLabel: () => 'Zoebas 48 – 42 Tigers', displayPlayer: (player: StatisticsPlayer) => player.name ?? 'Privé' },
+  StatisticsMetricGrid: { items: [{ key: 'points', value: 48, label: 'Punten' }, { key: 'rebounds', value: 21, label: 'Rebounds' }, { key: 'assists', value: 12, label: 'Assists' }] },
+  StatisticsPage: { matchLink: null, syncStatus: 'synced', currentTeamId: 'team-1' },
+  TeamAccessCard: {
+    code: 'ZOEBAS12', busy: false, teams: [{ id: 'team-1', name: 'Zoebas X12-1', isCoach: true }],
+    teamId: 'team-1', hasSelectedTeam: true, includePractice: false, practiceCount: 2,
+  },
+  TeamCatalogStep: { sections, selectedId: 'x12', loading: false, cached: false, empty: false, practice: false, disabled: false, localOnly: false, localName: '' },
+  TeamLogo: { name: 'Onbekend team', placeholder: true },
+  TeamMatchList: {
+    title: 'Aankomende wedstrijden', matches: [ { id: 'match-1', date: '2026-12-16', startTime: '18:30', homeTeamName: 'Zoebas X12-1', awayTeamName: 'Tigers U12-2', homeScore: null, awayScore: null, status: 'planned', venue: 'Sporthal' } ],
+    selectedId: null, recommendedId: 'match-1', recommendedLabel: 'Aanbevolen', cancelledLabel: 'Afgelast',
+    formatDate: () => 'Vandaag · 18:30', formatVenue: (venue: string) => venue,
+  },
+  TeamScore: { team: teams[0], side: 'home', points: 48, fouls: 3, notifications: [], readOnly: false },
+  TeamSelectionGrid: { sections, selected: ['x12'], variant: 'catalog' },
+  TeamSetupDialog: {
+    profiles, selectedProfileIds: ['zoebas', 'tigers'], catalogTeams: [{ id: 'x12', name: 'Zoebas X12-1', sourceTeamId: 'source-1', playerNames: players.slice(0, 5).map((player) => player.name) }],
+    catalogLoading: false, catalogError: '', canCancel: true, error: '', localOnly: true,
+  },
+  ThankYouOverlay: { teams: [{ id: 'home', name: 'Zoebas X12-1', points: 48 }, { id: 'away', name: 'Tigers U12-2', points: 42 }], duration: 60_000 },
+  UpcomingGamesPage: { configured: true, hasCurrentGame: false, displayName: 'Milan', currentMatchId: null, practiceGame: null, replayUnlocked: false },
+  UserProfileDialog: {
+    profile: { displayName: 'Milan', locale: 'nl', expertMode: false, keepScreenAwake: true },
+    teams: [{ id: 'x12', name: 'Zoebas X12-1', sourceTeamId: 'source-1', playerNames: [] }],
+    error: '', theme: 'light',
+  },
+  AppButton: { variant: 'primary' },
+  AppCard: { title: 'Kaarttitel' },
+  AppNotice: { tone: 'info' },
+  FormField: {},
+  StatusBadge: { status: 'live' },
+}
+
+const slots: Record<string, string> = {
+  AppButton: 'Opslaan',
+  AppCard: 'Hier staat de inhoud van de kaart.',
+  AppNotice: 'Dit is een informatieve melding.',
+  BaseDialog: 'Dialooginhoud',
+  FormField: 'Teamcode',
+  GameActionButton: '2 punten',
+  PageHeader: 'Actie',
+  StatusBadge: 'Live',
+  TeamLogo: 'Teamlogo',
+}
+
+const scenes: Record<string, PreviewScene[]> = {
+  AppButton: [
+    { label: 'Primair', props: { variant: 'primary' }, slot: 'Primair' },
+    { label: 'Secundair', props: { variant: 'secondary' }, slot: 'Secundair' },
+    { label: 'Gevaar', props: { variant: 'danger' }, slot: 'Verwijderen' },
+    { label: 'Uitgeschakeld', props: { variant: 'primary', disabled: true }, slot: 'Niet beschikbaar' },
+  ],
+  AppNotice: [
+    { label: 'Info', props: { tone: 'info' }, slot: 'Je gegevens zijn opgeslagen.' },
+    { label: 'Fout', props: { tone: 'error' }, slot: 'De verbinding kon niet worden opgeslagen.' },
+  ],
+  EventOptionButton: [
+    { label: 'Normaal', props: { selected: false, special: false, label: 'Persoonlijk' }, slot: '' },
+    { label: 'Geselecteerd', props: { selected: true, label: 'Geen assist', special: true }, slot: '' },
+  ],
+  FoulMarker: [
+    { label: 'Onder limiet', props: { count: 4 } },
+    { label: 'Limiet bereikt', props: { count: 5 } },
+  ],
+  GameActionButton: [
+    { label: 'Standaard', props: { variant: 'default', icon: '↻' }, slot: 'Rebound' },
+    { label: 'Score', props: { variant: 'scoring', icon: '+3' }, slot: 'Driepunter' },
+    { label: 'Gemist', props: { variant: 'missed', icon: '3' }, slot: 'Gemist' },
+    { label: 'Tegenstander', props: { variant: 'opponent', icon: '+2' }, slot: 'Uit-team' },
+  ],
+  PlayerButton: [
+    { label: 'Tegel', props: { variant: 'tile', selected: false } },
+    { label: 'Geselecteerd', props: { variant: 'tile', selected: true } },
+    { label: 'Foutlimiet', props: { variant: 'tile', foulCount: 5 } },
+    { label: 'Rij', props: { variant: 'row', selected: false } },
+  ],
+  PlayerSelectionList: [
+    { label: 'Enkele selectie', props: { selectedIds: [players[0]!.id], maxSelections: 1 } },
+    { label: 'Meerdere spelers', props: { selectedIds: [players[0]!.id, players[2]!.id], maxSelections: 5 } },
+  ],
+  ScheduleGameCard: [
+    { label: 'Open', props: { mode: 'open', live: false, clickable: true } },
+    { label: 'Aankomend', props: { mode: 'upcoming', live: false } },
+    { label: 'Live', props: { mode: 'open', live: true, liveLabel: 'LIVE' } },
+    { label: 'Uitslag', props: { mode: 'history', live: false } },
+    { label: 'Uitgeschakeld', props: { mode: 'upcoming', clickable: true, disabled: true } },
+  ],
+  Scoreboard: [
+    { label: 'Actief', props: { gameStarted: true, matchFinished: false, period: 2 } },
+    { label: 'Nog niet gestart', props: { gameStarted: false, matchFinished: false, period: undefined } },
+    { label: 'Afgelopen', props: { gameStarted: false, matchFinished: true, period: 4 } },
+    { label: 'Alleen-lezen', props: { readOnly: true, gameStarted: true } },
+  ],
+  ShotLocationPicker: [
+    { label: 'Aanvalskant', props: { location: { area: 'opponent', x: 55, y: 35 } } },
+    { label: 'Backcourt', props: { location: { area: 'own' } } },
+    { label: 'Niet gekozen', props: { location: null } },
+  ],
+  StatusBadge: [
+    { label: 'Open', props: { status: 'open' }, slot: 'Open' },
+    { label: 'Live', props: { status: 'live' }, slot: 'Live' },
+    { label: 'In review', props: { status: 'in_review' }, slot: 'In review' },
+    { label: 'Afgelopen', props: { status: 'final' }, slot: 'Afgelopen' },
+    { label: 'Gesloten', props: { status: 'closed' }, slot: 'Gesloten' },
+  ],
+  TeamSelectionGrid: [
+    { label: 'Catalogus', props: { variant: 'catalog', selected: ['x12'] } },
+    { label: 'Favorieten', props: { variant: 'favorite', selected: ['x12', 'u16'] } },
+    { label: 'Uitgeschakeld', props: { variant: 'catalog', disabled: true } },
+  ],
+}
+
+const componentItems = computed<CatalogItem[]>(() => Object.entries(modules)
+  .filter(([path]) => !path.endsWith('/DevComponentPage.vue'))
+  .map(([path, component]) => ({
+    name: path.split('/').pop()!.replace('.vue', ''),
+    path: path.replace('./', 'src/components/'),
+    group: path.includes('/ui/') ? 'UI bouwstenen' : 'Componenten',
+    component,
+    source: sources[path] ?? '',
+  }))
+  .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)))
+
+const query = ref('')
+const selectedName = ref('AppButton')
+const activeSceneIndex = ref(0)
+const dark = ref(document.documentElement.dataset.theme === 'dark')
+const previewError = ref('')
+
+const filteredItems = computed(() => {
+  const needle = query.value.trim().toLowerCase()
+  return needle ? componentItems.value.filter((item) =>
+    `${item.name} ${item.group}`.toLowerCase().includes(needle),
+  ) : componentItems.value
+})
+const groups = computed(() => ['UI bouwstenen', 'Componenten'].map((name) => ({
+  name,
+  items: filteredItems.value.filter((item) => item.group === name),
+})).filter((group) => group.items.length))
+const selected = computed(() => componentItems.value.find((item) => item.name === selectedName.value) ?? componentItems.value[0]!)
+const selectedScenes = computed(() => scenes[selected.value.name] ?? [{ label: 'Standaard' }])
+const activeScene = computed(() => selectedScenes.value[Math.min(activeSceneIndex.value, selectedScenes.value.length - 1)]!)
+const previewProps = computed(() => ({
+  ...(baseProps[selected.value.name] ?? {}),
+  ...(activeScene.value.props ?? {}),
+}))
+const previewSlot = computed(() => activeScene.value.slot ?? slots[selected.value.name] ?? '')
+
+const importGraph = computed(() => {
+  const graph = new Map<string, string[]>()
+  for (const item of componentItems.value) {
+    const imports = [...item.source.matchAll(/import\s+(?:[^'"]+\s+from\s+)?['"](.+\.vue)['"]/g)]
+      .map((match) => match[1]!.split('/').pop()!.replace('.vue', ''))
+    graph.set(item.name, imports)
+  }
+  return graph
+})
+
+const pageSeeds = [
+  { label: 'Wedstrijden', name: 'UpcomingGamesPage' },
+  { label: 'Oefenwedstrijden', name: 'PracticePage' },
+  { label: 'Statistieken', name: 'StatisticsPage' },
+  { label: 'Live wedstrijd', name: 'LiveMatchPage' },
+  { label: 'Wedstrijd bekijken', name: 'MatchViewerPage' },
+  { label: 'Wedstrijd scoren', name: 'Scoreboard' },
+  { label: 'Wedstrijd scoren', name: 'GameControls' },
+  { label: 'Wedstrijd scoren', name: 'ActivityPanel' },
+  { label: 'Team instellen', name: 'TeamSetupDialog' },
+  { label: 'Opstelling', name: 'LineupDialog' },
+  { label: 'Actie registreren', name: 'PlayerPickerDialog' },
+  { label: 'Afsluiten', name: 'ThankYouOverlay' },
+  { label: 'Profiel', name: 'UserProfileDialog' },
+]
+
+function containsComponent(seed: string, target: string, visited = new Set<string>()): boolean {
+  if (seed === target) return true
+  if (visited.has(seed)) return false
+  visited.add(seed)
+  return (importGraph.value.get(seed) ?? []).some((child) => containsComponent(child, target, visited))
+}
+
+const usedOnPages = computed(() => [...new Set(pageSeeds
+  .filter((page) => containsComponent(page.name, selected.value.name))
+  .map((page) => page.label))])
+
+const PreviewRenderer = defineComponent({
+  props: {
+    component: { type: Object as () => Component, required: true },
+    componentProps: { type: Object as () => Record<string, unknown>, required: true },
+    text: { type: String, default: '' },
+  },
+  setup(props) {
+    return () => h(props.component, props.componentProps, props.text ? () => props.text : undefined)
+  },
+})
+
+onErrorCaptured((error) => {
+  previewError.value = error instanceof Error ? error.message : String(error)
+  return false
+})
+
+watch(selectedName, () => {
+  activeSceneIndex.value = 0
+  previewError.value = ''
+})
+watch(activeSceneIndex, () => {
+  previewError.value = ''
+})
+watch(dark, (value) => {
+  document.documentElement.dataset.theme = value ? 'dark' : 'light'
+})
+
+function selectComponent(name: string) {
+  selectedName.value = name
+}
+</script>
+
+<template>
+  <div class="dev-catalog min-h-screen bg-page text-ink">
+    <header class="dev-topbar flex h-[72px] items-center justify-between border-b border-line bg-panel px-7">
+      <div class="flex items-center gap-3">
+        <span class="dev-logo grid size-9 place-items-center rounded-[10px] bg-orange font-display text-sm font-bold text-white">W</span>
+        <div>
+          <p class="m-0 font-display text-[15px] font-bold">Watchtower componenten</p>
+          <p class="m-0 text-[11px] text-muted">Ontwikkelomgeving · {{ componentItems.length }} componenten</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./">Naar de app</a>
+        <button class="rounded-md border border-line bg-page px-3 py-2 text-xs font-bold text-ink" type="button" @click="dark = !dark">
+          {{ dark ? 'Licht' : 'Donker' }}
+        </button>
+      </div>
+    </header>
+
+    <div class="dev-layout grid min-h-[calc(100vh-72px)] grid-cols-[260px_minmax(0,1fr)]">
+      <aside class="h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4">
+        <label class="relative block">
+          <span class="sr-only">Zoek component</span>
+          <input
+            v-model="query"
+            class="h-10 w-full rounded-lg border border-line bg-page px-3 text-xs text-ink outline-none focus:border-orange"
+            type="search"
+            placeholder="Zoek een component…"
+          >
+        </label>
+        <nav class="mt-5" aria-label="Componentcatalogus">
+          <section v-for="group in groups" :key="group.name" class="mb-5">
+            <h2 class="mb-2 px-2 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">{{ group.name }}</h2>
+            <button
+              v-for="item in group.items"
+              :key="item.name"
+              type="button"
+              class="dev-component-link flex w-full items-center justify-between rounded-lg border-0 px-2.5 py-2 text-left text-xs font-semibold text-muted hover:bg-page hover:text-ink"
+              :class="{ 'bg-[#fff1ea] text-[#a84420] dark:bg-[#38251f] dark:text-[#ffad86]': selected.name === item.name }"
+              @click="selectComponent(item.name)"
+            >
+              <span class="truncate">{{ item.name }}</span>
+              <span class="ml-2 text-[10px] opacity-45">›</span>
+            </button>
+          </section>
+          <p v-if="!filteredItems.length" class="px-2 text-xs text-muted">Geen componenten gevonden.</p>
+        </nav>
+      </aside>
+
+      <main class="min-w-0 p-7">
+        <section class="mx-auto max-w-[1260px]">
+          <div class="flex items-start justify-between gap-6">
+            <div>
+              <p class="eyebrow">Component preview</p>
+              <h1 class="m-0 font-display text-[30px]">{{ selected.name }}</h1>
+              <code class="mt-1 block text-[11px] text-muted">{{ selected.path }}</code>
+            </div>
+            <div class="rounded-lg border border-line bg-panel px-4 py-3">
+              <p class="mb-2 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Zichtbaar op</p>
+              <div class="flex max-w-[520px] flex-wrap justify-end gap-1.5">
+                <span v-for="page in usedOnPages" :key="page" class="rounded-full bg-page px-2.5 py-1 text-[11px] font-semibold text-ink">{{ page }}</span>
+                <span v-if="!usedOnPages.length" class="text-xs text-muted">Geen pagina gekoppeld</span>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="selectedScenes.length > 1" class="mt-6 flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
+            <span class="px-2 text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Status</span>
+            <button
+              v-for="(scene, index) in selectedScenes"
+              :key="scene.label"
+              type="button"
+              class="rounded-md border-0 px-3 py-2 text-xs font-bold text-muted hover:bg-page"
+              :class="{ 'bg-orange text-white hover:bg-orange': activeSceneIndex === index }"
+              @click="activeSceneIndex = index"
+            >
+              {{ scene.label }}
+            </button>
+          </div>
+
+          <section class="mt-6 overflow-hidden rounded-xl border border-line bg-[#eeece8] shadow-[0_14px_40px_rgba(28,27,24,0.07)] dark:bg-[#111318]">
+            <div class="flex h-10 items-center justify-between border-b border-line bg-panel px-4">
+              <span class="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Live preview</span>
+              <span class="text-[10px] text-muted">{{ activeScene.label }}</span>
+            </div>
+            <div class="dev-preview-stage relative min-h-[440px] overflow-auto p-10" data-theme-preview>
+              <div class="dev-preview-surface relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
+                <p v-if="previewError" class="rounded-lg border border-[#f0c5ad] bg-[#fff8f4] p-4 text-xs text-[#a34320]">
+                  Previewfout: {{ previewError }}
+                </p>
+                <PreviewRenderer
+                  v-else
+                  :key="`${selected.name}-${activeSceneIndex}`"
+                  :component="selected.component"
+                  :component-props="previewProps"
+                  :text="previewSlot"
+                />
+              </div>
+            </div>
+          </section>
+
+          <div class="mt-5 flex items-center justify-between gap-4 rounded-xl border border-line bg-panel px-4 py-3">
+            <div>
+              <p class="m-0 text-xs font-bold">Toegestaan voor deze preview</p>
+              <p class="mt-1 mb-0 text-[11px] text-muted">Interacties en formulieren zijn lokaal; er worden geen wijzigingen in de app uitgevoerd.</p>
+            </div>
+            <span class="rounded-full border border-line bg-page px-2.5 py-1 text-[10px] font-bold text-muted">Desktop 1440+</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.dev-catalog {
+  font-family: var(--font-sans);
+}
+
+.dev-preview-stage {
+  transform: translateZ(0);
+}
+
+.dev-preview-surface :deep(.thanks-overlay) {
+  position: absolute;
+  min-height: 360px;
+}
+
+.dev-preview-surface :deep([class*='backdrop']) {
+  position: absolute;
+  min-height: 360px;
+  padding: 18px;
+}
+
+.dev-preview-surface :deep(.team-setup-dialog) {
+  max-height: 620px;
+}
+</style>
