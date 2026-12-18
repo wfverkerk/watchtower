@@ -39,14 +39,13 @@ describe('server scenarios', () => {
     },
   )
 
-  it.each(['foys-final', 'manually-closed'] as const)('marks %s as closed', (name) => {
-    const scenario = loadServerScenario(name)!
+  it('marks a manually closed session as closed', () => {
+    const scenario = loadServerScenario('manually-closed')!
     expect(scenario.sessions[0]).toMatchObject({ status: 'closed', closed: true })
   })
 
-  it('offers participation exactly 15 minutes before the start', () => {
-    const scenario = loadServerScenario('starts-in-15-minutes')!
-    expect(Date.parse(scenario.sessions[0].startsAt) - Date.now()).toBeLessThanOrEqual(15 * 60_000)
-    expect(scenario.schedule[0].status).toBe('')
+  it('keeps a session active when FOYS becomes final until Watchtower closes it', () => {
+    const scenario = loadServerScenario('foys-final')!
+    expect(scenario.sessions[0]).toMatchObject({ status: 'live', closed: false })
   })
 })

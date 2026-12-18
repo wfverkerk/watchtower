@@ -125,18 +125,15 @@ describe('statistics database authorization', () => {
     expect(changed[0].trackerId).toBe(outsider)
   }, 30_000)
 
-  it('enforces session timing and close permissions on both joining paths', async () => {
+  it('allows joining before the scheduled start and enforces close permissions', async () => {
     await asUser(coach)
     const game = { teams: [{ id: 'home', name: 'Team', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
     const created = (await db.query<{ result: { match_id: string } }>(
       "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() + interval '16 minutes')), 'Coach', now() + interval '16 minutes') result", [game],
     )).rows[0].result
     await asUser(viewer)
-    await expect(db.query("select public.join_match_session($1, 'Viewer')", [created.match_id])).rejects.toThrow('not opened')
-    await expect(db.query('select public.close_match_session($1)', [created.match_id])).rejects.toThrow('creator or a team coach')
-    await db.exec(`reset role; update public.shared_matches set session_starts_at = now() + interval '10 minutes' where id = '${created.match_id}';`)
-    await asUser(viewer)
     await db.query("select public.join_match_session($1, 'Viewer')", [created.match_id])
+    await expect(db.query('select public.close_match_session($1)', [created.match_id])).rejects.toThrow('creator or a team coach')
     await expect(db.query('select public.set_live_match_tracker($1, $2)', [created.match_id, viewer]))
       .rejects.toThrow('creator or a team coach')
     await asUser(coach)
@@ -158,9 +155,9 @@ describe('statistics database authorization', () => {
       "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '180 minutes')), 'Coach', now() - interval '180 minutes') result", [game],
     )).rows[0].result
     await asUser(outsider)
-    await expect(db.query("select public.join_match_session($1, 'Outsider')", [expired.match_id])).rejects.toThrow('closed')
+    await db.query("select public.join_match_session($1, 'Outsider')", [expired.match_id])
     const sessions = (await db.query<{ result: { id: string }[] }>('select public.list_match_sessions(false) result')).rows[0].result
-    expect(sessions.map((session) => session.id)).not.toContain(expired.match_id)
+    expect(sessions.map((session) => session.id)).toContain(expired.match_id)
   })
 
   it('accepts a matching offline game after closure exactly once and swaps team sides', async () => {
@@ -496,7 +493,9 @@ describe('statistics database authorization', () => {
     await asUser(viewer)
     await db.query('select public.transfer_match_scorer($1)', [matchId])
 
-    await db.exec(`reset role; update public.shared_matches set session_starts_at = now() - interval '45 minutes' where id = '${matchId}';`)
+    await db.exec(`reset role; update public.shared_matches
+      set session_close_requested_at = now() - interval '11 minutes'
+      where id = '${matchId}';`)
     await asUser(coach)
     const status = (await db.query<{ status: string }>(
       "select s->>'status' status from jsonb_array_elements(public.list_match_sessions(true)) s where s->>'id' = $1", [matchId],
@@ -541,7 +540,7 @@ describe('statistics database authorization', () => {
     expect(await readState()).toEqual([])
   })
 
-  it('closes automatically after 30 minutes without events and moves to review after the closed window', async () => {
+  it('stays open without events until it is closed explicitly', async () => {
     await asUser(coach)
     const gameData = { teams: [{ id: 'home', name: 'X12-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
     const started = (await db.query<{ result: { match_id: string } }>(
@@ -550,12 +549,14 @@ describe('statistics database authorization', () => {
     const statusOf = async () => (await db.query<{ status: string }>(
       "select s->>'status' status from jsonb_array_elements(public.list_match_sessions(true)) s where s->>'id' = $1", [started.match_id],
     )).rows[0].status
+    expect(await statusOf()).toBe('live')
+    await db.query('select public.close_match_session($1)', [started.match_id])
     expect(await statusOf()).toBe('closed')
-    await db.exec(`reset role; update public.shared_matches set session_starts_at = now() - interval '45 minutes' where id = '${started.match_id}';`)
+    await db.exec(`reset role; update public.shared_matches set session_close_requested_at = now() - interval '11 minutes' where id = '${started.match_id}';`)
     expect(await statusOf()).toBe('in_review')
   })
 
-  it('keeps a scheduled session live while FOYS reports the game as live', async () => {
+  it('keeps a scheduled session live until Watchtower closes it', async () => {
     await db.exec(`reset role; insert into public.zoebas_schedule
       (id, kind, match_date, start_time, home_team, away_team, status)
       values ('still-live', 'result', current_date, localtime - interval '35 minutes', 'X14-1', 'Opponent', 'Live');`)
@@ -579,7 +580,7 @@ describe('statistics database authorization', () => {
     await db.exec(`reset role; update public.zoebas_schedule set status = 'In progress' where id = 'still-live';`)
     expect(await statusOf()).toBe('live')
     await db.exec(`reset role; update public.zoebas_schedule set status = 'Final' where id = 'still-live';`)
-    expect(await statusOf()).toBe('in_review')
+    expect(await statusOf()).toBe('live')
   })
 
   it('removes direct coach administration', async () => {

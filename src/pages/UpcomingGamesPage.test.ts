@@ -127,8 +127,32 @@ describe('upcoming sessions', () => {
     expect(document.body.textContent).not.toContain('Deelnemen kan vanaf 15 minuten voor aanvang.')
   })
 
-  it('marks a joinable game as ready to start before its scheduled start', async () => {
-    const start = new Date(Date.now() + 10 * 60_000)
+  it('keeps an active session open when FOYS marks the game as final', async () => {
+    const now = new Date()
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-a',
+      kind: 'result',
+      date,
+      startTime: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+      homeTeam: 'Team A',
+      awayTeam: 'Team B',
+      homeScore: 28,
+      awayScore: 24,
+      status: 'Final',
+      venue: 'Sporthal',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-open-trigger')).not.toBeNull())
+    expect(document.querySelectorAll('.schedule-game')).toHaveLength(1)
+    expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.disabled).toBe(false)
+  })
+
+  it('marks a joinable game as ready well before its scheduled start', async () => {
+    const start = new Date(Date.now() + 60 * 60_000)
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
       timeZone: 'Europe/Amsterdam',
       year: 'numeric',
@@ -355,6 +379,38 @@ describe('upcoming sessions', () => {
     expect(days[0].querySelectorAll('article')).toHaveLength(2)
     expect(document.querySelectorAll('.stats-label.has-stats')).toHaveLength(1)
     expect(document.querySelectorAll('.stats-label.no-stats')).toHaveLength(2)
+  })
+
+  it('opens the Watchtower version from a historical FOYS game', async () => {
+    const result = {
+      id: 'r1', kind: 'result' as const, date: '2026-11-10', startTime: '18:00',
+      homeTeam: 'Team A', awayTeam: 'Team B', homeScore: 60, awayScore: 55,
+      status: 'Finished', venue: '', hasStats: true,
+    }
+    const session = {
+      id: 'watchtower-match',
+      scheduleId: 'r1',
+      startsAt: '2026-11-10T17:00:00.000Z',
+      teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
+      status: 'final' as const,
+      closed: true,
+      canClose: false,
+      canReview: false,
+      homeScore: 58,
+      awayScore: 57,
+    }
+    vi.mocked(listMatchSessions).mockResolvedValueOnce([session])
+    vi.mocked(loadSchedule).mockResolvedValueOnce([result])
+    const statistics = vi.fn()
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer', onStatistics: statistics,
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.stats-label.has-stats')).not.toBeNull())
+    const watchtowerButton = document.querySelector<HTMLButtonElement>('.stats-label.has-stats')!
+    expect(watchtowerButton.textContent).toBe('Watchtower-versie bekijken')
+    watchtowerButton.click()
+    expect(statistics).toHaveBeenCalledWith(result, session)
   })
 
   it('starts an unlocked history game as a separate video recording', async () => {

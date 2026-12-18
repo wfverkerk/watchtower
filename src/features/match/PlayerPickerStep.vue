@@ -117,7 +117,7 @@ function foulSubtitle(type: FoulType) {
   </section>
 
   <section v-else-if="step === 'rebound'" class="scoring-player-list" :aria-label="t('picker.reboundQuestion')">
-    <div class="event-flow-grid">
+    <div class="event-flow-grid grid grid-cols-3 gap-2">
       <PlayerButton
         v-for="player in players"
         :key="player.id"

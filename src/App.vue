@@ -26,6 +26,7 @@ import { useScreenWakeLock } from './composables/useScreenWakeLock'
 import { useSupabaseConnection } from './composables/useSupabaseConnection'
 import { isAppLocale, saveLocale, useLocale } from './i18n/useLocale'
 import AppNotice from './ui/AppNotice.vue'
+import type { MatchSession } from './services/sharedMatch'
 
 const { t, locale, displayTeamName, displayPlayerName, formatPeriod } = useLocale()
 const { connection } = useSupabaseConnection()
@@ -37,12 +38,14 @@ const userProfileOpen = ref(false)
 const userProfileError = ref('')
 const LiveMatchPage = defineAsyncComponent(() => import('./pages/LiveMatchPage.vue'))
 const StatisticsPage = defineAsyncComponent(() => import('./pages/StatisticsPage.vue'))
+const MatchStatisticsPage = defineAsyncComponent(() => import('./pages/MatchStatisticsPage.vue'))
 const PracticePage = defineAsyncComponent(() => import('./pages/PracticePage.vue'))
 const MatchViewerPage = defineAsyncComponent(() => import('./pages/MatchViewerPage.vue'))
 // The session a viewer is watching; a viewer never gets a local game.
 const viewerMatchId = ref<string | null>(null)
 const rosterEditing = ref(false)
 const statisticsOpen = ref(false)
+const matchStatistics = ref<{ game: ScheduleGame; session: MatchSession } | null>(null)
 const practiceOpen = ref(false)
 const videoReplayUnlocked = ref(hasVideoReplayAccess())
 const homeOpen = ref(true)
@@ -345,11 +348,20 @@ async function saveTeamSetup(
 }
 
 function openStatistics() {
+  matchStatistics.value = null
   practiceOpen.value = false
   statisticsOpen.value = true
 }
 
+function openMatchStatistics(game: ScheduleGame, session: MatchSession) {
+  statisticsOpen.value = false
+  practiceOpen.value = false
+  viewerMatchId.value = null
+  matchStatistics.value = { game, session }
+}
+
 function openPracticePage() {
+  matchStatistics.value = null
   statisticsOpen.value = false
   practiceOpen.value = true
 }
@@ -438,7 +450,7 @@ watch(locale, (value) => {
 <template>
   <main class="app-shell mx-auto w-[calc(100%-64px)] max-w-[1120px] max-sm:w-[calc(100%-32px)] max-sm:max-w-[480px] max-xs:w-[calc(100%-24px)]!" :class="{ 'game-live': game.gameStarted }">
     <header class="topbar flex h-[74px] items-center justify-between max-sm:h-[62px]">
-      <a class="brand inline-flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.8px] text-ink no-underline" href="#" :aria-label="t('app.brandHome')" @click.prevent="homeOpen = true; practiceOpen = false; viewerMatchId = null">
+      <a class="brand inline-flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.8px] text-ink no-underline" href="#" :aria-label="t('app.brandHome')" @click.prevent="homeOpen = true; practiceOpen = false; viewerMatchId = null; matchStatistics = null">
         <span class="brand-mark grid size-[30px] place-items-center rounded-[9px] bg-orange text-[15px] text-white">W</span>
         <span>watchtower<span class="brand-dot text-orange">.</span></span>
       </a>
@@ -486,8 +498,15 @@ watch(locale, (value) => {
       @replay-locked="videoReplayUnlocked = false"
     />
 
+    <MatchStatisticsPage
+      v-if="matchStatistics && !userProfileOpen"
+      :game="matchStatistics.game"
+      :session="matchStatistics.session"
+      @close="matchStatistics = null"
+    />
+
     <StatisticsPage
-      v-if="statisticsOpen && !userProfileOpen"
+      v-else-if="statisticsOpen && !userProfileOpen"
       :match-link="matchLink"
       :sync-status="matchSyncStatus"
       :current-team-id="game.catalogTeamId"
@@ -523,6 +542,7 @@ watch(locale, (value) => {
       :replay-unlocked="videoReplayUnlocked"
       @resume="homeOpen = false"
       @join="joinSession"
+      @statistics="openMatchStatistics"
       @view="viewerMatchId = $event"
       @practice="openPracticePage"
     />

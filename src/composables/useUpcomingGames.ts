@@ -1,7 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import { errorMessage } from '../domain/guards'
 import { gameStartMs, groupByDay, groupTeams, localDateKey, scheduleBucket, type ScheduleGame } from '../domain/schedule'
-import { sessionPhase } from '../domain/sessionWindow'
 import { useFavoriteTeams } from './useFavoriteTeams'
 import { useOpponentTeams } from './useOpponentTeams'
 import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
@@ -48,15 +47,22 @@ export function useUpcomingGames(options: {
   const selectableTeamNames = computed(() => teamNames.value.filter((name) => !testTeamNames.value.has(name)))
   const allDraftSelected = computed(() => selectableTeamNames.value.length > 0
     && selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)))
-  const openGames = computed(() => visibleSchedule.value.filter((game) => scheduleBucket(game, now.value) === 'open'))
-  const upcomingDays = computed(() => groupByDay(visibleSchedule.value.filter((game) => scheduleBucket(game, now.value) === 'upcoming')))
+  const openGames = computed(() => visibleSchedule.value.filter((game) =>
+    hasOpenSession(game) || scheduleBucket(game, now.value) === 'open'))
+  const upcomingDays = computed(() => groupByDay(visibleSchedule.value
+    .filter((game) => !hasOpenSession(game) && scheduleBucket(game, now.value) === 'upcoming')))
   const historyGames = computed(() => visibleSchedule.value
-    .filter((game) => scheduleBucket(game, now.value) === 'history')
+    .filter((game) => !hasOpenSession(game) && scheduleBucket(game, now.value) === 'history')
     .sort((left, right) => gameStartMs(right) - gameStartMs(left)))
   const historyDays = computed(() => groupByDay(historyGames.value))
 
   function sessionForGame(game: ScheduleGame) {
     return allSessions.value.find((session) => session.scheduleId === game.id)
+  }
+
+  function hasOpenSession(game: ScheduleGame) {
+    const status = sessionForGame(game)?.status
+    return status === 'open' || status === 'live'
   }
 
   function isCurrentGame(game: ScheduleGame) {
@@ -68,8 +74,7 @@ export function useUpcomingGames(options: {
     if (options.hasCurrentGame.value) return false
     const session = sessionForGame(game)
     if (session) return session.status === 'open' || session.status === 'live'
-    return isLiveGame(game)
-      || sessionPhase(new Date(gameStartMs(game)).toISOString(), now.value) === 'open'
+    return scheduleBucket(game, now.value) === 'open' || isLiveGame(game)
   }
 
   function isLiveGame(game: ScheduleGame) {
@@ -78,8 +83,7 @@ export function useUpcomingGames(options: {
 
   function isReadyGame(game: ScheduleGame) {
     if (!canPick(game) || isLiveGame(game)) return false
-    const startsAt = sessionForGame(game)?.startsAt ?? new Date(gameStartMs(game)).toISOString()
-    return now.value < Date.parse(startsAt)
+    return !sessionForGame(game) && now.value < gameStartMs(game)
   }
 
   function selectAll() {

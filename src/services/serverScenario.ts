@@ -13,7 +13,6 @@ export const serverScenarioNames = [
   'foys-unknown-status',
   'foys-final',
   'manually-closed',
-  'starts-in-15-minutes',
 ] as const
 export type ServerScenarioName = typeof serverScenarioNames[number]
 
@@ -53,7 +52,6 @@ export function serverScenarioDescription(name: ServerScenarioName) {
     'foys-unknown-status': 'FOYS onbekende/lege status, 35 minuten zonder registratie-activiteit',
     'foys-final': 'FOYS heeft de wedstrijd definitief gemaakt',
     'manually-closed': 'Actieve FOYS-wedstrijd die in Watchtower handmatig is gesloten',
-    'starts-in-15-minutes': 'Wedstrijd opent exact 15 minuten vóór aanvang',
   }
   return descriptions[name]
 }
@@ -64,9 +62,7 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
   if (!name) return null
   if (state?.name === name) return state
   const inactive = ['foys-live-inactive', 'foys-in-progress', 'foys-unknown-status', 'foys-final', 'manually-closed'].includes(name)
-  const { date, time } = name === 'starts-in-15-minutes'
-    ? dateTimeMinutesAgo(-15)
-    : inactive ? dateTimeMinutesAgo(35) : currentDateTime()
+  const { date, time } = inactive ? dateTimeMinutesAgo(35) : currentDateTime()
   const scheduleStatus: Record<ServerScenarioName, string> = {
     empty: '',
     'no-scorer': 'Live',
@@ -78,7 +74,6 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     'foys-unknown-status': '',
     'foys-final': 'Final',
     'manually-closed': 'Live',
-    'starts-in-15-minutes': '',
   }
   const schedule: ScheduleGame[] = name === 'empty' ? [] : [{
     id: 'scenario-game',
@@ -97,13 +92,13 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
   const scorerId = name === 'own-scorer' || name === 'empty-roster'
     ? scenarioUserId
     : name === 'other-scorer' ? 'scenario-other' : null
-  const sessionStatus = name === 'foys-final' || name === 'manually-closed'
+  const sessionStatus = name === 'manually-closed'
     ? 'closed'
-    : name === 'starts-in-15-minutes' ? 'open' : 'live'
+    : 'live'
   const sessions: MatchSession[] = name === 'empty' ? [] : [{
     id: 'scenario-match',
     scheduleId: 'scenario-game',
-    startsAt: new Date(Date.now() + (name === 'starts-in-15-minutes' ? 15 : -(inactive ? 35 : 5)) * 60_000).toISOString(),
+    startsAt: new Date(Date.now() - (inactive ? 35 : 5) * 60_000).toISOString(),
     teams: [
       { id: 'home', name: 'Cady \'73 X14-1', color: '#5d72d9' },
       { id: 'away', name: 'X14-1', color: '#f26a36' },

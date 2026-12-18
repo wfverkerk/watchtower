@@ -15,6 +15,7 @@ import { useLocale } from '../i18n/useLocale'
 import type { SessionStatus } from '../services/sharedMatch'
 import { activeServerScenario, serverScenarioDescription, serverScenarioNames, type ServerScenarioName } from '../services/serverScenario'
 import { useScheduleSessionActions } from '../composables/useScheduleSessionActions'
+import type { MatchSession } from '../services/sharedMatch'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   resume: []
   join: [id: string, side: 'home' | 'away', game?: ScheduleGame]
   view: [id: string]
+  statistics: [game: ScheduleGame, session: MatchSession]
   practice: []
 }>()
 const { t, locale } = useLocale()
@@ -74,6 +76,11 @@ function selectServerScenario(name: ServerScenarioName | '') {
   if (name) url.searchParams.set('serverScenario', name)
   else url.searchParams.delete('serverScenario')
   window.location.assign(url)
+}
+
+function openMatchStatistics(game: ScheduleGame) {
+  const session = sessionForGame(game)
+  if (session) emit('statistics', game, session)
 }
 
 </script>
@@ -160,7 +167,6 @@ function selectServerScenario(name: ServerScenarioName | '') {
       >
         <StatusBadge v-if="isReadyGame(game)" status="ready">{{ t('sessions.status.ready') }}</StatusBadge>
         <StatusBadge v-else-if="sessionForGame(game) && !isLiveGame(game)" :status="sessionForGame(game)!.status">{{ statusLabel(sessionForGame(game)!.status) }}</StatusBadge>
-        <span v-else-if="!sessionForGame(game) && !canPick(game)" class="statistics-hint">{{ t('sessions.opensBefore') }}</span>
       </ScheduleGameCard>
     </AppCard>
     <ScheduleDayList
@@ -182,7 +188,17 @@ function selectServerScenario(name: ServerScenarioName | '') {
     >
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="history">
-          <span class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold" :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'">{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span>
+          <button
+            v-if="sessionForGame(game)"
+            type="button"
+            class="stats-label has-stats justify-self-start rounded-full border-0 bg-[#d5e8d4] px-2.5 py-0.5 text-xs font-bold text-[#1f5a1a]"
+            @click="openMatchStatistics(game)"
+          >{{ t('sessions.watchtowerVersion') }}</button>
+          <span
+            v-else
+            class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold"
+            :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'"
+          >{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span>
           <div
             v-if="replayUnlocked && game.homeScore !== null && game.awayScore !== null"
             class="session-actions flex flex-wrap gap-2"
