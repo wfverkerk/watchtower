@@ -31,7 +31,7 @@ describe('server scenarios', () => {
   })
 
   it.each(['foys-live-inactive', 'foys-in-progress', 'foys-unknown-status'] as const)(
-    'keeps %s loggable after inactivity',
+    'keeps %s active regardless of the FOYS status',
     (name) => {
       const scenario = loadServerScenario(name)!
       expect(scenario.sessions[0].status).toBe('live')

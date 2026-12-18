@@ -124,7 +124,6 @@ describe('upcoming sessions', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.querySelector('.schedule-game.is-live')).not.toBeNull())
     expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.disabled).toBe(false)
-    expect(document.body.textContent).not.toContain('Deelnemen kan vanaf 15 minuten voor aanvang.')
   })
 
   it('keeps an active session open when FOYS marks the game as final', async () => {

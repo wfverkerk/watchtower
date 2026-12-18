@@ -125,11 +125,11 @@ describe('statistics database authorization', () => {
     expect(changed[0].trackerId).toBe(outsider)
   }, 30_000)
 
-  it('allows joining before the scheduled start and enforces close permissions', async () => {
+  it('allows joining a future game and enforces close permissions', async () => {
     await asUser(coach)
     const game = { teams: [{ id: 'home', name: 'Team', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
     const created = (await db.query<{ result: { match_id: string } }>(
-      "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() + interval '16 minutes')), 'Coach', now() + interval '16 minutes') result", [game],
+      "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() + interval '1 day')), 'Coach', now() + interval '1 day') result", [game],
     )).rows[0].result
     await asUser(viewer)
     await db.query("select public.join_match_session($1, 'Viewer')", [created.match_id])
@@ -151,13 +151,13 @@ describe('statistics database authorization', () => {
     await expect(db.query("select public.join_match_session($1, 'Outsider')", [created.match_id])).rejects.toThrow('Session is closed')
 
     await asUser(coach)
-    const expired = (await db.query<{ result: { match_id: string } }>(
+    const oldSession = (await db.query<{ result: { match_id: string } }>(
       "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '180 minutes')), 'Coach', now() - interval '180 minutes') result", [game],
     )).rows[0].result
     await asUser(outsider)
-    await db.query("select public.join_match_session($1, 'Outsider')", [expired.match_id])
+    await db.query("select public.join_match_session($1, 'Outsider')", [oldSession.match_id])
     const sessions = (await db.query<{ result: { id: string }[] }>('select public.list_match_sessions(false) result')).rows[0].result
-    expect(sessions.map((session) => session.id)).toContain(expired.match_id)
+    expect(sessions.map((session) => session.id)).toContain(oldSession.match_id)
   })
 
   it('accepts a matching offline game after closure exactly once and swaps team sides', async () => {
