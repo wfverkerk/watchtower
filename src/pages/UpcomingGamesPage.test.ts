@@ -462,6 +462,7 @@ describe('upcoming sessions', () => {
       id: 'watchtower-match',
       scheduleId: 'r1',
       startsAt: '2026-11-10T17:00:00.000Z',
+      loggingStartedAt: '2026-11-10T17:43:12.000Z',
       teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
       status: 'final' as const,
       closed: true,
@@ -480,6 +481,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(document.querySelector('.stats-label.has-stats')).not.toBeNull())
     const watchtowerButton = document.querySelector<HTMLButtonElement>('.stats-label.has-stats')!
     expect(watchtowerButton.textContent).toBe('Watchtower-versie bekijken')
+    expect(document.querySelector('.schedule-time')?.getAttribute('title')).toContain('Loggen gestart:')
     watchtowerButton.click()
     expect(statistics).toHaveBeenCalledWith(result, session)
   })

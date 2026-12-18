@@ -10,12 +10,14 @@ const props = withDefaults(defineProps<{
   liveLabel?: string
   clickable?: boolean
   disabled?: boolean
+  timeTitle?: string
 }>(), {
   mode: 'open',
   live: false,
   liveLabel: 'Live',
   clickable: false,
   disabled: false,
+  timeTitle: undefined,
 })
 
 const emit = defineEmits<{ select: [] }>()
@@ -46,7 +48,7 @@ const awayWinner = computed(() => winnerSide(props.game) === 'away')
           –
           <span :class="{ 'is-winner font-extrabold': awayWinner }">{{ game.awayScore ?? '–' }}</span>
         </span>
-        <time class="schedule-time" :class="live || mode === 'history' ? 'is-small text-[0.9em] leading-normal' : 'text-[2em] leading-[1.2]'">{{ game.startTime }}</time>
+        <time class="schedule-time" :title="timeTitle" :class="live || mode === 'history' ? 'is-small text-[0.9em] leading-normal' : 'text-[2em] leading-[1.2]'">{{ game.startTime }}</time>
       </span>
       <ScheduleSide :team="game.awayTeam" :club="game.awayClub" :logo-url="game.awayLogoUrl" :position="mode === 'upcoming' ? game.awayPosition : undefined" />
     </component>

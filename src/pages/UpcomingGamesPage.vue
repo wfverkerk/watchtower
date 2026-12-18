@@ -83,6 +83,14 @@ function openMatchStatistics(game: ScheduleGame) {
   if (session) emit('statistics', game, session)
 }
 
+function loggingStartedLabel(game: ScheduleGame) {
+  const timestamp = sessionForGame(game)?.loggingStartedAt
+  if (!timestamp) return undefined
+  return t('sessions.loggingStarted', {
+    date: new Date(timestamp).toLocaleString(locale.value, { dateStyle: 'long', timeStyle: 'medium' }),
+  })
+}
+
 </script>
 
 <template>
@@ -161,6 +169,7 @@ function openMatchStatistics(game: ScheduleGame) {
         :game="{ ...game, homeScore: sessionForGame(game)?.homeScore ?? game.homeScore, awayScore: sessionForGame(game)?.awayScore ?? game.awayScore }"
         :live="isLiveGame(game)"
         :live-label="statusLabel('live')"
+        :time-title="loggingStartedLabel(game)"
         clickable
         :disabled="!canPick(game)"
         @select="tapGame(game)"
@@ -187,7 +196,7 @@ function openMatchStatistics(game: ScheduleGame) {
       :format-day="formatDay"
     >
       <template #game="{ game }">
-        <ScheduleGameCard :game="game" mode="history">
+        <ScheduleGameCard :game="game" mode="history" :time-title="loggingStartedLabel(game)">
           <button
             v-if="sessionForGame(game)"
             type="button"

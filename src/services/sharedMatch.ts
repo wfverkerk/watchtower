@@ -37,6 +37,7 @@ export type MatchSession = {
   id: string
   scheduleId: string | null
   startsAt: string
+  loggingStartedAt?: string
   teams: { id: string; name: string; color: string }[]
   status: SessionStatus
   closed: boolean
@@ -56,6 +57,8 @@ export async function listMatchSessions(includeClosed = false): Promise<MatchSes
     if (typeof session.id !== 'string' || typeof session.startsAt !== 'string'
       || !Number.isFinite(Date.parse(session.startsAt)) || typeof session.closed !== 'boolean' || typeof session.canClose !== 'boolean'
       || typeof session.canReview !== 'boolean' || typeof session.status !== 'string' || !sessionStatuses.includes(session.status)
+      || (session.loggingStartedAt !== undefined && (typeof session.loggingStartedAt !== 'string'
+        || !Number.isFinite(Date.parse(session.loggingStartedAt))))
       || !Array.isArray(session.teams) || session.teams.length !== 2) throw new Error('Invalid session.')
     const teams = session.teams.map((item: unknown) => {
       const team = record(item)
@@ -68,6 +71,7 @@ export async function listMatchSessions(includeClosed = false): Promise<MatchSes
       id: session.id,
       scheduleId: typeof session.scheduleId === 'string' ? session.scheduleId : null,
       startsAt: session.startsAt,
+      ...(typeof session.loggingStartedAt === 'string' ? { loggingStartedAt: session.loggingStartedAt } : {}),
       status: session.status as SessionStatus,
       closed: session.closed,
       canClose: session.canClose,

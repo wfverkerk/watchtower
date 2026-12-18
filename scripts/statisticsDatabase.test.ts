@@ -352,6 +352,11 @@ describe('statistics database authorization', () => {
     expect(again.match_id).toBe(opened.match_id)
     await expect(db.query("select public.open_schedule_session('status-game', $1, 'Coach')", [{ ...gameData, teams: [gameData.teams[1], gameData.teams[0]] }])).rejects.toThrow('do not match')
     expect(await statusOf(opened.match_id)).toBe('open')
+    const loggingStartedAt = (await db.query<{ logging_started_at: string }>(
+      "select s->>'loggingStartedAt' logging_started_at from jsonb_array_elements(public.list_match_sessions(true)) s where s->>'id' = $1",
+      [opened.match_id],
+    )).rows[0].logging_started_at
+    expect(Number.isFinite(Date.parse(loggingStartedAt))).toBe(true)
 
     await db.exec(`reset role; update public.shared_matches set session_starts_at = now() - interval '1 minute' where id = '${opened.match_id}';`)
     expect(await statusOf(opened.match_id)).toBe('live')
