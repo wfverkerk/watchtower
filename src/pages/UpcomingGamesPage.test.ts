@@ -213,7 +213,7 @@ describe('upcoming sessions', () => {
   })
 
   it('marks a joinable game as ready well before its scheduled start', async () => {
-    const start = new Date(Date.now() + 60 * 60_000)
+    const start = new Date()
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
       timeZone: 'Europe/Amsterdam',
       year: 'numeric',
@@ -228,7 +228,7 @@ describe('upcoming sessions', () => {
       id: 'game-ready',
       kind: 'program',
       date: `${parts.year}-${parts.month}-${parts.day}`,
-      startTime: `${parts.hour}:${parts.minute}`,
+      startTime: '23:59',
       homeTeam: 'Team A',
       awayTeam: 'Team B',
       homeScore: null,
