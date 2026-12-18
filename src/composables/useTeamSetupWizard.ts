@@ -2,6 +2,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../i18n/useLocale'
 import { loadTeamSetupDraft, saveTeamSetupDraft, type TeamProfile, type TeamProfilePlayer, type TeamSetupDraft } from '../services/teamProfiles'
 import { getRecommendedMatch, loadZoebasMatches, type ZoebasMatch } from '../services/zoebasMatches'
+import { devNow } from '../services/devClock'
 import type { ZoebasTeam } from '../services/zoebasTeams'
 import { useSharedJerseyNumbers } from '../composables/useSharedJerseyNumbers'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
@@ -142,10 +143,10 @@ const participatingPlayers = computed(() => currentProfile.value?.players.filter
 const selectedMatch = computed(() => matches.value.find((match) => match.id === selectedMatchId.value) ?? null)
 const recommendedMatch = computed(() => getRecommendedMatch(matches.value))
 const upcomingMatches = computed(() => matches.value.filter((match) =>
-  new Date(`${match.date}T${match.startTime}:00`).getTime() >= Date.now(),
+  new Date(`${match.date}T${match.startTime}:00`).getTime() >= devNow(),
 ))
 const pastMatches = computed(() => matches.value.filter((match) =>
-  new Date(`${match.date}T${match.startTime}:00`).getTime() < Date.now(),
+  new Date(`${match.date}T${match.startTime}:00`).getTime() < devNow(),
 ))
 const hasMatchSelection = computed(() => props.practice ? !opponentError.value : !!selectedMatch.value || (
   !!manualOpponentName.value.trim() && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(manualStart.value)

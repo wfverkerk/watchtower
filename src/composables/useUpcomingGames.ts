@@ -5,6 +5,7 @@ import { useFavoriteTeams } from './useFavoriteTeams'
 import { useOpponentTeams } from './useOpponentTeams'
 import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
 import { loadSchedule } from '../services/zoebasSchedule'
+import { devNow } from '../services/devClock'
 
 export function useUpcomingGames(options: {
   configured: Ref<boolean>
@@ -16,7 +17,7 @@ export function useUpcomingGames(options: {
   const scheduleError = ref('')
   const error = ref('')
   const loading = ref(false)
-  const now = ref(Date.now())
+  const now = ref(devNow())
   const { favorites, setFavorites } = useFavoriteTeams()
   const { refreshOpponentTeams } = useOpponentTeams()
   const mode = ref<'mine' | 'all'>(favorites.value.length ? 'mine' : 'all')
@@ -136,7 +137,7 @@ export function useUpcomingGames(options: {
 
   async function refresh() {
     if (loading.value || !options.configured.value) return
-    now.value = Date.now()
+    now.value = devNow()
     lastRefresh.value = now.value
     loading.value = true
     try {
@@ -156,7 +157,7 @@ export function useUpcomingGames(options: {
   }
 
   function refreshClock() {
-    now.value = Date.now()
+    now.value = devNow()
   }
 
   onMounted(() => {

@@ -106,6 +106,11 @@ nabootsen zonder op een actieve wedstrijd te wachten:
 - `/?serverScenario=foys-final`: definitieve FOYS-wedstrijd
 - `/?serverScenario=manually-closed`: handmatig gesloten Watchtower-sessie
 
+Gebruik `?timeTravel=tomorrow` om de lokale klok één dag vooruit te zetten voor
+agenda- en FOYS-tests. Een getallenwaarde verschuift meerdere dagen, bijvoorbeeld
+`?timeTravel=2`; negatieve waarden gaan terug in de tijd. Tijdreizen is uitsluitend
+actief in development builds en heeft geen effect op productie.
+
 Bij geen actieve wedstrijden toont de app een inklapbare **Serverdiagnose**
 met de aantallen agenda-items en sessies, huidige tijd en laatste refresh. De
 scenario-testset draait met `npm run test:scenarios`.

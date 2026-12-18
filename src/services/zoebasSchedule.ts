@@ -1,6 +1,7 @@
 import { getSupabaseClient } from './supabaseClient'
 import { localDateKey, type ScheduleGame, type ScheduleKind } from '../domain/schedule'
 import { scenarioSchedule } from './serverScenario'
+import { devNow } from './devClock'
 
 const apiBaseUrl = 'https://api.foys.io/competition/public-api/v1'
 const organisationId = 'F7729CA8-4E22-4AE3-BEDE-6E36C2F507EB'
@@ -115,7 +116,7 @@ async function loadLiveFoysGames(today: string) {
   return await response.json()
 }
 
-export async function loadSchedule(now = new Date()): Promise<ScheduleGame[]> {
+export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGame[]> {
   const simulated = scenarioSchedule()
   if (simulated) return simulated
   const client = getSupabaseClient()

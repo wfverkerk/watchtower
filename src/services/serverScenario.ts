@@ -1,6 +1,7 @@
 import type { GameState } from '../domain/game'
 import type { ScheduleGame } from '../domain/schedule'
 import type { MatchSession } from './sharedMatch'
+import { devNow } from './devClock'
 
 export const serverScenarioNames = [
   'empty',
@@ -26,7 +27,7 @@ type Scenario = {
 
 const scenarioUserId = 'scenario-user'
 const currentDateTime = () => {
-  const now = new Date(Date.now() - 5 * 60_000)
+  const now = new Date(devNow() - 5 * 60_000)
   const pad = (value: number) => String(value).padStart(2, '0')
   return {
     date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
@@ -98,7 +99,7 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
   const sessions: MatchSession[] = name === 'empty' ? [] : [{
     id: 'scenario-match',
     scheduleId: 'scenario-game',
-    startsAt: new Date(Date.now() - (inactive ? 35 : 5) * 60_000).toISOString(),
+    startsAt: new Date(devNow() - (inactive ? 35 : 5) * 60_000).toISOString(),
     teams: [
       { id: 'home', name: 'Cady \'73 X14-1', color: '#5d72d9' },
       { id: 'away', name: 'X14-1', color: '#f26a36' },
@@ -194,7 +195,7 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
 export const scenarioTrackerId = scenarioUserId
 
 function dateTimeMinutesAgo(minutes: number) {
-  const now = new Date(Date.now() - minutes * 60_000)
+  const now = new Date(devNow() - minutes * 60_000)
   const pad = (value: number) => String(value).padStart(2, '0')
   return {
     date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,

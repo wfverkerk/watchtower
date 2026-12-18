@@ -1,4 +1,5 @@
 import { isRecord } from '../domain/guards'
+import { devNow } from './devClock'
 export type ZoebasMatch = {
   id: string
   date: string
@@ -94,7 +95,7 @@ async function loadMatches(teamId: string, range: MatchRange, now: Date): Promis
   return matches
 }
 
-export async function loadZoebasMatches(teamId: string, now = new Date()) {
+export async function loadZoebasMatches(teamId: string, now = new Date(devNow())) {
   if (!teamId.trim()) throw new Error('A Zoebas source team ID is required.')
   const [program, results] = await Promise.all([
     loadMatches(teamId, 'program', now),
@@ -108,7 +109,7 @@ export async function loadZoebasMatches(teamId: string, now = new Date()) {
     })
 }
 
-export function getRecommendedMatch(matches: ZoebasMatch[], now = new Date(), windowMinutes = 15) {
+export function getRecommendedMatch(matches: ZoebasMatch[], now = new Date(devNow()), windowMinutes = 15) {
   const nowMs = now.getTime()
   const windowMs = windowMinutes * 60_000
   return matches
