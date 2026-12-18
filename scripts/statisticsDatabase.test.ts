@@ -151,14 +151,13 @@ describe('statistics database authorization', () => {
     await expect(db.query("select public.join_match_session($1, 'Outsider')", [created.match_id])).rejects.toThrow('Session is closed')
 
     await asUser(coach)
-    const oldSession = (await db.query<{ result: { match_id: string } }>(
+    const lateSession = (await db.query<{ result: { match_id: string } }>(
       "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '180 minutes')), 'Coach', now() - interval '180 minutes') result", [game],
     )).rows[0].result
     await asUser(outsider)
-    await expect(db.query("select public.join_match_session($1, 'Outsider')", [oldSession.match_id]))
-      .rejects.toThrow('closed')
+    await db.query("select public.join_match_session($1, 'Outsider')", [lateSession.match_id])
     const sessions = (await db.query<{ result: { id: string }[] }>('select public.list_match_sessions(false) result')).rows[0].result
-    expect(sessions.map((session) => session.id)).not.toContain(oldSession.match_id)
+    expect(sessions.map((session) => session.id)).toContain(lateSession.match_id)
   })
 
   it('accepts a matching offline game after closure exactly once and swaps team sides', async () => {
@@ -552,11 +551,13 @@ describe('statistics database authorization', () => {
     )).rows[0].status
     expect(await statusOf()).toBe('live')
     await db.exec(`reset role; update public.shared_matches
-      set session_starts_at = now() - interval '121 minutes'
+      set created_at = now() - interval '121 minutes',
+          session_starts_at = now() - interval '121 minutes'
       where id = '${started.match_id}';`)
     expect(await statusOf()).toBe('closed')
     await db.exec(`reset role; update public.shared_matches
-      set session_starts_at = now() - interval '131 minutes'
+      set created_at = now() - interval '131 minutes',
+          session_starts_at = now() - interval '131 minutes'
       where id = '${started.match_id}';`)
     expect(await statusOf()).toBe('in_review')
   })
@@ -567,6 +568,9 @@ describe('statistics database authorization', () => {
     const matchId = (await db.query<{ result: { match_id: string } }>(
       "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '4 hours')), 'Coach', now() - interval '4 hours') result", [gameData],
     )).rows[0].result.match_id
+    await db.exec(`reset role; update public.shared_matches
+      set created_at = now() - interval '4 hours'
+      where id = '${matchId}';`)
     await db.exec(`reset role; insert into public.match_events
       (id, match_id, tracker_id, tracker_name, action_id, event_type, action_data, occurred_at, received_at, counts_as_activity)
       values (gen_random_uuid(), '${matchId}', '${coach}', 'Coach', gen_random_uuid()::text,
