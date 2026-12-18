@@ -17,6 +17,7 @@ import { activeServerScenario, serverScenarioDescription, serverScenarioNames, t
 import { useScheduleSessionActions } from '../composables/useScheduleSessionActions'
 import type { MatchSession } from '../services/sharedMatch'
 import { loadScheduleTab, saveScheduleTab } from '../services/scheduleTab'
+import { trackUsage } from '../services/usageAnalytics'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -41,6 +42,7 @@ const serverScenario = activeServerScenario()
 const canSimulateServer = import.meta.env.DEV
 const storedTab = loadScheduleTab()
 const testMode = ref(serverScenario !== null || storedTab === 'test')
+trackUsage('screen_view', { screen: 'schedule' })
 const {
   error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
   openGames, upcomingDays, historyDays, allDraftSelected,
@@ -118,9 +120,9 @@ function loggingStartedLabel(game: ScheduleGame) {
 <template>
   <section class="sessions-page grid gap-4 pb-8">
     <div class="landing-toggle inline-flex justify-self-center gap-0.5 rounded-full border border-line p-[3px]" role="group" :aria-label="t('sessions.myTeams')">
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'mine' }" :data-selected="!testMode && mode === 'mine'" :aria-pressed="!testMode && mode === 'mine'" @click="showRealGames('mine')">{{ t('sessions.myTeams') }}</button>
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'all' }" :data-selected="!testMode && mode === 'all'" :aria-pressed="!testMode && mode === 'all'" @click="showRealGames('all')">{{ t('sessions.allTeams') }}</button>
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-pressed="testMode" @click="showTestGames">{{ t('sessions.testGames') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'mine' }" :data-selected="!testMode && mode === 'mine'" :aria-pressed="!testMode && mode === 'mine'" data-usage-screen="schedule" data-usage-action="schedule_tab_mine" @click="showRealGames('mine')">{{ t('sessions.myTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'all' }" :data-selected="!testMode && mode === 'all'" :aria-pressed="!testMode && mode === 'all'" data-usage-screen="schedule" data-usage-action="schedule_tab_all" @click="showRealGames('all')">{{ t('sessions.allTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-pressed="testMode" data-usage-screen="schedule" data-usage-action="schedule_tab_test" @click="showTestGames">{{ t('sessions.testGames') }}</button>
     </div>
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
@@ -225,6 +227,8 @@ function loggingStartedLabel(game: ScheduleGame) {
             v-if="sessionForGame(game)?.status === 'final'"
             type="button"
             class="stats-label has-stats justify-self-start rounded-full border-0 bg-[#d5e8d4] px-2.5 py-0.5 text-xs font-bold text-[#1f5a1a]"
+            data-usage-screen="schedule"
+            data-usage-action="match_statistics_open"
             @click="openMatchStatistics(game)"
           >{{ t('sessions.watchtowerVersion') }}</button>
           <span

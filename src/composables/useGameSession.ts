@@ -65,6 +65,7 @@ import type { ZoebasMatch } from '../services/zoebasMatches'
 import { isAppLocale, useLocale } from '../i18n/useLocale'
 import { errorMessage } from '../domain/guards'
 import { isZoebasName, withStartingColors } from './teamColors'
+import { trackUsage } from '../services/usageAnalytics'
 
 type PendingAction = { type: StatType; value: number }
 
@@ -367,7 +368,15 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     return displayPlayerName(getPlayerName(game, playerId, t('app.unknownPlayer')))
   }
 
-  function cancelPendingAction() {
+  function cancelPendingAction(completed = false) {
+    if (pendingAction.value) {
+      const step = `${pendingAction.value.type}:${pendingFlow.value[pendingFlowIndex.value] ?? 'start'}`
+      trackUsage(completed ? 'flow_completed' : 'flow_dropped', {
+        flow: 'match_action',
+        step,
+        ...(completed ? { action: pendingAction.value.type } : {}),
+      })
+    }
     pendingAction.value = null
     pendingFlowIndex.value = 0
     pendingScorerId.value = ''
@@ -392,6 +401,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     pendingShotLocation.value = null
     pendingFoulType.value = null
     pendingTurnoverType.value = 'turnover'
+    trackUsage('flow_step', { flow: 'match_action', step: `${type}:start`, action: type })
   }
 
   function notifyScore(teamId: string, value: 1 | 2 | 3) {
@@ -419,6 +429,11 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
 
   // Each answer moves to the next question; the last question saves the event.
   function advanceFlow() {
+    const action = pendingAction.value
+    if (action) trackUsage('flow_step', {
+      flow: 'match_action',
+      step: `${action.type}:${pendingFlow.value[pendingFlowIndex.value] ?? 'start'}`,
+    })
     if (pendingFlowIndex.value < pendingFlow.value.length - 1) {
       pendingFlowIndex.value += 1
       return
@@ -474,7 +489,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     } else {
       commitPlayerAction(action)
     }
-    cancelPendingAction()
+    cancelPendingAction(true)
   }
 
   function commitScore(action: PendingAction) {

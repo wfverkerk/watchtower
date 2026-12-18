@@ -114,3 +114,15 @@ actief in development builds en heeft geen effect op productie.
 Bij geen actieve wedstrijden toont de app een inklapbare **Serverdiagnose**
 met de aantallen agenda-items en sessies, huidige tijd en laatste refresh. De
 scenario-testset draait met `npm run test:scenarios`.
+
+## Productgebruik
+
+De statistiekenpagina toont geaggregeerd app-gebruik: unieke installaties,
+sessies, gebruikte functies en schermen, plus uitval per flow. Er worden geen
+namen, spelers, wedstrijd-ID's of invoertekst opgeslagen. Events worden lokaal
+gebatched verstuurd met een willekeurige installatie- en sessie-ID. Bij iedere
+upload verwijdert de database events die ouder zijn dan 180 dagen.
+
+De tabel- en RPC-migratie staat in
+`supabase/migrations/20261218233000_product_usage_analytics.sql` en moet net
+als de overige Supabase-migraties handmatig in de SQL editor worden uitgevoerd.

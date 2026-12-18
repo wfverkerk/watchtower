@@ -57,6 +57,13 @@ export const messages = {
       lastRefresh: 'Laatst ververst', notYet: 'Nog niet', loading: 'Bezig met laden', yes: 'Ja', no: 'Nee',
       simulate: 'Simuleer servergedrag', realServer: 'Echte server',
     },
+    usageAnalytics: {
+      title: 'App-gebruik', privacy: 'Gebruik zonder namen, spelers, wedstrijden of invoertekst.',
+      period: 'Periode', days: '{count} dagen', loading: 'Gebruiksgegevens laden…',
+      installations: 'Installaties', sessions: 'Sessies', actions: 'Acties',
+      functions: 'Meest gebruikte functies', screens: 'Meest bezochte schermen', flows: 'Flows en uitval',
+      flowSummary: '{sessions} sessies · {drops} uitgevallen',
+    },
     scoreboard: {
       label: 'Wedstrijdscore',
       home: 'THUIS',
@@ -507,6 +514,13 @@ export const messages = {
       lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
       simulate: 'Simulate server behavior', realServer: 'Real server',
     },
+    usageAnalytics: {
+      title: 'App usage', privacy: 'Usage without names, players, games, or entered text.',
+      period: 'Period', days: '{count} days', loading: 'Loading usage data…',
+      installations: 'Installations', sessions: 'Sessions', actions: 'Actions',
+      functions: 'Most used features', screens: 'Most visited screens', flows: 'Flows and drop-off',
+      flowSummary: '{sessions} sessions · {drops} dropped',
+    },
     scoreboard: {
       label: 'Game score',
       home: 'HOME',
@@ -936,6 +950,13 @@ export const messages = {
       lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
       simulate: 'Simulate server behavior', realServer: 'Real server',
     },
+    usageAnalytics: {
+      title: 'App usage', privacy: 'Usage without names, players, games, or entered text.',
+      period: 'Period', days: '{count} days', loading: 'Loading usage data…',
+      installations: 'Installations', sessions: 'Sessions', actions: 'Actions',
+      functions: 'Most used features', screens: 'Most visited screens', flows: 'Flows and drop-off',
+      flowSummary: '{sessions} sessions · {drops} dropped',
+    },
     scoreboard: {
       label: 'Wynik meczu', home: 'GOSPODARZE', away: 'GOŚCIE', ready: 'GOTOWY DO STARTU',
       live: 'NA ŻYWO', start: 'Rozpocznij mecz', pause: 'Wstrzymaj',
@@ -1231,6 +1252,13 @@ export const messages = {
       scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
       lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
       simulate: 'Simulate server behavior', realServer: 'Real server',
+    },
+    usageAnalytics: {
+      title: 'App usage', privacy: 'Usage without names, players, games, or entered text.',
+      period: 'Period', days: '{count} days', loading: 'Loading usage data…',
+      installations: 'Installations', sessions: 'Sessions', actions: 'Actions',
+      functions: 'Most used features', screens: 'Most visited screens', flows: 'Flows and drop-off',
+      flowSummary: '{sessions} sessions · {drops} dropped',
     },
     scoreboard: {
       label: 'Σκορ αγώνα', home: 'ΓΗΠΕΔΟΥΧΟΣ', away: 'ΦΙΛΟΞΕΝΟΥΜΕΝΟΣ',
@@ -1529,6 +1557,13 @@ export const messages = {
         scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
         lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
         simulate: 'Simulate server behavior', realServer: 'Real server',
+      },
+      usageAnalytics: {
+        title: 'App usage', privacy: 'Usage without names, players, games, or entered text.',
+        period: 'Period', days: '{count} days', loading: 'Loading usage data…',
+        installations: 'Installations', sessions: 'Sessions', actions: 'Actions',
+        functions: 'Most used features', screens: 'Most visited screens', flows: 'Flows and drop-off',
+        flowSummary: '{sessions} sessions · {drops} dropped',
       },
       scoreboard: {
         label: 'Maç skoru', home: 'EV SAHİBİ', away: 'DEPLASMAN', ready: 'BAŞLAMAYA HAZIR',
@@ -1845,6 +1880,13 @@ export const messages = {
       scheduleCount: 'Schedule items', sessionCount: 'Sessions', openCount: 'Open games', currentTime: 'Current time',
       lastRefresh: 'Last refresh', notYet: 'Not yet', loading: 'Loading', yes: 'Yes', no: 'No',
       simulate: 'Simulate server behavior', realServer: 'Real server',
+    },
+    usageAnalytics: {
+      title: 'App usage', privacy: 'Usage without names, players, games, or entered text.',
+      period: 'Period', days: '{count} days', loading: 'Loading usage data…',
+      installations: 'Installations', sessions: 'Sessions', actions: 'Actions',
+      functions: 'Most used features', screens: 'Most visited screens', flows: 'Flows and drop-off',
+      flowSummary: '{sessions} sessions · {drops} dropped',
     },
     scoreboard: {
       label: 'Skóre zápasu',

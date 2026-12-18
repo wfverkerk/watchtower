@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useLocale } from '../i18n/useLocale'
 import { loadTeamSetupDraft, saveTeamSetupDraft, type TeamProfile, type TeamProfilePlayer, type TeamSetupDraft } from '../services/teamProfiles'
 import { getRecommendedMatch, loadZoebasMatches, type ZoebasMatch } from '../services/zoebasMatches'
@@ -9,6 +9,7 @@ import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { loadStatisticsRoster, loadStatisticsTeams, type StatisticsPlayer } from '../services/statistics'
 import { getSupabaseClient } from '../services/supabaseClient'
 import { groupTeams } from '../domain/schedule'
+import { trackUsage } from '../services/usageAnalytics'
 
 export type TeamSetupDialogProps = {
   profiles: TeamProfile[]
@@ -45,6 +46,13 @@ export function useTeamSetupWizard(
 const { t } = useLocale()
 const steps = ['stepTeam', 'stepPlayers', 'stepOpponent'] as const
 const step = ref(props.rosterProfile ? 1 : 0)
+let setupFinished = false
+const trackSetupStep = (index: number) => trackUsage('flow_step', { flow: 'team_setup', step: steps[index] })
+trackSetupStep(step.value)
+onUnmounted(() => {
+  if (!setupFinished) trackUsage('flow_dropped', { flow: 'team_setup', step: steps[step.value] })
+})
+watch(step, trackSetupStep)
 const furthestStep = ref(0)
 const draftStorageError = ref('')
 let draftLoadFailed = false
@@ -416,6 +424,8 @@ async function saveRoster() {
   const profile = currentProfile.value
   if (!profile || !canAdvance.value) return
   if (!await saveJerseys()) return
+  setupFinished = true
+  trackUsage('flow_completed', { flow: 'team_setup', step: steps[step.value] })
   emit('save-roster', profile)
 }
 
@@ -441,6 +451,8 @@ function save() {
           isOnCourt: true,
         })),
   }
+  setupFinished = true
+  trackUsage('flow_completed', { flow: 'team_setup', step: steps[step.value] })
   emit('save', [...draftProfiles.value.filter((profile) => profile.id !== opponentId), opponent], [selected.value[0], opponentId], props.practice ? null : selectedMatch.value, props.practice ? practiceOpponentName.value : manualOpponentName.value.trim(), props.practice ? '' : manualStart.value, props.practice ? manualOpponentName.value.trim() : '')
 }
 

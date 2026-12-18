@@ -26,6 +26,7 @@ import { useSupabaseConnection } from './composables/useSupabaseConnection'
 import { isAppLocale, saveLocale, useLocale } from './i18n/useLocale'
 import AppNotice from './ui/AppNotice.vue'
 import type { MatchSession } from './services/sharedMatch'
+import { trackUsage } from './services/usageAnalytics'
 
 const { t, locale, displayTeamName, displayPlayerName, formatPeriod } = useLocale()
 const { connection } = useSupabaseConnection()
@@ -346,12 +347,14 @@ async function saveTeamSetup(
 }
 
 function openStatistics() {
+  trackUsage('screen_view', { screen: 'team_statistics' })
   matchStatistics.value = null
   practiceOpen.value = false
   statisticsOpen.value = true
 }
 
 function openMatchStatistics(game: ScheduleGame, session: MatchSession) {
+  trackUsage('screen_view', { screen: 'match_statistics' })
   statisticsOpen.value = false
   practiceOpen.value = false
   viewerMatchId.value = null
@@ -359,6 +362,7 @@ function openMatchStatistics(game: ScheduleGame, session: MatchSession) {
 }
 
 function openPracticePage() {
+  trackUsage('screen_view', { screen: 'practice' })
   matchStatistics.value = null
   statisticsOpen.value = false
   practiceOpen.value = true
@@ -453,10 +457,10 @@ watch(locale, (value) => {
         <span>watchtower<span class="brand-dot text-orange">.</span></span>
       </a>
       <div class="topbar-right flex items-center gap-[18px] max-xs:gap-2.5">
-        <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('sessions.practiceMenu')" :title="t('sessions.practiceMenu')" @click="openPracticePage">
+        <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('sessions.practiceMenu')" :title="t('sessions.practiceMenu')" data-usage-screen="schedule" data-usage-action="practice_menu" @click="openPracticePage">
           <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" /></svg>
         </button>
-        <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('statistics.title')" :title="t('statistics.title')" @click="openStatistics">
+        <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('statistics.title')" :title="t('statistics.title')" data-usage-screen="schedule" data-usage-action="statistics_open" @click="openStatistics">
           <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V5h4v15M16 20V9h4v11M2 20h20" /></svg>
         </button>
         <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#696962] max-xs:text-[10px]">

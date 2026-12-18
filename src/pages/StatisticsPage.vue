@@ -6,6 +6,7 @@ import TeamAccessCard from '../features/statistics/TeamAccessCard.vue'
 import CurrentMatchCard from '../features/statistics/CurrentMatchCard.vue'
 import PlayerStatisticsCard from '../features/statistics/PlayerStatisticsCard.vue'
 import StatisticsHistoryCard from '../features/statistics/StatisticsHistoryCard.vue'
+import UsageAnalyticsCard from '../features/statistics/UsageAnalyticsCard.vue'
 import { errorMessage } from '../domain/guards'
 import { computed, onMounted, ref, watch } from 'vue'
 import { matchPlayerId, playerMatchStats, sumPlayerStats, type PlayerStatKey } from '../domain/statistics'
@@ -192,6 +193,7 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <p v-if="busy" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>
     <p v-if="!matchLink" class="statistics-hint">{{ t('statistics.shareFirst') }}</p>
+    <UsageAnalyticsCard />
     <TeamAccessCard
       :code="code"
       :busy="busy"

@@ -309,7 +309,7 @@ watch(resolvedMatchId, loadReport)
             <p>{{ selectedPlayerTeam ? displayTeamName(selectedPlayerTeam) : '' }}</p>
             <h2>{{ playerLabel(selectedPlayer) }}</h2>
           </div>
-          <AppButton variant="primary" class="report-share" :disabled="creatingImage" @click="sharePlayerImage">
+          <AppButton variant="primary" class="report-share" :disabled="creatingImage" data-usage-screen="match_statistics" data-usage-action="player_png_share" @click="sharePlayerImage">
             {{ creatingImage ? t('report.creating') : t('report.share') }}
           </AppButton>
         </header>

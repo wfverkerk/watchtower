@@ -35,6 +35,44 @@ beforeAll(async () => {
 afterAll(async () => { await db.close() })
 
 describe('statistics database authorization', () => {
+  it('records and summarizes anonymous product usage without raw app data', async () => {
+    await asUser(viewer)
+    const events = [
+      {
+        installationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        sessionId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        eventName: 'flow_step',
+        screen: 'team_setup',
+        action: 'continue',
+        flow: 'team_setup',
+        step: 'stepTeam',
+        occurredAt: new Date().toISOString(),
+      },
+      {
+        installationId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        sessionId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        eventName: 'flow_dropped',
+        screen: 'team_setup',
+        flow: 'team_setup',
+        step: 'stepPlayers',
+        occurredAt: new Date().toISOString(),
+      },
+    ]
+    await db.query('select public.record_product_usage_events($1)', [events])
+    const dashboard = (await db.query<{ dashboard: {
+      installationCount: number
+      sessionCount: number
+      topActions: { key: string; count: number }[]
+      funnels: { flow: string; steps: { step: string; drops: number }[] }[]
+    } }>('select public.product_usage_dashboard(30) dashboard')).rows[0].dashboard
+
+    expect(dashboard.installationCount).toBe(1)
+    expect(dashboard.sessionCount).toBe(1)
+    expect(dashboard.topActions).toContainEqual({ key: 'continue', count: 1 })
+    expect(dashboard.funnels[0].steps).toContainEqual(expect.objectContaining({ step: 'stepPlayers', drops: 1 }))
+    await db.exec('reset role;')
+  })
+
   it('protects private names and history, preserves revisions and lets match members change the scorer', async () => {
     await db.exec(`insert into auth.users (id, is_anonymous) values ('${coach}', false), ('${viewer}', true), ('${outsider}', false);
       insert into public.statistics_coaches values ('x12-1', '${coach}'), ('x12-1', '${viewer}');`)

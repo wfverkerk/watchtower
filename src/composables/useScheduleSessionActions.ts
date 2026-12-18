@@ -11,6 +11,7 @@ import {
 } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { activeTimeTravelDays } from '../services/devClock'
+import { trackUsage } from '../services/usageAnalytics'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -80,6 +81,7 @@ export function useScheduleSessionActions(options: Options) {
   }
 
   async function tapGame(game: ScheduleGame) {
+    trackUsage('button_click', { screen: 'schedule', action: 'schedule_game_open' })
     if (options.isCurrentGame(game)) {
       options.emit('resume')
       return
@@ -119,6 +121,7 @@ export function useScheduleSessionActions(options: Options) {
       const sessionId = target.sessionId
         ?? (await openScheduleSession(target.game.id, scheduleGameState(target.game), options.displayName.value)).link.matchId
       roleGame.value = null
+      trackUsage('feature_used', { screen: 'schedule', action: 'join_as_viewer' })
       options.emit('view', sessionId)
     } catch (reason) {
       console.error('Failed to open the game for viewing.', reason)
@@ -135,9 +138,11 @@ export function useScheduleSessionActions(options: Options) {
     try {
       if (target.sessionId) {
         await transferMatchScorer(target.sessionId)
+        trackUsage('feature_used', { screen: 'schedule', action: 'join_as_scorer' })
         options.emit('join', target.sessionId, trackedSide(target.game) ?? side, target.game)
       } else {
         await startScheduleSession(target.game, side)
+        trackUsage('feature_used', { screen: 'schedule', action: 'join_as_scorer' })
       }
     } catch (reason) {
       console.error('Failed to become the scorer.', reason)
