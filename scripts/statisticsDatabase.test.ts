@@ -155,9 +155,10 @@ describe('statistics database authorization', () => {
       "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '180 minutes')), 'Coach', now() - interval '180 minutes') result", [game],
     )).rows[0].result
     await asUser(outsider)
-    await db.query("select public.join_match_session($1, 'Outsider')", [oldSession.match_id])
+    await expect(db.query("select public.join_match_session($1, 'Outsider')", [oldSession.match_id]))
+      .rejects.toThrow('closed')
     const sessions = (await db.query<{ result: { id: string }[] }>('select public.list_match_sessions(false) result')).rows[0].result
-    expect(sessions.map((session) => session.id)).toContain(oldSession.match_id)
+    expect(sessions.map((session) => session.id)).not.toContain(oldSession.match_id)
   })
 
   it('accepts a matching offline game after closure exactly once and swaps team sides', async () => {
@@ -540,20 +541,47 @@ describe('statistics database authorization', () => {
     expect(await readState()).toEqual([])
   })
 
-  it('stays open without events until it is closed explicitly', async () => {
+  it('closes after 120 minutes without activity and moves to review', async () => {
     await asUser(coach)
     const gameData = { teams: [{ id: 'home', name: 'X12-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
     const started = (await db.query<{ result: { match_id: string } }>(
-      "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '35 minutes')), 'Coach', now() - interval '35 minutes') result", [gameData],
+      "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '119 minutes')), 'Coach', now() - interval '119 minutes') result", [gameData],
     )).rows[0].result
     const statusOf = async () => (await db.query<{ status: string }>(
       "select s->>'status' status from jsonb_array_elements(public.list_match_sessions(true)) s where s->>'id' = $1", [started.match_id],
     )).rows[0].status
     expect(await statusOf()).toBe('live')
-    await db.query('select public.close_match_session($1)', [started.match_id])
+    await db.exec(`reset role; update public.shared_matches
+      set session_starts_at = now() - interval '121 minutes'
+      where id = '${started.match_id}';`)
     expect(await statusOf()).toBe('closed')
-    await db.exec(`reset role; update public.shared_matches set session_close_requested_at = now() - interval '11 minutes' where id = '${started.match_id}';`)
+    await db.exec(`reset role; update public.shared_matches
+      set session_starts_at = now() - interval '131 minutes'
+      where id = '${started.match_id}';`)
     expect(await statusOf()).toBe('in_review')
+  })
+
+  it('restarts the inactivity timeout after an active event', async () => {
+    await asUser(coach)
+    const gameData = { teams: [{ id: 'home', name: 'X12-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
+    const matchId = (await db.query<{ result: { match_id: string } }>(
+      "select public.create_match_session($1 || jsonb_build_object('matchInfo', jsonb_build_object('startsAt', now() - interval '4 hours')), 'Coach', now() - interval '4 hours') result", [gameData],
+    )).rows[0].result.match_id
+    await db.exec(`reset role; insert into public.match_events
+      (id, match_id, tracker_id, tracker_name, action_id, event_type, action_data, occurred_at, received_at, counts_as_activity)
+      values (gen_random_uuid(), '${matchId}', '${coach}', 'Coach', gen_random_uuid()::text,
+        'action_added', '{}', now() - interval '119 minutes', now() - interval '119 minutes', true);`)
+    await db.exec(`reset role; update public.match_events
+      set counts_as_activity = true
+      where match_id = '${matchId}';`)
+    const statusOf = async () => (await db.query<{ status: string }>(
+      "select s->>'status' status from jsonb_array_elements(public.list_match_sessions(true)) s where s->>'id' = $1", [matchId],
+    )).rows[0].status
+    expect(await statusOf()).toBe('live')
+    await db.exec(`reset role; update public.match_events
+      set received_at = now() - interval '121 minutes'
+      where match_id = '${matchId}';`)
+    expect(await statusOf()).toBe('closed')
   })
 
   it('keeps a scheduled session live until Watchtower closes it', async () => {
