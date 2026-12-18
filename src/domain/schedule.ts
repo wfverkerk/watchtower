@@ -23,6 +23,15 @@ export type ScheduleGame = {
 
 export type ScheduleBucket = 'open' | 'upcoming' | 'history'
 
+const namedTestTeams = new Set(['harlem globetrotters', 'washington generals'])
+
+export function isTestScheduleGame(game: Pick<ScheduleGame, 'id' | 'homeTeam' | 'awayTeam'>) {
+  return game.id.startsWith('test-game')
+    || game.id === 'scenario-game'
+    || namedTestTeams.has(game.homeTeam.trim().toLocaleLowerCase())
+    || namedTestTeams.has(game.awayTeam.trim().toLocaleLowerCase())
+}
+
 export function gameStartMs(game: Pick<ScheduleGame, 'date' | 'startTime'>) {
   const [year, month, day] = game.date.split('-').map(Number)
   const [hour, minute] = game.startTime.slice(0, 5).split(':').map(Number)

@@ -8,7 +8,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppCard from '../ui/AppCard.vue'
 import AppNotice from '../ui/AppNotice.vue'
 import StatusBadge from '../ui/StatusBadge.vue'
-import { toRef } from 'vue'
+import { ref, toRef } from 'vue'
 import type { ScheduleGame } from '../domain/schedule'
 import { useUpcomingGames } from '../composables/useUpcomingGames'
 import { useLocale } from '../i18n/useLocale'
@@ -25,7 +25,6 @@ const props = defineProps<{
   displayName: string
   currentMatchId: string | null
   practiceGame?: OpenPracticeGame | null
-  replayUnlocked?: boolean
 }>()
 const emit = defineEmits<{
   resume: []
@@ -39,6 +38,7 @@ const { t, locale } = useLocale()
 const zoebasClubName = 'Zoebas'
 const serverScenario = activeServerScenario()
 const canSimulateServer = import.meta.env.DEV
+const testMode = ref(serverScenario !== null)
 const {
   error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
   openGames, upcomingDays, historyDays, allDraftSelected,
@@ -48,10 +48,11 @@ const {
   configured: toRef(props, 'configured'),
   hasCurrentGame: toRef(props, 'hasCurrentGame'),
   currentMatchId: toRef(props, 'currentMatchId'),
+  testMode,
 })
 const {
   roleGame, roleBusy, checking, trackedSide,
-  startVideoReplay, tapGame, chooseViewer, chooseScorer,
+  tapGame, chooseViewer, chooseScorer,
 } = useScheduleSessionActions({
   displayName: toRef(props, 'displayName'),
   hasCurrentGame: toRef(props, 'hasCurrentGame'),
@@ -62,6 +63,22 @@ const {
   isCurrentGame,
   refresh,
 })
+
+function showRealGames(mode: 'mine' | 'all') {
+  if (serverScenario) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('serverScenario')
+    window.location.assign(url)
+    return
+  }
+  testMode.value = false
+  if (mode === 'mine') selectMine()
+  else selectAll()
+}
+
+function showTestGames() {
+  testMode.value = true
+}
 
 function statusLabel(status: SessionStatus) {
   return t(`sessions.status.${status}`)
@@ -96,14 +113,15 @@ function loggingStartedLabel(game: ScheduleGame) {
 <template>
   <section class="sessions-page grid gap-4 pb-8">
     <div class="landing-toggle inline-flex justify-self-center gap-0.5 rounded-full border border-line p-[3px]" role="group" :aria-label="t('sessions.myTeams')">
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': mode === 'mine' }" :data-selected="mode === 'mine'" :aria-pressed="mode === 'mine'" @click="selectMine">{{ t('sessions.myTeams') }}</button>
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': mode === 'all' }" :data-selected="mode === 'all'" :aria-pressed="mode === 'all'" @click="selectAll">{{ t('sessions.allTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'mine' }" :data-selected="!testMode && mode === 'mine'" :aria-pressed="!testMode && mode === 'mine'" @click="showRealGames('mine')">{{ t('sessions.myTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'all' }" :data-selected="!testMode && mode === 'all'" :aria-pressed="!testMode && mode === 'all'" @click="showRealGames('all')">{{ t('sessions.allTeams') }}</button>
+      <button type="button" class="ui-segmented-button" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-pressed="testMode" @click="showTestGames">{{ t('sessions.testGames') }}</button>
     </div>
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
     <p v-if="checking" class="statistics-hint" role="status">{{ t('roles.checking') }}</p>
     <AppNotice v-if="scheduleError" tone="error" role="alert">{{ t('sessions.scheduleError') }}: {{ scheduleError }}</AppNotice>
-    <AppNotice v-if="serverScenario" tone="info" role="status">
+    <AppNotice v-if="testMode && serverScenario" tone="info" role="status">
       {{ t('diagnostics.simulatedServer') }}: {{ serverScenarioDescription(serverScenario) }}
     </AppNotice>
     <FavoriteTeamEditor
@@ -121,7 +139,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       @save="saveMyTeams"
     />
     <template v-if="!editing">
-    <details v-if="!openGames.length" class="server-diagnostics panel p-3 text-[12px]">
+    <details v-if="testMode && canSimulateServer" class="server-diagnostics panel p-3 text-[12px]">
       <summary class="cursor-pointer font-bold">{{ t('diagnostics.title') }}</summary>
       <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
         <dt>{{ t('diagnostics.source') }}</dt><dd>{{ serverScenario ? serverScenarioDescription(serverScenario) : t('diagnostics.liveServer') }}</dd>
@@ -142,7 +160,7 @@ function loggingStartedLabel(game: ScheduleGame) {
         </label>
       </div>
     </details>
-    <AppCard>
+    <AppCard v-if="testMode || (!serverScenario && !testMode)">
       <p v-if="!openGames.length && !practiceGame" class="statistics-hint">{{ t('sessions.openEmpty') }}</p>
       <div v-if="!openGames.length && !practiceGame" class="session-actions flex flex-wrap gap-2">
         <AppButton variant="primary" :disabled="hasCurrentGame" @click="emit('practice')">{{ t('sessions.practiceStart') }}</AppButton>
@@ -179,6 +197,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       </ScheduleGameCard>
     </AppCard>
     <ScheduleDayList
+      v-if="!serverScenario || testMode"
       :title="t('sessions.upcomingTitle')"
       :days="upcomingDays"
       :empty="t('sessions.upcomingEmpty')"
@@ -198,7 +217,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="history" :time-title="loggingStartedLabel(game)">
           <button
-            v-if="sessionForGame(game)"
+            v-if="sessionForGame(game)?.status === 'final'"
             type="button"
             class="stats-label has-stats justify-self-start rounded-full border-0 bg-[#d5e8d4] px-2.5 py-0.5 text-xs font-bold text-[#1f5a1a]"
             @click="openMatchStatistics(game)"
@@ -208,16 +227,6 @@ function loggingStartedLabel(game: ScheduleGame) {
             class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold"
             :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'"
           >{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span>
-          <div
-            v-if="replayUnlocked && game.homeScore !== null && game.awayScore !== null"
-            class="session-actions flex flex-wrap gap-2"
-          >
-            <AppButton
-              variant="primary"
-              :disabled="roleBusy || hasCurrentGame"
-              @click="startVideoReplay(game)"
-            >{{ t('videoReplay.start') }}</AppButton>
-          </div>
         </ScheduleGameCard>
       </template>
     </ScheduleDayList>

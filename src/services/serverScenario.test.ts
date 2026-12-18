@@ -44,6 +44,19 @@ describe('server scenarios', () => {
     expect(scenario.sessions[0]).toMatchObject({ status: 'closed', closed: true })
   })
 
+  it('provides a completed match with shots for the report and PNG flow', async () => {
+    const scenario = loadServerScenario('completed-report')!
+    expect(scenario.schedule[0]).toMatchObject({ status: 'Final', homeScore: 18, awayScore: 16 })
+    expect(scenario.sessions[0]).toMatchObject({ status: 'final', closed: true, canClose: false })
+    expect(scenario.game.actions.filter((action) => action.shotLocation)).toHaveLength(19)
+
+    const report = await scenarioRpc('completed_match_report') as {
+      snapshot: { players: unknown[]; actions: { shotLocation?: unknown }[] }
+    }
+    expect(report.snapshot.players.length).toBe(8)
+    expect(report.snapshot.actions.filter((action) => action.shotLocation)).toHaveLength(19)
+  })
+
   it('keeps a session active when FOYS becomes final until Watchtower closes it', () => {
     const scenario = loadServerScenario('foys-final')!
     expect(scenario.sessions[0]).toMatchObject({ status: 'live', closed: false })

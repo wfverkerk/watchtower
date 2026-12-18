@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gameStartMs, groupByDay, groupTeams, scheduleBucket, winnerSide, type ScheduleGame } from './schedule'
+import { gameStartMs, groupByDay, groupTeams, isTestScheduleGame, scheduleBucket, winnerSide, type ScheduleGame } from './schedule'
 
 const base: ScheduleGame = {
   id: '1',
@@ -48,6 +48,19 @@ describe('favorite team sections', () => {
       ['other', ['MSE-2', 'V22-1']],
       ['test', ['Harlem Globetrotters']],
     ])
+  })
+
+  it('recognizes the Globetrotters and Generals without a test-game id', () => {
+    expect(isTestScheduleGame({
+      id: 'foys-42',
+      homeTeam: 'Harlem Globetrotters',
+      awayTeam: 'Washington Generals',
+    })).toBe(true)
+    expect(isTestScheduleGame({
+      id: 'normal-42',
+      homeTeam: 'Zoebas X12-1',
+      awayTeam: 'Other X12-1',
+    })).toBe(false)
   })
 })
 

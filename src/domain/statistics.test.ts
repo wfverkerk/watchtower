@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculatePlayerStats, matchPlayerId, sumPlayerStats } from './statistics'
+import { calculatePlayerBoxScore, calculatePlayerStats, matchPlayerId, shotPercentage, sumPlayerStats } from './statistics'
 import type { GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
 
@@ -26,5 +26,23 @@ describe('player statistics', () => {
     expect(matchPlayerId(match, 'home-one', roster)).toBeNull()
     expect(matchPlayerId(match, 'home-two', roster)).toBe('two')
     expect(matchPlayerId(match, 'Sam', roster)).toBeNull()
+  })
+
+  it('builds shooting splits for a box score', () => {
+    const action = (type: GameAction['type'], value: number): GameAction =>
+      ({ id: crypto.randomUUID(), teamId: 'home', playerId: 'a', type, value, createdAt: 1 })
+    const stats = calculatePlayerBoxScore([
+      action('score', 1), action('missed_shot', 1),
+      action('score', 2), action('missed_shot', 2),
+      action('score', 3), action('offensive_rebound', 1), action('defensive_rebound', 1),
+    ], 'a')
+
+    expect(stats.fieldGoals).toEqual({ made: 2, attempted: 3 })
+    expect(stats.twoPointers).toEqual({ made: 1, attempted: 2 })
+    expect(stats.threePointers).toEqual({ made: 1, attempted: 1 })
+    expect(stats.freeThrows).toEqual({ made: 1, attempted: 2 })
+    expect(shotPercentage(stats.fieldGoals)).toBe(67)
+    expect(stats.offensiveRebounds).toBe(1)
+    expect(stats.defensiveRebounds).toBe(1)
   })
 })

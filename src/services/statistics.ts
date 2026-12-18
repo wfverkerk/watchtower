@@ -4,6 +4,7 @@ import { isGameAction } from './matchEventLog'
 import type { LiveAction, LiveScoreLink } from './liveMatch'
 import { callRpc as rpc } from './supabaseRpc'
 import { isRecord } from '../domain/guards'
+import { loadServerScenario, scenarioRpc } from './serverScenario'
 
 export type StatisticsTeam = { id: string; name: string; isCoach: boolean }
 export type StatisticsPlayer = { id: string; name: string | null; jerseyNumber: string; isPrivate: boolean }
@@ -17,6 +18,11 @@ export type StatisticsMatch = {
   links: Record<string, string>
   canEdit: boolean
   practice: boolean
+}
+export type CompletedMatchReport = {
+  id: string
+  finishedAt: string
+  game: GameState
 }
 export type MatchScorers = {
   finishedAt: string | null
@@ -183,4 +189,52 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
       game, matchDate: item.snapshot.matchDate, practice: item.practice === true,
     }
   })
+}
+
+export async function loadCompletedMatchReport(matchId: string): Promise<CompletedMatchReport | null> {
+  let value: unknown
+  if (matchId === 'scenario-match') {
+    loadServerScenario('completed-report')
+    value = await scenarioRpc('completed_match_report')
+  } else {
+    value = await rpc('completed_match_report', { p_match_id: matchId })
+  }
+  if (value === null) return null
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.finishedAt !== 'string'
+    || typeof value.trackerId !== 'string' || !isRecord(value.gameData)
+    || !isRecord(value.snapshot) || !Array.isArray(value.snapshot.players)
+    || !Array.isArray(value.snapshot.actions)) {
+    throw new Error('Invalid completed match report.')
+  }
+
+  const publicGame = parseGameState(value.gameData)
+  const snapshotPlayers = value.snapshot.players.map((player: unknown) => {
+    if (!isRecord(player) || typeof player.id !== 'string' || typeof player.teamId !== 'string'
+      || typeof player.jerseyNumber !== 'string' || typeof player.statisticsPrivate !== 'boolean') {
+      throw new Error('Invalid completed match player.')
+    }
+    const original = publicGame.players.find((item) => item.id === player.id)
+    return {
+      id: player.id,
+      teamId: player.teamId,
+      jerseyNumber: player.jerseyNumber,
+      statisticsPrivate: player.statisticsPrivate,
+      name: original?.name ?? `Speler ${player.jerseyNumber}`,
+      isOnCourt: false,
+      isParticipating: true,
+    }
+  })
+  const game = parseGameState({
+    ...publicGame,
+    players: snapshotPlayers,
+    actions: value.snapshot.actions,
+    gameStarted: true,
+  })
+  game.actions = enrichOfficialActions(
+    game,
+    value.trackerId,
+    parseContributions(value.contributions),
+    parseScoreLinks(value.scoreLinks, value.trackerId),
+  )
+  return { id: value.id, finishedAt: value.finishedAt, game }
 }

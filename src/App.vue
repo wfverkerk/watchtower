@@ -18,7 +18,6 @@ import { loadUserProfile, saveUserProfile as persistUserProfile, type UserProfil
 import { resetLocalData } from './services/resetLocalData'
 import type { ZoebasMatch } from './services/zoebasMatches'
 import { loadSharedGame } from './services/sharedMatch'
-import { hasVideoReplayAccess } from './services/videoReplay'
 import { useGameSession } from './composables/useGameSession'
 import { rememberTeamColor } from './composables/teamColors'
 import ThankYouOverlay from './features/match/ThankYouOverlay.vue'
@@ -47,7 +46,6 @@ const rosterEditing = ref(false)
 const statisticsOpen = ref(false)
 const matchStatistics = ref<{ game: ScheduleGame; session: MatchSession } | null>(null)
 const practiceOpen = ref(false)
-const videoReplayUnlocked = ref(hasVideoReplayAccess())
 const homeOpen = ref(true)
 const practiceSetup = ref(false)
 const sharedInitialGame = ref<GameState | null>(null)
@@ -494,8 +492,6 @@ watch(locale, (value) => {
       @locale-change="previewProfileLocale"
       @theme-change="previewTheme"
       @reset="resetApp"
-      @replay-unlocked="videoReplayUnlocked = true"
-      @replay-locked="videoReplayUnlocked = false"
     />
 
     <MatchStatisticsPage
@@ -539,7 +535,6 @@ watch(locale, (value) => {
       :practice-game="openPracticeGame"
       :display-name="userProfile.name"
       :current-match-id="matchLink?.matchId ?? null"
-      :replay-unlocked="videoReplayUnlocked"
       @resume="homeOpen = false"
       @join="joinSession"
       @statistics="openMatchStatistics"

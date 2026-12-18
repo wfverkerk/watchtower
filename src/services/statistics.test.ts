@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadStatisticsHistory } from './statistics'
+import { loadCompletedMatchReport, loadStatisticsHistory } from './statistics'
 import { callRpc } from './supabaseRpc'
 
 vi.mock('./supabaseRpc', () => ({ callRpc: vi.fn() }))
@@ -39,5 +39,43 @@ describe('statistics history', () => {
     expect((await loadStatisticsHistory('x12-1'))[0].game.actions).toHaveLength(1)
     vi.mocked(callRpc).mockResolvedValue([match({ contributions: [{ trackerId: 'other', actions: [] }] })])
     await expect(loadStatisticsHistory('x12-1')).rejects.toThrow('Invalid statistics contribution')
+  })
+})
+
+describe('completed match report', () => {
+  it('provides the local completed-report fixture without a Supabase response', async () => {
+    const report = await loadCompletedMatchReport('scenario-match')
+    expect(report?.id).toBe('scenario-match')
+    expect(report?.game.players).toHaveLength(8)
+    expect(report?.game.actions.some((action) => action.shotLocation)).toBe(true)
+  })
+
+  it('loads a privacy-safe public game and enriches the official snapshot', async () => {
+    vi.mocked(callRpc).mockResolvedValue({
+      id: 'match',
+      finishedAt: '2026-11-13T13:00:00Z',
+      trackerId: 'official',
+      gameData: {
+        teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
+        players: [{ id: 'away-1', teamId: 'away', name: 'Speler 4', jerseyNumber: '4', isOnCourt: false, statisticsPrivate: true }],
+        actions: [],
+        gameStarted: true,
+      },
+      snapshot,
+      contributions: [{ trackerId: 'other', trackerName: 'Other', actions: [
+        { id: 'o1', teamId: 'away', playerId: 'away-1', type: 'score', value: 2, period: 1, createdAt: 1001, groupId: 'g', shotLocation: { area: 'opponent', x: 40, y: 60 } },
+        { id: 'a1', teamId: 'away', playerId: 'away-2', type: 'assist', value: 1, createdAt: 1001, groupId: 'g' },
+      ] }],
+      scoreLinks: [],
+    })
+
+    const report = await loadCompletedMatchReport('match')
+    expect(report).not.toBeNull()
+    if (!report) throw new Error('Expected a completed report.')
+    expect(report.game.players.find((player) => player.id === 'away-1')?.name).toBe('Speler 4')
+    expect(report.game.actions).toEqual([
+      expect.objectContaining({ id: 's1', type: 'score', playerId: 'away-1', shotLocation: { area: 'opponent', x: 40, y: 60 } }),
+      expect.objectContaining({ type: 'assist', playerId: 'away-2' }),
+    ])
   })
 })

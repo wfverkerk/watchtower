@@ -240,7 +240,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
     catalogLoading: false, catalogError: '', catalogCached: true, canCancel: true, error: '', localOnly: true,
   },
   ThankYouOverlay: { teams: [{ id: 'home', name: 'Zoebas X12-1', points: 48 }, { id: 'away', name: 'Tigers U12-2', points: 42 }], duration: 60_000 },
-  UpcomingGamesPage: { configured: true, hasCurrentGame: false, displayName: 'Milan', currentMatchId: null, practiceGame: null, replayUnlocked: false },
+  UpcomingGamesPage: { configured: true, hasCurrentGame: false, displayName: 'Milan', currentMatchId: null, practiceGame: null },
   UserProfileDialog: {
     profile: { displayName: 'Milan', locale: 'nl', expertMode: false, keepScreenAwake: true },
     teams: [{ id: 'x12', name: 'Zoebas X12-1', sourceTeamId: 'source-1', playerNames: [] }],

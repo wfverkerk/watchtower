@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { errorMessage } from '../../domain/guards'
 import { appLocales, localeFlags, localeLabels, type AppLocale } from '../../i18n/types'
 import { useLocale } from '../../i18n/useLocale'
 import type { UserProfile } from '../../services/userProfile'
-import { hasVideoReplayAccess, lockVideoReplay, unlockVideoReplay } from '../../services/videoReplay'
 import type { ZoebasTeam } from '../../services/zoebasTeams'
 import BaseDialog from '../../ui/BaseDialog.vue'
 import DialogHeader from '../../ui/DialogHeader.vue'
@@ -23,8 +21,6 @@ const emit = defineEmits<{
   localeChange: [locale: AppLocale]
   themeChange: [theme: 'light' | 'dark']
   reset: []
-  replayUnlocked: []
-  replayLocked: []
 }>()
 
 const { t, locale } = useLocale()
@@ -34,10 +30,6 @@ const description = ref(props.profile?.description ?? '')
 const selectedLocale = ref<AppLocale>(props.profile?.locale ?? locale.value)
 const keepScreenAwake = ref(props.profile?.keepScreenAwake ?? true)
 const expertMode = ref(props.profile?.expertMode ?? false)
-const replayPassword = ref('')
-const replayUnlocked = ref(hasVideoReplayAccess())
-const replayBusy = ref(false)
-const replayError = ref('')
 const databasePlayerNames = computed(() => [...new Set(props.teams.flatMap((team) => team.playerNames).filter(Boolean))])
 const examplePlayerName = ref('')
 const canSave = computed(() => name.value.trim().length > 0)
@@ -63,31 +55,6 @@ function save() {
   })
 }
 
-async function unlockReplay() {
-  if (replayBusy.value || !replayPassword.value) return
-  replayBusy.value = true
-  replayError.value = ''
-  try {
-    await unlockVideoReplay(replayPassword.value)
-    replayUnlocked.value = true
-    replayPassword.value = ''
-    emit('replayUnlocked')
-  } catch (reason) {
-    replayError.value = errorMessage(reason).includes('Invalid video replay password')
-      ? t('videoReplay.invalidPassword')
-      : errorMessage(reason)
-  } finally {
-    replayBusy.value = false
-  }
-}
-
-function lockReplay() {
-  lockVideoReplay()
-  replayUnlocked.value = false
-  replayPassword.value = ''
-  replayError.value = ''
-  emit('replayLocked')
-}
 </script>
 
 <template>
@@ -158,26 +125,19 @@ function lockReplay() {
           </span>
         </label>
 
-        <label class="profile-screen-setting flex items-start gap-2 text-[11px] text-ink [&_input]:mt-px [&_input]:accent-orange">
-          <input v-model="expertMode" type="checkbox">
-          <span class="grid gap-[3px] [&_small]:text-[11px] [&_small]:leading-[1.4] [&_small]:text-muted">
-            <strong>{{ t('userProfile.expertMode') }}</strong>
-            <small>{{ t('userProfile.expertModeHint') }}</small>
-          </span>
-        </label>
-
-        <fieldset v-if="profile" class="grid gap-2 border-0 p-0">
-          <legend class="mb-1 text-[11px] font-semibold text-ink">{{ t('videoReplay.settingsTitle') }}</legend>
-          <p class="m-0 text-[11px] leading-[1.4] text-muted">{{ t('videoReplay.settingsHint') }}</p>
-          <p v-if="replayUnlocked" class="m-0 text-[11px] font-semibold text-green-700" role="status">{{ t('videoReplay.unlocked') }}</p>
-          <div v-else class="flex flex-wrap items-end gap-2">
-            <label class="match-sync-field flex-1">{{ t('videoReplay.password') }}
-              <input v-model="replayPassword" type="password" autocomplete="off" @keydown.enter.prevent="unlockReplay">
-            </label>
-            <AppButton :disabled="replayBusy || !replayPassword" @click="unlockReplay">{{ t('videoReplay.unlock') }}</AppButton>
-          </div>
-          <AppButton v-if="replayUnlocked" class="self-start" @click="lockReplay">{{ t('videoReplay.lock') }}</AppButton>
-          <p v-if="replayError" class="match-sync-error" role="alert">{{ replayError }}</p>
+        <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
+          <legend class="mb-1.5 text-[11px] font-semibold text-ink">{{ t('userProfile.expertMode') }}</legend>
+          <label v-for="option in [false, true]" :key="String(option)" class="profile-language-option ui-selection-label">
+            <input
+              v-model="expertMode"
+              class="sr-only"
+              type="radio"
+              name="profile-expert-mode"
+              :value="option"
+            >
+            <span>{{ t(option ? 'userProfile.expertModeChoice' : 'userProfile.normalMode') }}</span>
+          </label>
+          <small class="basis-full text-[11px] leading-[1.4] text-muted">{{ t('userProfile.expertModeHint') }}</small>
         </fieldset>
 
         <p class="profile-install-note m-0 text-[11px] leading-[1.4] text-muted">{{ t('userProfile.installStorageNote') }}</p>

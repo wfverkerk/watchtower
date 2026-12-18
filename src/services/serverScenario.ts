@@ -14,6 +14,7 @@ export const serverScenarioNames = [
   'foys-unknown-status',
   'foys-final',
   'manually-closed',
+  'completed-report',
 ] as const
 export type ServerScenarioName = typeof serverScenarioNames[number]
 
@@ -53,6 +54,7 @@ export function serverScenarioDescription(name: ServerScenarioName) {
     'foys-unknown-status': 'FOYS onbekende/lege status, 35 minuten zonder registratie-activiteit',
     'foys-final': 'FOYS heeft de wedstrijd definitief gemaakt',
     'manually-closed': 'Actieve FOYS-wedstrijd die in Watchtower handmatig is gesloten',
+    'completed-report': 'Afgeronde testwedstrijd met boxscore en schotlocaties',
   }
   return descriptions[name]
 }
@@ -63,7 +65,7 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
   if (!name) return null
   if (state?.name === name) return state
   const inactive = ['foys-live-inactive', 'foys-in-progress', 'foys-unknown-status', 'foys-final', 'manually-closed'].includes(name)
-  const { date, time } = inactive ? dateTimeMinutesAgo(35) : currentDateTime()
+  const { date, time } = name === 'completed-report' ? dateTimeMinutesAgo(24 * 60) : inactive ? dateTimeMinutesAgo(35) : currentDateTime()
   const scheduleStatus: Record<ServerScenarioName, string> = {
     empty: '',
     'no-scorer': 'Live',
@@ -75,6 +77,7 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     'foys-unknown-status': '',
     'foys-final': 'Final',
     'manually-closed': 'Live',
+    'completed-report': 'Final',
   }
   const schedule: ScheduleGame[] = name === 'empty' ? [] : [{
     id: 'scenario-game',
@@ -95,36 +98,38 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     : name === 'other-scorer' ? 'scenario-other' : null
   const sessionStatus = name === 'manually-closed'
     ? 'closed'
-    : 'live'
+    : name === 'completed-report' ? 'final' : 'live'
   const sessions: MatchSession[] = name === 'empty' ? [] : [{
     id: 'scenario-match',
     scheduleId: 'scenario-game',
-    startsAt: new Date(devNow() - (inactive ? 35 : 5) * 60_000).toISOString(),
+    startsAt: new Date(devNow() - (name === 'completed-report' ? 24 * 60 : inactive ? 35 : 5) * 60_000).toISOString(),
     teams: [
       { id: 'home', name: 'Cady \'73 X14-1', color: '#5d72d9' },
       { id: 'away', name: 'X14-1', color: '#f26a36' },
     ],
     status: sessionStatus,
-    closed: sessionStatus === 'closed',
-    canClose: true,
+    closed: sessionStatus === 'closed' || sessionStatus === 'final',
+    canClose: sessionStatus !== 'final',
     canReview: false,
     homeScore: 18,
     awayScore: 16,
   }]
-  const players = name === 'empty-roster' ? [] : [
-    { id: 'away-p1', teamId: 'away', name: 'Marley', jerseyNumber: '4', isOnCourt: true },
-    { id: 'away-p2', teamId: 'away', name: 'Stef', jerseyNumber: '5', isOnCourt: true },
-    { id: 'away-p3', teamId: 'away', name: 'Mees', jerseyNumber: '6', isOnCourt: false },
-  ]
+  const players = name === 'empty-roster' ? [] : name === 'completed-report'
+    ? completedReportPlayers()
+    : [
+      { id: 'away-p1', teamId: 'away', name: 'Marley', jerseyNumber: '4', isOnCourt: true },
+      { id: 'away-p2', teamId: 'away', name: 'Stef', jerseyNumber: '5', isOnCourt: true },
+      { id: 'away-p3', teamId: 'away', name: 'Mees', jerseyNumber: '6', isOnCourt: false },
+    ]
   const game: GameState = {
     teams: [
       { id: 'home', name: 'Cady \'73 X14-1', club: 'Cady \'73', color: '#5d72d9' },
       { id: 'away', name: 'X14-1', club: 'Zoebas', zoebas: true, color: '#f26a36' },
     ],
     players,
-    actions: [],
-    gameStarted: false,
-    period: 0,
+    actions: name === 'completed-report' ? completedReportActions() : [],
+    gameStarted: name === 'completed-report',
+    period: name === 'completed-report' ? 4 : 0,
     catalogTeamId: undefined,
     matchInfo: { id: 'scenario-game', date, startTime: time, venue: 'Testhal', startsAt: sessions[0]?.startsAt },
   }
@@ -160,8 +165,8 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
       return { released: true, previousScorerId: scenarioUserId }
     case 'match_scorers':
       return {
-        finishedAt: null,
-        officialTrackerId: null,
+        finishedAt: scenario.name === 'completed-report' ? scenario.sessions[0].startsAt : null,
+        officialTrackerId: scenario.name === 'completed-report' ? scenarioUserId : null,
         liveTrackerId: state!.scorerId ?? scenarioUserId,
         scorerId: state!.scorerId,
         scorerName: state!.scorerId === 'scenario-other' ? 'Andere scorer' : 'Gesimuleerde scorer',
@@ -183,6 +188,25 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
             },
           }
         : null
+    case 'completed_match_report':
+      if (scenario.name !== 'completed-report') return null
+      return {
+        id: 'scenario-match',
+        finishedAt: scenario.sessions[0].startsAt,
+        trackerId: scenarioUserId,
+        gameData: scenario.game,
+        snapshot: {
+          players: scenario.game.players.map((player) => ({
+            id: player.id,
+            teamId: player.teamId,
+            jerseyNumber: player.jerseyNumber,
+            statisticsPrivate: false,
+          })),
+          actions: scenario.game.actions,
+        },
+        contributions: [],
+        scoreLinks: [],
+      }
     case 'save_match_scorer_snapshot':
     case 'set_match_live_state':
     case 'set_match_score_link':
@@ -201,4 +225,49 @@ function dateTimeMinutesAgo(minutes: number) {
     date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
     time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
   }
+}
+
+function completedReportPlayers() {
+  return [
+    { id: 'away-p1', teamId: 'away', name: 'Sari', jerseyNumber: '7', isOnCourt: false },
+    { id: 'away-p2', teamId: 'away', name: 'Noor', jerseyNumber: '11', isOnCourt: false },
+    { id: 'away-p3', teamId: 'away', name: 'Tess', jerseyNumber: '23', isOnCourt: false },
+    { id: 'away-p4', teamId: 'away', name: 'Mila', jerseyNumber: '31', isOnCourt: false },
+    { id: 'home-p1', teamId: 'home', name: 'Marley', jerseyNumber: '4', isOnCourt: false },
+    { id: 'home-p2', teamId: 'home', name: 'Stef', jerseyNumber: '5', isOnCourt: false },
+    { id: 'home-p3', teamId: 'home', name: 'Mees', jerseyNumber: '6', isOnCourt: false },
+    { id: 'home-p4', teamId: 'home', name: 'Jesse', jerseyNumber: '14', isOnCourt: false },
+  ]
+}
+
+function completedReportActions(): GameState['actions'] {
+  const shot = (id: string, teamId: 'home' | 'away', playerId: string, value: 1 | 2 | 3, x: number, y: number, missed = false) => ({
+    id, teamId, playerId, type: missed ? 'missed_shot' as const : 'score' as const, value, createdAt: Number(id.slice(1)),
+    ...(value > 1 ? { shotLocation: { area: 'opponent' as const, x, y } } : {}),
+  })
+  return [
+    shot('s10', 'home', 'home-p1', 3, 20, 42),
+    shot('s20', 'home', 'home-p1', 2, 42, 70),
+    shot('s30', 'home', 'home-p2', 3, 77, 45),
+    shot('s40', 'home', 'home-p2', 2, 62, 67),
+    shot('s50', 'home', 'home-p3', 2, 35, 58),
+    shot('s60', 'home', 'home-p3', 2, 30, 78),
+    shot('s70', 'home', 'home-p4', 2, 68, 75),
+    shot('s80', 'home', 'home-p4', 2, 55, 82),
+    shot('s90', 'away', 'away-p1', 3, 22, 38),
+    shot('s100', 'away', 'away-p1', 2, 45, 62),
+    shot('s110', 'away', 'away-p1', 2, 38, 80),
+    shot('s120', 'away', 'away-p2', 2, 60, 58),
+    shot('s130', 'away', 'away-p2', 2, 74, 72),
+    shot('s140', 'away', 'away-p3', 3, 82, 35),
+    shot('s150', 'away', 'away-p4', 2, 54, 84),
+    shot('s160', 'home', 'home-p1', 2, 50, 45, true),
+    shot('s170', 'home', 'home-p2', 3, 18, 64, true),
+    shot('s180', 'away', 'away-p1', 3, 67, 34, true),
+    shot('s190', 'away', 'away-p3', 2, 28, 76, true),
+    { id: 'a1', teamId: 'home', playerId: 'home-p2', type: 'assist', value: 1, createdAt: 25 },
+    { id: 'r1', teamId: 'home', playerId: 'home-p3', type: 'offensive_rebound', value: 1, createdAt: 165 },
+    { id: 't1', teamId: 'away', playerId: 'away-p2', type: 'turnover', value: 1, createdAt: 125 },
+    { id: 'b1', teamId: 'away', playerId: 'away-p4', type: 'block', value: 1, createdAt: 175 },
+  ]
 }

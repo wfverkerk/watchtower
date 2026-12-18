@@ -83,7 +83,7 @@ describe('statistics database authorization', () => {
 
     const snapshot = {
       teams: [{ id: 'home', name: 'Team' }, { id: 'away', name: 'Opponent' }],
-      players: [{ id: localId, teamId: 'home', jerseyNumber: '12', isCoach: false, name: 'Secret Name' }],
+      players: [{ id: localId, teamId: 'home', jerseyNumber: '12', isCoach: false, name: 'Secret Name', statisticsPrivate: true }],
       actions: [{ id: 'a', teamId: 'home', playerId: localId, type: 'score', value: 2, createdAt: 1, name: 'Secret Name' }],
       matchDate: null,
       catalogTeamId: 'x12-1',
@@ -109,6 +109,14 @@ describe('statistics database authorization', () => {
     expect(JSON.stringify(history)).not.toContain('Secret Name')
 
     await asUser(outsider)
+    const publicReport = (await db.query<{ report: unknown }>(
+      'select public.completed_match_report($1) report',
+      [created.match_id],
+    )).rows[0].report
+    expect(publicReport).toBeTruthy()
+    expect(JSON.stringify(publicReport)).toContain('Speler 12')
+    expect(JSON.stringify(publicReport)).not.toContain('Secret Name')
+
     await expect(db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, viewer])).rejects.toThrow('Match membership')
     await db.query("select public.join_match_session($1, 'Other scorer')", [created.match_id])
     await expect(db.query('select * from public.match_scorer_snapshots')).rejects.toThrow('permission denied')
@@ -634,10 +642,4 @@ describe('statistics database authorization', () => {
     await expect(db.query('select public.is_platform_admin()')).rejects.toThrow('permission denied')
   })
 
-  it('requires a valid password token before creating a video replay session', async () => {
-    await asUser(viewer)
-    await expect(db.query("select public.unlock_video_replay('incorrect')")).rejects.toThrow('Invalid video replay password')
-    await expect(db.query("select public.open_video_replay_session(gen_random_uuid(), '{}'::jsonb, 'Viewer')"))
-      .rejects.toThrow('Video replay access is locked')
-  })
 })

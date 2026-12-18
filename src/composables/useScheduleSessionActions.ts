@@ -10,7 +10,6 @@ import {
   type MatchSession,
 } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
-import { openVideoReplaySession } from '../services/videoReplay'
 import { activeTimeTravelDays } from '../services/devClock'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -77,22 +76,6 @@ export function useScheduleSessionActions(options: Options) {
     } catch (reason) {
       console.error('Failed to open the scheduled session.', reason)
       options.error.value = claimMessage(reason)
-    }
-  }
-
-  async function startVideoReplay(game: ScheduleGame) {
-    if (roleBusy.value || options.hasCurrentGame.value) return
-    roleBusy.value = true
-    options.error.value = ''
-    try {
-      const replay = await openVideoReplaySession(scheduleGameState(game), options.displayName.value)
-      await transferMatchScorer(replay.matchId)
-      options.emit('join', replay.matchId, trackedSide(game) ?? 'home', game)
-    } catch (reason) {
-      console.error('Failed to start video replay.', reason)
-      options.error.value = errorMessage(reason)
-    } finally {
-      roleBusy.value = false
     }
   }
 
@@ -170,7 +153,6 @@ export function useScheduleSessionActions(options: Options) {
     roleBusy,
     checking,
     trackedSide,
-    startVideoReplay,
     tapGame,
     chooseViewer,
     chooseScorer,

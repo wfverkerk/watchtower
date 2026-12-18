@@ -13,6 +13,17 @@ export type PlayerStats = {
   missedShots: number
 }
 
+export type ShootingSplit = { made: number; attempted: number }
+
+export type PlayerBoxScore = PlayerStats & {
+  offensiveRebounds: number
+  defensiveRebounds: number
+  fieldGoals: ShootingSplit
+  twoPointers: ShootingSplit
+  threePointers: ShootingSplit
+  freeThrows: ShootingSplit
+}
+
 export const statKeys = ['points', 'assists', 'rebounds', 'turnovers', 'fouls', 'blocks', 'steals', 'madeShots', 'missedShots'] as const
 export type PlayerStatKey = typeof statKeys[number]
 
@@ -34,6 +45,45 @@ export function calculatePlayerStats(actions: GameAction[], playerId: string): P
     }
   }
   return stats
+}
+
+export function calculatePlayerBoxScore(actions: GameAction[], playerId: string): PlayerBoxScore {
+  const stats = calculatePlayerStats(actions, playerId)
+  const result: PlayerBoxScore = {
+    ...stats,
+    offensiveRebounds: 0,
+    defensiveRebounds: 0,
+    fieldGoals: { made: 0, attempted: 0 },
+    twoPointers: { made: 0, attempted: 0 },
+    threePointers: { made: 0, attempted: 0 },
+    freeThrows: { made: 0, attempted: 0 },
+  }
+
+  for (const action of actions) {
+    if (action.playerId !== playerId) continue
+    if (action.type === 'offensive_rebound') result.offensiveRebounds++
+    if (action.type === 'defensive_rebound') result.defensiveRebounds++
+    if (action.type !== 'score' && action.type !== 'missed_shot') continue
+
+    const made = action.type === 'score'
+    const split = action.value === 1 ? result.freeThrows
+      : action.value === 2 ? result.twoPointers
+        : action.value === 3 ? result.threePointers
+          : null
+    if (!split) continue
+    split.attempted++
+    if (made) split.made++
+    if (action.value !== 1) {
+      result.fieldGoals.attempted++
+      if (made) result.fieldGoals.made++
+    }
+  }
+
+  return result
+}
+
+export function shotPercentage(split: ShootingSplit) {
+  return split.attempted ? Math.round(split.made * 100 / split.attempted) : 0
 }
 
 export function matchPlayerId(match: Pick<StatisticsMatch, 'links'>, localId: string, roster: StatisticsPlayer[]) {
