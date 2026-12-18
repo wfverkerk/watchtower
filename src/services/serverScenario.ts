@@ -92,6 +92,8 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     venue: 'Testhal',
     homeClub: 'Cady \'73',
     awayClub: 'Zoebas',
+    homeLogoUrl: scenarioLogo('C', '#5d72d9'),
+    awayLogoUrl: scenarioLogo('Z', '#f26a36'),
   }]
   const scorerId = name === 'own-scorer' || name === 'empty-roster'
     ? scenarioUserId
@@ -225,6 +227,11 @@ function dateTimeMinutesAgo(minutes: number) {
     date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
     time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
   }
+}
+
+function scenarioLogo(label: string, color: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="${color}" stroke="#fff" stroke-width="6"/><text x="60" y="79" text-anchor="middle" font-family="Arial,sans-serif" font-size="56" font-weight="800" fill="#fff">${label}</text></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
 function completedReportPlayers() {

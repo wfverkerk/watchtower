@@ -16,6 +16,7 @@ import type { SessionStatus } from '../services/sharedMatch'
 import { activeServerScenario, serverScenarioDescription, serverScenarioNames, type ServerScenarioName } from '../services/serverScenario'
 import { useScheduleSessionActions } from '../composables/useScheduleSessionActions'
 import type { MatchSession } from '../services/sharedMatch'
+import { loadScheduleTab, saveScheduleTab } from '../services/scheduleTab'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -38,7 +39,8 @@ const { t, locale } = useLocale()
 const zoebasClubName = 'Zoebas'
 const serverScenario = activeServerScenario()
 const canSimulateServer = import.meta.env.DEV
-const testMode = ref(serverScenario !== null)
+const storedTab = loadScheduleTab()
+const testMode = ref(serverScenario !== null || storedTab === 'test')
 const {
   error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
   openGames, upcomingDays, historyDays, allDraftSelected,
@@ -49,6 +51,7 @@ const {
   hasCurrentGame: toRef(props, 'hasCurrentGame'),
   currentMatchId: toRef(props, 'currentMatchId'),
   testMode,
+  initialMode: storedTab === 'mine' || storedTab === 'all' ? storedTab : undefined,
 })
 const {
   roleGame, roleBusy, checking, trackedSide,
@@ -65,6 +68,7 @@ const {
 })
 
 function showRealGames(mode: 'mine' | 'all') {
+  saveScheduleTab(mode)
   if (serverScenario) {
     const url = new URL(window.location.href)
     url.searchParams.delete('serverScenario')
@@ -77,6 +81,7 @@ function showRealGames(mode: 'mine' | 'all') {
 }
 
 function showTestGames() {
+  saveScheduleTab('test')
   testMode.value = true
 }
 

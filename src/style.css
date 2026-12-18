@@ -287,9 +287,11 @@
 .report-box-score th, .report-box-score td { padding: 9px 10px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .report-box-score thead th { color: var(--muted); background: color-mix(in srgb, var(--panel) 72%, var(--page)); font-size: 10px; letter-spacing: .04em; }
 .report-box-score th:first-child, .report-box-score td:first-child { text-align: left; }
+.report-box-score th:last-child, .report-box-score td:last-child { padding-right: 18px; }
 .report-box-score tbody tr[data-selected='true'] { background: color-mix(in srgb, #f26a36 7%, var(--panel)); }
+.report-box-score tbody tr { cursor: pointer; }
 .report-box-score tfoot th, .report-box-score tfoot td { color: #1f4e45; background: #dcebe5; font-weight: 800; }
-.report-player-select { display: inline-flex; align-items: center; gap: 9px; padding: 0; border: 0; color: var(--ink); background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.report-player-select { display: flex; width: 100%; min-height: 42px; align-items: center; gap: 9px; padding: 0; border: 0; color: var(--ink); background: transparent; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .report-jersey { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 8px; color: #fff; background: #356b5f; font-size: 11px; }
 .report-leading { font-weight: 800; }
 .report-player-card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 10px 34px #172c2912; }
@@ -302,16 +304,25 @@
 .report-player-card header p { margin: 0 0 2px; color: #ffffffaa; font-size: 11px; }
 .report-player-card h2 { overflow: hidden; margin: 0; font-family: var(--font-display); font-size: 25px; text-overflow: ellipsis; white-space: nowrap; }
 .report-share { margin-left: auto; border-color: #ffffff55 !important; background: #ffffff18 !important; }
-.report-player-stats { display: grid; grid-template-columns: repeat(8, minmax(65px, 1fr)); border-bottom: 1px solid var(--line); overflow-x: auto; }
-.report-player-stats div { display: grid; gap: 2px; padding: 14px 10px; border-right: 1px solid var(--line); justify-items: center; }
-.report-player-stats strong { font-family: var(--font-display); font-size: 20px; }
-.report-player-stats span { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .04em; }
-.report-player-body { display: grid; grid-template-columns: minmax(260px, 1.5fr) minmax(200px, 1fr); gap: 24px; padding: 22px; }
+.report-player-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 16px; background: color-mix(in srgb, var(--page) 55%, var(--panel)); }
+.report-player-stats div { display: grid; min-height: 104px; align-content: center; gap: 5px; padding: 10px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); justify-items: center; text-align: center; }
+.report-player-stats div[data-best='true'] { border-color: #f26a36; box-shadow: 0 0 0 1px #f26a36 inset; }
+.report-player-stats strong { font-family: var(--font-display); font-size: 24px; line-height: 1; }
+.report-player-stats span { min-height: 27px; color: var(--muted); font-size: 10px; font-weight: 700; line-height: 1.2; text-transform: uppercase; }
+.report-player-stats small { min-height: 12px; color: var(--muted); font-size: 11px; }
+.report-player-stats em { padding: 2px 6px; border-radius: 999px; color: #fff; background: var(--orange); font-size: 7px; font-style: normal; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.report-player-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 22px; }
 .report-player-body h3 { margin: 0 0 10px; font-size: 13px; }
-.report-player-detail { display: grid; align-content: center; gap: 10px; margin: 0; }
-.report-player-detail div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.report-player-detail dt { color: var(--muted); font-size: 11px; }
-.report-player-detail dd { margin: 0; font-size: 12px; font-weight: 700; text-align: right; }
+.report-player-result { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 12px; margin: 0 22px 22px; padding: 20px; border-radius: 14px; color: #fff; background: #192925; }
+.report-result-team { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; }
+.report-result-team img, .report-result-logo { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; }
+.report-result-logo { display: grid; place-items: center; border: 1px solid #ffffff55; background: #ffffff10; font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+.report-result-team strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.report-result-team b { grid-column: 2; font-family: var(--font-display); font-size: 34px; line-height: 1; }
+.report-result-away { direction: rtl; text-align: right; }
+.report-result-away > * { direction: ltr; }
+.report-result-final { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-align: center; text-transform: uppercase; opacity: .65; }
+.report-player-result p { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 13px; border-top: 1px solid #ffffff22; color: #ffffffb0; font-size: 11px; text-align: center; }
 .shot-chart-court { display: block; width: 100%; border-radius: 10px; background: #c5aa86; }
 .shot-chart .court-floor { fill: #c5aa86; }
 .shot-chart-made { fill: #2f8e63; stroke: #fff; stroke-width: 2.5; }
@@ -330,7 +341,15 @@
   .report-player-card header { align-items: flex-start; }
   .report-player-card h2 { font-size: 20px; }
   .report-share { padding-inline: 10px; }
-  .report-player-body { grid-template-columns: 1fr; }
+  .report-player-stats { gap: 6px; padding: 12px; }
+  .report-player-stats div { min-height: 96px; padding: 8px 4px; }
+  .report-player-stats span { font-size: 8px; }
+  .report-player-result { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); margin: 0 12px 12px; padding: 14px 10px; gap: 7px; }
+  .report-result-team { grid-template-columns: 36px minmax(0, 1fr); gap: 6px; }
+  .report-result-team img, .report-result-logo { width: 36px; height: 36px; }
+  .report-result-team strong { font-size: 9px; }
+  .report-result-team b { font-size: 27px; }
+  .report-result-final { font-size: 8px; }
 }
 @media (max-width: 600px) { .statistics-card { padding: 16px; } }
 }

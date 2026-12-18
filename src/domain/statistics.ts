@@ -24,6 +24,12 @@ export type PlayerBoxScore = PlayerStats & {
   freeThrows: ShootingSplit
 }
 
+export const playerBoxScoreKeys = [
+  'points', 'rebounds', 'assists', 'steals', 'fieldGoals', 'threePointers',
+  'freeThrows', 'turnovers', 'fouls', 'blocks', 'offensiveRebounds', 'defensiveRebounds',
+] as const
+export type PlayerBoxScoreKey = typeof playerBoxScoreKeys[number]
+
 export const statKeys = ['points', 'assists', 'rebounds', 'turnovers', 'fouls', 'blocks', 'steals', 'madeShots', 'missedShots'] as const
 export type PlayerStatKey = typeof statKeys[number]
 
@@ -84,6 +90,25 @@ export function calculatePlayerBoxScore(actions: GameAction[], playerId: string)
 
 export function shotPercentage(split: ShootingSplit) {
   return split.attempted ? Math.round(split.made * 100 / split.attempted) : 0
+}
+
+export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, teammateIds: string[]) {
+  const candidates = teammateIds.map((id) => ({ id, stats: calculatePlayerBoxScore(actions, id) }))
+  const selected = candidates.find((item) => item.id === playerId)?.stats
+  if (!selected) return new Set<PlayerBoxScoreKey>()
+  const best = new Set<PlayerBoxScoreKey>()
+  for (const key of playerBoxScoreKeys) {
+    const percentage = key === 'fieldGoals' || key === 'threePointers' || key === 'freeThrows'
+    const value = (item: PlayerBoxScore) => percentage
+      ? item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].attempted
+        ? item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].made / item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].attempted
+        : -1
+      : Number(item[key as Exclude<PlayerBoxScoreKey, 'fieldGoals' | 'threePointers' | 'freeThrows'>])
+    const selectedValue = value(selected)
+    if (selectedValue <= 0) continue
+    if (candidates.every((candidate) => selectedValue >= value(candidate.stats))) best.add(key)
+  }
+  return best
 }
 
 export function matchPlayerId(match: Pick<StatisticsMatch, 'links'>, localId: string, roster: StatisticsPlayer[]) {

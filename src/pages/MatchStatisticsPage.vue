@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import type { ScheduleGame } from '../domain/schedule'
 import type { MatchSession } from '../services/sharedMatch'
 import { loadCompletedMatchReport, type CompletedMatchReport } from '../services/statistics'
-import { calculatePlayerBoxScore, shotPercentage } from '../domain/statistics'
+import { calculatePlayerBoxScore, matchBestBoxScoreKeys, shotPercentage } from '../domain/statistics'
 import { getScore, type Player } from '../domain/game'
 import { errorMessage } from '../domain/guards'
 import { useLocale } from '../i18n/useLocale'
@@ -60,9 +60,31 @@ const selectedPlayerTeam = computed(() => report.value?.game.teams.find((team) =
 const selectedStats = computed(() => report.value && selectedPlayer.value
   ? calculatePlayerBoxScore(report.value.game.actions, selectedPlayer.value.id)
   : null)
-const selectedShotsWithLocation = computed(() => report.value?.game.actions.filter((action) =>
-  action.playerId === selectedPlayer.value?.id && action.shotLocation && action.value > 1,
-).length ?? 0)
+const selectedMatchBest = computed<ReadonlySet<string>>(() => report.value && selectedPlayer.value
+  ? matchBestBoxScoreKeys(
+      report.value.game.actions,
+      selectedPlayer.value.id,
+      players.value.map((player) => player.id),
+    )
+  : new Set<string>())
+const selectedMetricCards = computed(() => {
+  if (!selectedStats.value) return []
+  const stats = selectedStats.value
+  return [
+    { key: 'points', label: t('statistics.metric.points'), value: stats.points },
+    { key: 'rebounds', label: t('statistics.metric.rebounds'), value: stats.rebounds },
+    { key: 'assists', label: t('statistics.metric.assists'), value: stats.assists },
+    { key: 'turnovers', label: t('statistics.metric.turnovers'), value: stats.turnovers },
+    { key: 'fieldGoals', label: t('report.fieldGoals'), value: `${stats.fieldGoals.made} - ${stats.fieldGoals.attempted}`, percentage: `${shotPercentage(stats.fieldGoals)}%` },
+    { key: 'threePointers', label: t('report.threePointers'), value: `${stats.threePointers.made} - ${stats.threePointers.attempted}`, percentage: `${shotPercentage(stats.threePointers)}%` },
+    { key: 'freeThrows', label: t('report.freeThrows'), value: `${stats.freeThrows.made} - ${stats.freeThrows.attempted}`, percentage: `${shotPercentage(stats.freeThrows)}%` },
+    { key: 'steals', label: t('statistics.metric.steals'), value: stats.steals },
+    { key: 'fouls', label: t('statistics.metric.fouls'), value: stats.fouls },
+    { key: 'blocks', label: t('statistics.metric.blocks'), value: stats.blocks },
+    { key: 'offensiveRebounds', label: t('report.offensiveRebounds'), value: stats.offensiveRebounds },
+    { key: 'defensiveRebounds', label: t('report.defensiveRebounds'), value: stats.defensiveRebounds },
+  ]
+})
 const scores = computed(() => report.value ? getScore(report.value.game) : [])
 const selectedTeamPoints = computed(() => scores.value.find((team) => team.id === selectedTeam.value?.id)?.points ?? 0)
 const matchTitle = computed(() => teams.value.length === 2
@@ -76,6 +98,10 @@ function jerseyOrder(number: string) {
 
 function playerLabel(player: Player) {
   return displayPlayerName(player.name || t('app.defaultPlayer', { number: player.jerseyNumber || '—' }))
+}
+
+function teamInitials(name: string) {
+  return name.match(/[A-Za-zÀ-ÿ0-9]+/gu)?.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—'
 }
 
 function formatDate(date: string) {
@@ -134,6 +160,25 @@ async function sharePlayerImage() {
       playerName: playerLabel(player),
       matchTitle: matchTitle.value,
       matchDate: matchDate.value ? formatDate(matchDate.value) : new Date(report.value.finishedAt).toLocaleDateString(locale.value),
+      matchLocation: props.game.venue,
+      finalLabel: t('report.final'),
+      matchBestLabel: t('report.matchBest'),
+      homeLogoUrl: props.game.homeLogoUrl,
+      awayLogoUrl: props.game.awayLogoUrl,
+      statLabels: {
+        points: t('statistics.metric.points'),
+        rebounds: t('statistics.metric.rebounds'),
+        assists: t('statistics.metric.assists'),
+        steals: t('statistics.metric.steals'),
+        fieldGoals: t('report.fieldGoals'),
+        threePointers: t('report.threePointers'),
+        freeThrows: t('report.freeThrows'),
+        turnovers: t('statistics.metric.turnovers'),
+        fouls: t('statistics.metric.fouls'),
+        blocks: t('statistics.metric.blocks'),
+        offensiveRebounds: t('report.offensiveRebounds'),
+        defensiveRebounds: t('report.defensiveRebounds'),
+      },
       madeLabel: t('report.shotMade'),
       missedLabel: t('report.shotMissed'),
       locationLabel: t('report.shotMap'),
@@ -215,7 +260,12 @@ watch(resolvedMatchId, loadReport)
               </tr>
             </thead>
             <tbody>
-              <tr v-for="{ player, stats } in playerRows" :key="player.id" :data-selected="selectedPlayerId === player.id">
+              <tr
+                v-for="{ player, stats } in playerRows"
+                :key="player.id"
+                :data-selected="selectedPlayerId === player.id"
+                @click="selectPlayer(player)"
+              >
                 <th scope="row">
                   <button type="button" class="report-player-select" @click="selectPlayer(player)">
                     <span class="report-jersey">{{ player.jerseyNumber || '—' }}</span>
@@ -264,27 +314,35 @@ watch(resolvedMatchId, loadReport)
           </AppButton>
         </header>
         <div class="report-player-stats">
-          <div><strong>{{ selectedStats.points }}</strong><span>PTS</span></div>
-          <div><strong>{{ selectedStats.rebounds }}</strong><span>REB</span></div>
-          <div><strong>{{ selectedStats.assists }}</strong><span>AST</span></div>
-          <div><strong>{{ selectedStats.fieldGoals.made }}/{{ selectedStats.fieldGoals.attempted }}</strong><span>FG · {{ shotPercentage(selectedStats.fieldGoals) }}%</span></div>
-          <div><strong>{{ selectedStats.threePointers.made }}/{{ selectedStats.threePointers.attempted }}</strong><span>3P</span></div>
-          <div><strong>{{ selectedStats.freeThrows.made }}/{{ selectedStats.freeThrows.attempted }}</strong><span>FT</span></div>
-          <div><strong>{{ selectedStats.steals }}</strong><span>STL</span></div>
-          <div><strong>{{ selectedStats.blocks }}</strong><span>BLK</span></div>
+          <div v-for="metric in selectedMetricCards" :key="metric.label" :data-best="selectedMatchBest.has(metric.key)">
+            <span>{{ metric.label }}</span>
+            <strong>{{ metric.value }}</strong>
+            <small v-if="metric.percentage">{{ metric.percentage }}</small>
+            <em v-if="selectedMatchBest.has(metric.key)">{{ t('report.matchBest') }}</em>
+          </div>
         </div>
         <div class="report-player-body">
           <div>
             <h3>{{ t('report.shotMap') }}</h3>
             <ShotLocationChart :actions="report.game.actions" :player-id="selectedPlayer.id" />
           </div>
-          <dl class="report-player-detail">
-            <div><dt>{{ t('report.reboundSplit') }}</dt><dd>{{ selectedStats.offensiveRebounds }} ORB · {{ selectedStats.defensiveRebounds }} DRB</dd></div>
-            <div><dt>{{ t('statistics.metric.turnovers') }}</dt><dd>{{ selectedStats.turnovers }}</dd></div>
-            <div><dt>{{ t('statistics.metric.fouls') }}</dt><dd>{{ selectedStats.fouls }}</dd></div>
-            <div><dt>{{ t('report.shotsWithLocation') }}</dt><dd>{{ selectedShotsWithLocation }}</dd></div>
-          </dl>
         </div>
+        <section class="report-player-result" aria-label="Eindstand">
+          <div class="report-result-team">
+            <img v-if="game.homeLogoUrl" :src="game.homeLogoUrl" alt="">
+            <span v-else class="report-result-logo">{{ teamInitials(teams[0]?.name ?? game.homeTeam) }}</span>
+            <strong>{{ teams[0]?.name ?? game.homeTeam }}</strong>
+            <b>{{ scores[0]?.points ?? game.homeScore ?? 0 }}</b>
+          </div>
+          <span class="report-result-final">{{ t('report.final') }}</span>
+          <div class="report-result-team report-result-away">
+            <img v-if="game.awayLogoUrl" :src="game.awayLogoUrl" alt="">
+            <span v-else class="report-result-logo">{{ teamInitials(teams[1]?.name ?? game.awayTeam) }}</span>
+            <strong>{{ teams[1]?.name ?? game.awayTeam }}</strong>
+            <b>{{ scores[1]?.points ?? game.awayScore ?? 0 }}</b>
+          </div>
+          <p>{{ matchDate ? formatDate(matchDate) : new Date(report.finishedAt).toLocaleDateString(locale) }}<template v-if="game.venue"> · {{ game.venue }}</template></p>
+        </section>
         <p v-if="imageMessage" class="statistics-hint" role="status">{{ imageMessage }}</p>
       </article>
     </template>

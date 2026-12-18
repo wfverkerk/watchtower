@@ -13,6 +13,7 @@ export function useUpcomingGames(options: {
   hasCurrentGame: Ref<boolean>
   currentMatchId: Ref<string | null>
   testMode: Ref<boolean>
+  initialMode?: 'mine' | 'all'
 }) {
   const allSessions = ref<MatchSession[]>([])
   const schedule = ref<ScheduleGame[]>([])
@@ -22,7 +23,7 @@ export function useUpcomingGames(options: {
   const now = ref(devNow())
   const { favorites, setFavorites } = useFavoriteTeams()
   const { refreshOpponentTeams } = useOpponentTeams()
-  const mode = ref<'mine' | 'all'>(favorites.value.length ? 'mine' : 'all')
+  const mode = ref<'mine' | 'all'>(options.initialMode ?? (favorites.value.length ? 'mine' : 'all'))
   const editing = ref(false)
   const draftFavorites = ref<string[]>([])
   let timer: number | undefined

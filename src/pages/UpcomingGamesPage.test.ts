@@ -6,6 +6,7 @@ import { useFavoriteTeams } from '../composables/useFavoriteTeams'
 import { joinMatchSession, listMatchSessions, openScheduleSession, transferMatchScorer } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { loadSchedule } from '../services/zoebasSchedule'
+import { scheduleTabStorageKey, saveScheduleTab } from '../services/scheduleTab'
 
 vi.mock('../services/sharedMatch', () => ({
   listMatchSessions: vi.fn(async () => [{
@@ -37,6 +38,7 @@ afterEach(() => {
   app?.unmount()
   document.body.replaceChildren()
   window.history.replaceState({}, '', '/')
+  window.localStorage.removeItem(scheduleTabStorageKey)
 })
 
 describe('upcoming sessions', () => {
@@ -586,6 +588,23 @@ describe('upcoming sessions', () => {
     expect(document.querySelectorAll('.history-day article')).toHaveLength(2)
     expect(document.querySelectorAll('.history-day .stats-label.has-stats')).toHaveLength(1)
     expect(document.body.textContent).not.toContain('Team A')
+  })
+
+  it('restores the last selected schedule tab', async () => {
+    saveScheduleTab('test')
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'foys-game', kind: 'result', date: '2026-11-10', startTime: '18:00',
+      homeTeam: 'Harlem Globetrotters', awayTeam: 'Washington Generals',
+      homeScore: 60, awayScore: 55, status: 'Finished', venue: '',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Harlem Globetrotters'))
+    const selected = document.querySelector<HTMLButtonElement>('.landing-toggle [aria-pressed="true"]')
+    expect(selected?.textContent).toBe('Testwedstrijden')
   })
 
   it('offers the practice game under the empty overview', async () => {

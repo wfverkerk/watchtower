@@ -53,6 +53,8 @@ it('shows a completed match box score and returns to history', async () => {
         awayScore: 55,
         status: 'Final',
         venue: 'Sporthal',
+        homeLogoUrl: 'data:image/svg+xml,<svg/>',
+        awayLogoUrl: 'data:image/svg+xml,<svg/>',
       },
       session: {
         id: 'watchtower-match',
@@ -72,12 +74,27 @@ it('shows a completed match box score and returns to history', async () => {
   await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
   expect(document.querySelector('.statistics-page')?.getAttribute('data-match-id')).toBe('watchtower-match')
   expect(document.body.textContent).toContain('Team A – Team B')
+  expect(document.querySelectorAll('.report-player-result img')).toHaveLength(2)
   expect(document.body.textContent).toContain('Schotlocaties')
+  expect(document.querySelectorAll('.report-player-stats > div')).toHaveLength(12)
+  expect(document.querySelector('.report-player-stats')?.textContent).toContain('Veldschoten')
+  expect(document.querySelector('.report-player-stats')?.textContent).toContain('Turnovers')
+  expect(document.querySelector('.report-player-stats [data-best="true"]')?.textContent).toContain('Wedstrijdbest')
+  expect(document.querySelector('.report-player-result')?.textContent).toContain('Sporthal')
   expect(document.querySelectorAll('.shot-chart-made')).toHaveLength(1)
   expect(document.querySelectorAll('.shot-chart-missed')).toHaveLength(1)
+  const playerRows = document.querySelectorAll<HTMLTableRowElement>('.report-box-score tbody tr')
+  playerRows[1].querySelector<HTMLTableCellElement>('td')!.click()
+  await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))
+  playerRows[0].querySelector<HTMLTableCellElement>('td')!.click()
+  await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Sari'))
   document.querySelector<HTMLButtonElement>('.report-share')!.click()
   await vi.waitFor(() => expect(share).toHaveBeenCalledOnce())
-  expect(createPlayerReportPng).toHaveBeenCalledWith(expect.objectContaining({ playerName: 'Sari' }))
+  expect(createPlayerReportPng).toHaveBeenCalledWith(expect.objectContaining({
+    playerName: 'Sari',
+    homeLogoUrl: 'data:image/svg+xml,<svg/>',
+    awayLogoUrl: 'data:image/svg+xml,<svg/>',
+  }))
   expect(share.mock.calls[0][0].files[0]).toMatchObject({ name: 'watchtower-sari.png', type: 'image/png' })
   document.querySelector<HTMLButtonElement>('.report-player-carousel button:last-child')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))

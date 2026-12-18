@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculatePlayerBoxScore, calculatePlayerStats, matchPlayerId, shotPercentage, sumPlayerStats } from './statistics'
+import { calculatePlayerBoxScore, calculatePlayerStats, matchBestBoxScoreKeys, matchPlayerId, shotPercentage, sumPlayerStats } from './statistics'
 import type { GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
 
@@ -44,5 +44,21 @@ describe('player statistics', () => {
     expect(shotPercentage(stats.fieldGoals)).toBe(67)
     expect(stats.offensiveRebounds).toBe(1)
     expect(stats.defensiveRebounds).toBe(1)
+  })
+
+  it('marks match leaders by totals and shooting percentage', () => {
+    const action = (id: string, playerId: string, type: GameAction['type'], value: number): GameAction =>
+      ({ id, teamId: 'home', playerId, type, value, createdAt: 1 })
+    const best = matchBestBoxScoreKeys([
+      action('a1', 'a', 'score', 3),
+      action('a2', 'a', 'score', 2),
+      action('a3', 'a', 'missed_shot', 2),
+      action('b1', 'b', 'score', 2),
+    ], 'a', ['a', 'b'])
+
+    expect(best.has('points')).toBe(true)
+    expect(best.has('fieldGoals')).toBe(false)
+    expect(best.has('threePointers')).toBe(true)
+    expect(best.has('fouls')).toBe(false)
   })
 })
