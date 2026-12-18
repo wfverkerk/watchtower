@@ -39,6 +39,7 @@ afterEach(() => {
   document.body.replaceChildren()
   window.history.replaceState({}, '', '/')
   window.localStorage.removeItem(scheduleTabStorageKey)
+  vi.restoreAllMocks()
 })
 
 describe('upcoming sessions', () => {
@@ -215,22 +216,13 @@ describe('upcoming sessions', () => {
   })
 
   it('marks a joinable game as ready well before its scheduled start', async () => {
-    const start = new Date()
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Europe/Amsterdam',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(start).map((part) => [part.type, part.value]))
+    vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-11-10T10:00:00.000Z').getTime())
     vi.mocked(listMatchSessions).mockResolvedValueOnce([])
     vi.mocked(loadSchedule).mockResolvedValueOnce([{
       id: 'game-ready',
       kind: 'program',
-      date: `${parts.year}-${parts.month}-${parts.day}`,
-      startTime: '23:59',
+      date: '2026-11-10',
+      startTime: '13:00',
       homeTeam: 'Team A',
       awayTeam: 'Team B',
       homeScore: null,
