@@ -5,7 +5,7 @@ import { useFavoriteTeams } from './useFavoriteTeams'
 import { useOpponentTeams } from './useOpponentTeams'
 import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
 import { loadSchedule } from '../services/zoebasSchedule'
-import { devNow } from '../services/devClock'
+import { activeTimeTravelDays, devNow } from '../services/devClock'
 
 export function useUpcomingGames(options: {
   configured: Ref<boolean>
@@ -72,6 +72,7 @@ export function useUpcomingGames(options: {
 
   function canPick(game: ScheduleGame) {
     if (isCurrentGame(game)) return true
+    if (activeTimeTravelDays()) return true
     if (options.hasCurrentGame.value) return false
     const session = sessionForGame(game)
     if (session) return session.status === 'open' || session.status === 'live'

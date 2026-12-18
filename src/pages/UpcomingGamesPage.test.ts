@@ -46,6 +46,7 @@ function createReplayGame() {
 afterEach(() => {
   app?.unmount()
   document.body.replaceChildren()
+  window.history.replaceState({}, '', '/')
 })
 
 describe('upcoming sessions', () => {
@@ -148,6 +149,44 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(document.querySelector('.schedule-open-trigger')).not.toBeNull())
     expect(document.querySelectorAll('.schedule-game')).toHaveLength(1)
     expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.disabled).toBe(false)
+  })
+
+  it('opens a tomorrow game locally during time travel without contacting Supabase', async () => {
+    window.history.replaceState({}, '', '/?timeTravel=tomorrow')
+    const tomorrow = new Date(Date.now() + 86_400_000)
+    const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+    vi.mocked(listMatchSessions).mockResolvedValueOnce([{
+      id: 'future-match',
+      startsAt: tomorrow.toISOString(),
+      teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
+      scheduleId: 'game-tomorrow',
+      status: 'closed',
+      closed: true,
+      canClose: false,
+      canReview: false,
+    }])
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-tomorrow',
+      kind: 'program',
+      date,
+      startTime: '18:00',
+      homeTeam: 'Team A',
+      awayTeam: 'Team B',
+      homeScore: null,
+      awayScore: null,
+      status: '',
+      venue: 'Sporthal',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: true, currentMatchId: 'another-match', displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')).not.toBeNull())
+    const trigger = document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!
+    expect(trigger.disabled).toBe(false)
+    trigger.click()
+    await vi.waitFor(() => expect(document.querySelector('.role-options')).not.toBeNull())
+    expect(joinMatchSession).not.toHaveBeenCalled()
   })
 
   it('marks a joinable game as ready well before its scheduled start', async () => {

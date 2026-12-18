@@ -11,6 +11,7 @@ import {
 } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { openVideoReplaySession } from '../services/videoReplay'
+import { activeTimeTravelDays } from '../services/devClock'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -102,6 +103,10 @@ export function useScheduleSessionActions(options: Options) {
     }
     if (checking.value) return
     options.error.value = ''
+    if (activeTimeTravelDays()) {
+      roleGame.value = { game, sessionId: null }
+      return
+    }
     const session = options.sessionForGame(game)
     if (!session) {
       roleGame.value = { game, sessionId: null }
