@@ -151,6 +151,39 @@ describe('upcoming sessions', () => {
     expect(document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.disabled).toBe(false)
   })
 
+  it('hides a closed Watchtower session while FOYS still reports the game as live', async () => {
+    const now = new Date()
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    vi.mocked(listMatchSessions).mockResolvedValueOnce([{
+      id: 'closed-match',
+      scheduleId: 'game-a',
+      startsAt: new Date(now.getTime() - 121 * 60_000).toISOString(),
+      teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
+      status: 'closed',
+      closed: true,
+      canClose: false,
+      canReview: false,
+    }])
+    vi.mocked(loadSchedule).mockResolvedValueOnce([{
+      id: 'game-a',
+      kind: 'result',
+      date,
+      startTime: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+      homeTeam: 'Team A',
+      awayTeam: 'Team B',
+      homeScore: 28,
+      awayScore: 24,
+      status: 'Live',
+      venue: 'Sporthal',
+    }])
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true, hasCurrentGame: false, currentMatchId: null, displayName: 'Scorer',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
+    expect(document.querySelector('.schedule-game')).toBeNull()
+  })
+
   it('opens a tomorrow game locally during time travel without contacting Supabase', async () => {
     window.history.replaceState({}, '', '/?timeTravel=tomorrow')
     const tomorrow = new Date(Date.now() + 86_400_000)

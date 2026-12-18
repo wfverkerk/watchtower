@@ -48,10 +48,13 @@ export function useUpcomingGames(options: {
   const selectableTeamNames = computed(() => teamNames.value.filter((name) => !testTeamNames.value.has(name)))
   const allDraftSelected = computed(() => selectableTeamNames.value.length > 0
     && selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)))
-  const openGames = computed(() => visibleSchedule.value.filter((game) =>
-    hasOpenSession(game) || scheduleBucket(game, now.value) === 'open'))
+  const openGames = computed(() => visibleSchedule.value.filter((game) => {
+    const session = sessionForGame(game)
+    if (activeTimeTravelDays()) return hasOpenSession(game) || scheduleBucket(game, now.value) === 'open'
+    return session ? hasOpenSession(game) : scheduleBucket(game, now.value) === 'open'
+  }))
   const upcomingDays = computed(() => groupByDay(visibleSchedule.value
-    .filter((game) => !hasOpenSession(game) && scheduleBucket(game, now.value) === 'upcoming')))
+    .filter((game) => !sessionForGame(game) && scheduleBucket(game, now.value) === 'upcoming')))
   const historyGames = computed(() => visibleSchedule.value
     .filter((game) => !hasOpenSession(game) && scheduleBucket(game, now.value) === 'history')
     .sort((left, right) => gameStartMs(right) - gameStartMs(left)))
