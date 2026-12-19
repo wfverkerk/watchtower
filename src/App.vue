@@ -608,6 +608,8 @@ watch(locale, (value) => {
         :period-scores="periodScores"
         :youth="game.youth ?? false"
         :team-fouls="periodTeamFouls"
+        :back-label="t('roles.backToGames')"
+        @back="homeOpen = true"
         @team-name-change="updateTeamName"
         @team-color-change="updateTeamColor"
         @toggle-game="toggleGame"

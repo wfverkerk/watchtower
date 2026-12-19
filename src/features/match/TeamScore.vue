@@ -42,7 +42,7 @@ function chooseColor(teamId: string, color: string) {
           <span v-if="clubLabel" class="team-club break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75">{{ clubLabel }}</span>
         </div>
         <input
-          class="team-name mt-0.5 w-auto max-w-full rounded-[5px] border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink hover:border-line focus:border-line"
+          class="team-name w-auto max-w-full rounded-[5px] border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink hover:border-line focus:border-line"
           :size="Math.max(displayTeamName(team).length, 4)"
           :value="displayTeamName(team)"
           :readonly="readOnly"

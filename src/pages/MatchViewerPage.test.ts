@@ -62,7 +62,7 @@ describe('match viewer page', () => {
     expect(document.querySelector<HTMLInputElement>('.team-name')!.readOnly).toBe(true)
     await vi.waitFor(() => expect(document.querySelector('.viewer-badge')?.textContent).toContain('Coach Piet'))
 
-    document.querySelector<HTMLButtonElement>('.viewer-bar .text-button')!.click()
+    document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!.click()
     await nextTick()
     expect(close).toHaveBeenCalled()
   })

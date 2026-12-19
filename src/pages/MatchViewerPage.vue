@@ -98,8 +98,7 @@ onUnmounted(() => {
 
 <template>
   <section class="viewer-page grid gap-2.5">
-    <div class="viewer-bar flex flex-wrap items-center justify-between gap-2">
-      <button type="button" class="text-button" @click="emit('close')">← {{ t('roles.backToGames') }}</button>
+    <div class="viewer-bar flex flex-wrap items-center justify-end gap-2">
       <span class="viewer-badge rounded-full bg-[#f26a3622] px-2.5 py-1 text-[11px] font-bold text-ink" role="status">
         {{ t('roles.viewing') }}<template v-if="match && match.scorerId && scorerName"> · {{ t('roles.scorerIs', { name: scorerName }) }}</template>
       </span>
@@ -119,6 +118,8 @@ onUnmounted(() => {
         :period="game.period"
         :youth="game.youth ?? false"
         :team-fouls="teamFouls"
+        :back-label="t('roles.backToGames')"
+        @back="emit('close')"
         read-only
       />
       <section class="court-lineup panel viewer-lineup mt-0 [&_.statistics-hint]:m-0" :aria-label="t('roles.lineup')">

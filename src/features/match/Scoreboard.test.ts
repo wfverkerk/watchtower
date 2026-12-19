@@ -10,6 +10,25 @@ afterEach(() => {
 })
 
 describe('scoreboard teams', () => {
+  it('offers a back action when a return label is provided', () => {
+    const back = vi.fn()
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        scoreNotification: null,
+        gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: {},
+        backLabel: 'Terug naar wedstrijden',
+        onBack: back,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    const button = document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!
+    expect(button.getAttribute('aria-label')).toBe('Terug naar wedstrijden')
+    button.click()
+    expect(back).toHaveBeenCalledOnce()
+  })
+
   it('shows the club above the team name of a typed practice opponent', () => {
     app = createApp({
       render: () => h(Scoreboard, {

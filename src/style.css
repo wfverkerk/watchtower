@@ -440,6 +440,43 @@ h2 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.7px; }
 .text-button:disabled { opacity: .42; }
 
 .panel { border: 1px solid #eeece7; border-radius: 11px; background: var(--panel); }
+.scoreboard {
+  position: relative;
+}
+.scoreboard-back-button {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 10px;
+  display: grid;
+  width: 60px;
+  height: 90px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.scoreboard-back-button svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.scoreboard-back-button:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--line));
+}
+.scoreboard-back-button:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
 .game-header-sticky { position: sticky; top: env(safe-area-inset-top); z-index: 5; }
 .court-lineup { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 10px; }
 .court-lineup-players { min-width: 0; flex: 1; display: flex; gap: 10px; margin: 0; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: thin; }
@@ -863,8 +900,32 @@ body:has(.app-shell.scoring-live) {
   box-shadow: none;
 }
 
+.scoring-live .scoreboard-back-button {
+  top: 50%;
+  left: 14px;
+  border-color: #6f627d;
+  color: #e8e1ef;
+  background: #34272f;
+}
+
+.scoring-live .scoreboard-back-button:hover {
+  border-color: #f6ca83;
+  color: #f6ca83;
+}
+
 .scoring-live .team-score {
   --team-name-size: 22px;
+  width: max-content;
+}
+
+.scoring-live .home-score {
+  justify-self: end;
+  margin-right: 16px;
+}
+
+.scoring-live .away-score {
+  justify-self: start;
+  margin-left: 16px;
 }
 
 .scoring-live .team-main {
@@ -873,20 +934,48 @@ body:has(.app-shell.scoring-live) {
 
 .scoring-live .team-club,
 .scoring-live .team-name {
-  color: #ffffff;
+  color: #e8e1ef;
 }
 
 .scoring-live .team-club {
+  color: #ffffff;
   font-family: 'Barlow Semi Condensed', sans-serif;
   font-size: 24px;
   font-weight: 600;
+  opacity: 1;
 }
 
 .scoring-live .team-name {
   max-width: 220px;
+  margin-top: 0;
+  padding-inline: 0;
   font-family: 'Barlow Semi Condensed', sans-serif;
   font-size: 18px;
   font-weight: 400;
+}
+
+.scoring-live .home-score .team-identity {
+  align-items: flex-end;
+}
+
+.scoring-live .home-score .team-club-row {
+  justify-content: flex-end;
+}
+
+.scoring-live .home-score .team-name {
+  text-align: right;
+}
+
+.scoring-live .away-score .team-identity {
+  align-items: flex-start;
+}
+
+.scoring-live .away-score .team-club-row {
+  justify-content: flex-start;
+}
+
+.scoring-live .away-score .team-name {
+  text-align: left;
 }
 
 .scoring-live .team-color-button {
@@ -1141,7 +1230,7 @@ body:has(.app-shell.scoring-live) {
   gap: 21px;
 }
 
-.scoring-live .logging-panel .action-card {
+.action-card.ui-action-base {
   min-height: 160px;
   gap: 8px;
   padding: 12px 8px;
@@ -1155,68 +1244,79 @@ body:has(.app-shell.scoring-live) {
   touch-action: manipulation;
 }
 
-.scoring-live .logging-panel .action-card:disabled {
+.action-card.ui-action-base:disabled {
   opacity: .5;
 }
 
-.scoring-live .logging-panel .action-card:active:not(:disabled) {
+.action-card.ui-action-base:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: inset 0 2px 8px rgb(0 0 0 / 18%);
 }
 
-.scoring-live .logging-panel .action-card .action-icon {
+.action-card.ui-action-base .action-icon {
   font-family: 'Barlow', sans-serif;
   font-size: 40px;
   font-weight: 600;
   line-height: 1;
 }
 
-.scoring-live .logging-panel .scoring-actions .action-card {
+.action-card.ui-action-scoring {
   border-color: #84bc9c;
   color: #2a1f2d;
   background: #84bc9c;
 }
 
-.scoring-live .logging-panel .scoring-actions .action-card:hover {
+.action-card.ui-action-scoring:hover {
   border-color: #749f88;
   background: #749f88;
 }
 
-.scoring-live .logging-panel .scoring-actions .action-card:active {
+.action-card.ui-action-scoring:active {
   border-color: #576e65;
   background: #576e65;
 }
 
-.scoring-live .logging-panel .scoring-actions .action-icon,
-.scoring-live .logging-panel .incident-actions .action-icon,
-.scoring-live .logging-panel .opponent-actions .action-icon {
+.action-card.ui-action-scoring .action-icon,
+.action-card.ui-action-incident .action-icon,
+.action-card.ui-action-opponent .action-icon {
   color: #2a1f2d;
 }
 
-.scoring-live .logging-panel .missed-actions .action-icon,
-.scoring-live .logging-panel .recovery-actions .action-icon {
+.action-card.ui-action-scoring .action-caption,
+.action-card.ui-action-incident .action-caption,
+.action-card.ui-action-opponent .action-caption {
+  color: #2a1f2d;
+  opacity: .5;
+}
+
+.action-card.ui-action-missed .action-icon,
+.action-card.ui-action-default .action-icon {
   color: #ffffff;
 }
 
-.scoring-live .logging-panel .missed-actions .action-card {
+.action-card.ui-action-missed {
   border-color: #749f88;
   color: #89808e;
   background: #2a1f2d;
 }
 
-.scoring-live .logging-panel .missed-actions .action-card:hover,
-.scoring-live .logging-panel .recovery-actions .action-card:hover {
+.action-card.ui-action-default:hover {
   border-color: #89808e;
   background: #3b2c35;
 }
 
-.scoring-live .logging-panel .missed-actions .action-card:active,
-.scoring-live .logging-panel .recovery-actions .action-card:active {
+.action-card.ui-action-missed:hover {
+  border-color: #84bc9c;
+  background: rgb(132 188 156 / 15%);
+}
+
+.action-card.ui-action-missed:active,
+.action-card.ui-action-default:active {
   border-color: #89808e;
   background: #211923;
 }
 
-.scoring-live .logging-panel .missed-actions .action-card::after {
+.action-card.ui-action-missed::after {
   display: block;
   background: linear-gradient(to bottom right, transparent calc(50% - 1px), #749f88 calc(50% - 1px), #749f88 calc(50% + 1px), transparent calc(50% + 1px));
   content: '';
@@ -1224,55 +1324,55 @@ body:has(.app-shell.scoring-live) {
   opacity: .85;
 }
 
-.scoring-live .logging-panel .missed-actions .action-icon,
-.scoring-live .logging-panel .missed-actions .action-card > :not(.action-icon) {
+.action-card.ui-action-missed .action-icon,
+.action-card.ui-action-missed > :not(.action-icon) {
   position: relative;
   z-index: 1;
 }
 
-.scoring-live .logging-panel .recovery-actions .action-card {
+.action-card.ui-action-default {
   border-color: #574d68;
   color: #89808e;
   background: #2a1f2d;
 }
 
-.scoring-live .logging-panel .incident-actions .action-card {
+.action-card.ui-action-incident {
   min-height: 160px;
   border-color: #db5461;
   color: #823a47;
   background: #db5461;
 }
 
-.scoring-live .logging-panel .incident-actions .action-card:hover {
+.action-card.ui-action-incident:hover {
   border-color: #d14d5a;
   background: #c94b58;
 }
 
-.scoring-live .logging-panel .incident-actions .action-card:active {
+.action-card.ui-action-incident:active {
   border-color: #a33f4b;
   background: #a33f4b;
 }
 
-.scoring-live .logging-panel .incident-actions .action-card::after {
+.action-card.ui-action-incident::after {
   display: none;
 }
 
-.scoring-live .logging-panel .incident-actions .action-icon {
+.action-card.ui-action-incident .action-icon {
   font-size: 40px;
 }
 
-.scoring-live .logging-panel .opponent-actions .action-card {
+.action-card.ui-action-opponent {
   border-color: #5cc8ff;
   color: #437496;
   background: #5cc8ff;
 }
 
-.scoring-live .logging-panel .opponent-actions .action-card:hover {
+.action-card.ui-action-opponent:hover {
   border-color: #4cb5e9;
   background: #4cb5e9;
 }
 
-.scoring-live .logging-panel .opponent-actions .action-card:active {
+.action-card.ui-action-opponent:active {
   border-color: #3e96c0;
   background: #3e96c0;
 }
@@ -1492,6 +1592,19 @@ body:has(.app-shell.scoring-live) {
     padding: 10px 8px;
   }
 
+  .scoring-live .scoreboard-back-button {
+    top: 50%;
+    left: 7px;
+    width: 52px;
+    height: 78px;
+    border-radius: 9px;
+  }
+
+  .scoring-live .scoreboard-back-button svg {
+    width: 20px;
+    height: 20px;
+  }
+
   .scoring-live .team-main {
     gap: 8px;
   }
@@ -1511,16 +1624,16 @@ body:has(.app-shell.scoring-live) {
     font-size: 22px;
   }
 
-  .scoring-live .logging-panel .action-card {
+  .action-card.ui-action-base {
     min-height: 104px;
     font-size: 11px;
   }
 
-  .scoring-live .logging-panel .action-card .action-icon {
+  .action-card.ui-action-base .action-icon {
     font-size: 27px;
   }
 
-  .scoring-live .logging-panel .incident-actions .action-card {
+  .action-card.ui-action-incident {
     min-height: 96px;
   }
 }

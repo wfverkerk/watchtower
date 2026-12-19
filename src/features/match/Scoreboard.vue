@@ -25,6 +25,7 @@ const props = defineProps<{
   readOnly?: boolean
   mockupLabels?: boolean
   periodScores?: PeriodScore[]
+  backLabel?: string
 }>()
 
 const periodText = computed(() => {
@@ -85,6 +86,7 @@ const emit = defineEmits<{
   'new-match': []
   'next-period': []
   'finish-match': []
+  'back': []
 }>()
 
 function startNextPeriod() {
@@ -100,6 +102,16 @@ function finishMatch() {
 
 <template>
   <section class="scoreboard panel grid min-h-0 grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] items-center px-6 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] max-sm:px-2.5 max-sm:py-2" :aria-label="t('scoreboard.label')">
+    <button
+      v-if="backLabel"
+      class="scoreboard-back-button"
+      type="button"
+      :aria-label="backLabel"
+      :title="backLabel"
+      @click="emit('back')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
+    </button>
     <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @name-change="(id, name) => emit('team-name-change', id, name)" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
     <div class="score-middle flex min-w-0 flex-col items-center gap-[3px]">
       <div class="score-status flex flex-wrap items-center justify-center gap-1">
