@@ -11,7 +11,7 @@ import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
 import UserProfileDialog from './features/profile/UserProfileDialog.vue'
 import UpcomingGamesPage from './pages/UpcomingGamesPage.vue'
 import { errorMessage } from './domain/guards'
-import { isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
+import { getPeriodScores, isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
 import type { ScheduleGame } from './domain/schedule'
 import type { TeamProfile } from './services/teamProfiles'
 import { loadUserProfile, saveUserProfile as persistUserProfile, type UserProfile } from './services/userProfile'
@@ -259,6 +259,10 @@ async function updateApp() {
 const homeCourtPlayers = computed(() => game.players.filter((player) =>
   player.teamId === game.teams[0].id && player.isOnCourt,
 ))
+function playerJerseyNumber(playerId: string) {
+  return game.players.find((player) => player.id === playerId)?.jerseyNumber ?? ''
+}
+const periodScores = computed(() => getPeriodScores(game))
 const nextPeriodLabel = computed(() => {
   const period = (game.period ?? 1) + 1
   return formatPeriod(period, game.youth ?? false, true)
@@ -450,7 +454,10 @@ watch(locale, (value) => {
 </script>
 
 <template>
-  <main class="app-shell mx-auto w-[calc(100%-64px)] max-w-[1120px] max-sm:w-[calc(100%-32px)] max-sm:max-w-[480px] max-xs:w-[calc(100%-24px)]!" :class="{ 'game-live': game.gameStarted }">
+  <main class="app-shell mx-auto w-[calc(100%-64px)] max-w-[1120px] max-sm:w-[calc(100%-32px)] max-sm:max-w-[480px] max-xs:w-[calc(100%-24px)]!" :class="{
+    'game-live': game.gameStarted,
+    'scoring-live': game.gameStarted && !homeOpen && !practiceOpen && !statisticsOpen && !viewerMatchId && !matchStatistics && !teamSetupOpen && !rosterEditing && !userProfileOpen,
+  }">
     <header class="topbar flex h-[74px] items-center justify-between max-sm:h-[62px]">
       <a class="brand inline-flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.8px] text-ink no-underline" href="#" :aria-label="t('app.brandHome')" @click.prevent="homeOpen = true; practiceOpen = false; viewerMatchId = null; matchStatistics = null">
         <span class="brand-mark grid size-[30px] place-items-center rounded-[9px] bg-orange text-[15px] text-white">W</span>
@@ -588,6 +595,7 @@ watch(locale, (value) => {
       <p v-if="matchLink" class="statistics-hint">{{ t('sessions.localScoreNotice') }}</p>
       <div class="game-header" :class="{ 'game-header-sticky': game.gameStarted || (game.period !== undefined && game.period > 0) }">
       <Scoreboard
+        mockup-labels
         :teams="game.teams"
         :scores="scores"
         :score-notification="scoreNotification"
@@ -597,6 +605,7 @@ watch(locale, (value) => {
         :can-start="canStart"
         :can-start-new-match="canStartNewMatch"
         :period="game.period"
+        :period-scores="periodScores"
         :youth="game.youth ?? false"
         :team-fouls="periodTeamFouls"
         @team-name-change="updateTeamName"
@@ -621,6 +630,7 @@ watch(locale, (value) => {
     <div class="content-grid">
       <GameControls
         v-if="!game.localFinishedAt"
+        mockup-labels
         :expert-mode="userProfile?.expertMode ?? false"
         :team-id="selectedTeamId"
         :team-players="teamPlayers"
@@ -633,6 +643,8 @@ watch(locale, (value) => {
         @opponent-score="addOpponentScore"
       />
       <ActivityPanel
+        mockup-labels
+        :player-number="playerJerseyNumber"
         :teams="game.teams"
         :recent-actions="recentActions"
         :timeline="game.timeline ?? []"

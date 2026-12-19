@@ -41,4 +41,26 @@ describe('activity entries', () => {
     expect(rows[1]).toBe(old)
     expect(old.classList.contains('activity-enter-active')).toBe(false)
   })
+
+  it('shows mockup labels in action-first order', () => {
+    app = createApp({
+      render: () => h(ActivityPanel, {
+        teams: [{ id: 'home', name: 'Home', color: '#f26a36' }],
+        recentActions: [{
+          action: { id: 'foul', playerId: 'p1', teamId: 'home', type: 'foul', value: 1, createdAt: 1, foulType: 'P' },
+          assistName: '',
+          personalFoulNumber: 2,
+        }],
+        timeline: [], youth: false, teamStats: [], playerName: () => 'Alex', playerNumber: () => '23',
+        canUndo: false, playerFouls: { p1: 2 }, mockupLabels: true,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    expect(document.querySelector('.activity-panel h2')?.textContent).toContain('Game timeline')
+    expect(document.querySelector('.timeline-action')?.textContent).toBe('Personal foul')
+    expect(document.querySelector('.timeline-jersey-number')?.textContent).toBe('23')
+    expect(document.querySelector('.timeline-player')?.textContent).toBe('Alex')
+    expect(document.querySelector('.timeline-foul-number')?.textContent).toBe('P2')
+  })
 })

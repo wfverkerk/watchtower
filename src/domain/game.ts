@@ -437,6 +437,37 @@ export function getScore(game: GameState) {
   }))
 }
 
+export function getPeriodScores(game: GameState) {
+  const currentPeriod = game.period ?? 0
+  const periodCount = game.actions.reduce(
+    (count, action) => Math.max(count, action.period ?? 0),
+    (game.timeline ?? []).reduce((count, event) => Math.max(count, event.period), Math.max(currentPeriod, 0)),
+  )
+  const periodStarts = [...(game.timeline ?? [])]
+    .filter((event) => event.type === 'period_start')
+    .sort((a, b) => a.createdAt - b.createdAt)
+
+  return Array.from({ length: periodCount }, (_, index) => {
+    const period = index + 1
+    const points = new Map(game.teams.map((team) => [team.id, 0]))
+    for (const action of game.actions) {
+      const inferredPeriod = [...periodStarts]
+        .reverse()
+        .find((event) => event.createdAt <= action.createdAt)?.period ?? currentPeriod
+      if (action.type === 'score' && (action.period ?? inferredPeriod) === period) {
+        points.set(action.teamId, (points.get(action.teamId) ?? 0) + action.value)
+      }
+    }
+    return {
+      period,
+      scores: game.teams.map((team) => ({
+        id: team.id,
+        points: points.get(team.id) ?? 0,
+      })),
+    }
+  })
+}
+
 export function getTeamStats(game: GameState): TeamStats[] {
   const stats = game.teams.map((team) => ({
     teamId: team.id,

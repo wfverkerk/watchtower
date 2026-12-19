@@ -78,6 +78,70 @@ describe('scoreboard teams', () => {
     expect(render(true, 3)).toBe('3')
   })
 
+  it('pads the period like the mockup in the scoring layout', () => {
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        scoreNotification: null, gameStarted: true, canStart: true, canStartNewMatch: false,
+        youth: false, period: 4, teamFouls: {}, mockupLabels: true,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    expect(document.querySelector('.score-period')?.textContent).toBe('Q4')
+  })
+
+  it('uses eight period labels and rows for youth games', async () => {
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        periodScores: Array.from({ length: 8 }, (_, index) => ({
+          period: index + 1,
+          scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        })),
+        scoreNotification: null, gameStarted: true, canStart: true, canStartNewMatch: false,
+        youth: true, period: 8, teamFouls: {}, mockupLabels: true,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    expect(document.querySelector('.score-period')?.textContent).toBe('P8')
+    document.querySelector<HTMLButtonElement>('.score-period')!.click()
+    await nextTick()
+    expect(document.querySelectorAll('.period-score-row')).toHaveLength(8)
+  })
+
+  it('opens period scores and exposes next-period and finish actions', async () => {
+    const nextPeriod = vi.fn()
+    const finishMatch = vi.fn()
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'X12-2', club: 'Zoebas', color: '#f6ae2d' }, { id: 'away', name: 'X12-1', club: 'BC Tigers', color: '#5cc8ff' }],
+        scores: [{ id: 'home', points: 18 }, { id: 'away', points: 16 }],
+        periodScores: [
+          { period: 1, scores: [{ id: 'home', points: 10 }, { id: 'away', points: 8 }] },
+          { period: 2, scores: [{ id: 'home', points: 8 }, { id: 'away', points: 8 }] },
+        ],
+        scoreNotification: null, gameStarted: true, canFinishMatch: true, canStart: true,
+        canStartNewMatch: false, youth: false, period: 2, teamFouls: {}, mockupLabels: true,
+        onNextPeriod: nextPeriod, onFinishMatch: finishMatch,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    document.querySelector<HTMLButtonElement>('.score-period')!.click()
+    await nextTick()
+    expect(document.querySelectorAll('.period-score-row')).toHaveLength(2)
+    expect(document.querySelector('.period-score-row')?.textContent).toContain('Q1')
+    document.querySelector<HTMLButtonElement>('.period-popover-primary')!.click()
+    expect(nextPeriod).toHaveBeenCalledOnce()
+
+    document.querySelector<HTMLButtonElement>('.score-period')!.click()
+    await nextTick()
+    document.querySelector<HTMLButtonElement>('.period-popover-finish')!.click()
+    expect(finishMatch).toHaveBeenCalledOnce()
+  })
+
   it('emits the chosen team color for that team', async () => {
     const change = vi.fn()
     app = createApp({

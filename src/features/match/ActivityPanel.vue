@@ -4,7 +4,6 @@ import { getActionTranslation } from '../../i18n/actionLabel'
 import { getIntlLocale, isAppLocale, useLocale } from '../../i18n/useLocale'
 import { isFoulCoachId, type GameAction, type RecentAction, type Team, type TeamStats } from '../../domain/game'
 import type { MatchTimelineEvent, TimelinePlayer } from '../../domain/matchTimeline'
-import FoulMarker from './FoulMarker.vue'
 
 const { t, locale, displayTeamName, displayPlayerName, formatPeriod } = useLocale()
 
@@ -19,6 +18,8 @@ const props = defineProps<{
   playerFouls: Record<string, number>
   readOnly?: boolean
   hideStats?: boolean
+  mockupLabels?: boolean
+  playerNumber?: (playerId: string) => string
 }>()
 
 const emit = defineEmits<{
@@ -60,9 +61,35 @@ function actionLabel(item: RecentAction) {
   return t(key, params ?? {})
 }
 
+function actionSummaryLabel(item: RecentAction) {
+  if (props.mockupLabels) {
+    const { action } = item
+    if (action.type === 'score') return `+${action.value} ${action.value === 1 ? 'point' : 'points'}`
+    if (action.type === 'missed_shot') return `${action.value}PT missed`
+    if (action.type === 'foul') return action.foulType === 'P' ? 'Personal foul' : 'Foul'
+    if (action.type === 'block') return 'Blocked shot'
+    if (action.type === 'steal') return 'Steal'
+    if (action.type === 'turnover') return 'Turnover'
+    if (action.type === 'rebound') return 'Rebound'
+  }
+  return actionLabel(item).replace(/\s+\(P\d+\)$/, '')
+}
+
+function timelinePlayer(action: GameAction) {
+  if (props.mockupLabels && action.playerId === null) return 'Opponent'
+  return actionPlayer(action)
+}
+
+function timelinePlayerNumber(action: GameAction) {
+  return action.playerId !== null && props.playerNumber ? props.playerNumber(action.playerId) : ''
+}
+
 function actionIcon(action: GameAction) {
-  if (action.type === 'score') return `+${action.value === 1 ? 'FT' : action.value}`
+  if (action.type === 'score') return `+${action.value}`
   if (action.type === 'missed_shot') return action.value === 1 ? 'FT' : String(action.value)
+  if (props.mockupLabels && action.type === 'block') return 'BLK'
+  if (props.mockupLabels && action.type === 'steal') return 'STL'
+  if (props.mockupLabels && action.type === 'turnover') return 'TO'
 
   return {
     offensive_rebound: '↗',
@@ -89,7 +116,7 @@ function actionIconClass(action: GameAction) {
     <div class="section-title flex items-start justify-between">
       <div>
         <p class="eyebrow mb-[5px]">{{ t('activity.heading') }}</p>
-        <h2>{{ t('activity.recent') }} <span class="count ml-1 inline-grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#f2f1ed] align-[2px] text-[9px] text-[#85827b]">{{ activityItems.length }}</span></h2>
+        <h2>{{ mockupLabels ? 'Game timeline' : t('activity.recent') }} <span class="count ml-1 inline-grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#f2f1ed] align-[2px] text-[9px] text-[#85827b]">{{ activityItems.length }}</span></h2>
       </div>
       <div class="activity-header-actions flex items-center gap-2.5">
         <button v-if="!readOnly" class="text-button activity-undo whitespace-nowrap" :disabled="!canUndo" @click="emit('undo')">
@@ -101,16 +128,21 @@ function actionIconClass(action: GameAction) {
 
     <TransitionGroup v-show="activityItems.length" tag="div" name="activity" class="activity-list mt-[13px] max-h-[400px] min-h-[176px] overflow-y-auto">
       <template v-for="entry in activityItems" :key="`${entry.kind}-${entry.kind === 'action' ? entry.item.action.id : entry.item.id}`">
-      <div v-if="entry.kind === 'action'" class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
+      <div v-if="entry.kind === 'action'" class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :class="{ 'activity-away': entry.item.action.teamId === teams[1]?.id }" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
         <template v-for="item in [entry.item]" :key="item.action.id">
         <span class="activity-dot size-[7px] shrink-0 rounded-full bg-[var(--activity-color,var(--muted))]"></span>
         <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md font-display text-[10px] font-bold" :class="actionIconClass(item.action)" aria-hidden="true">{{ actionIcon(item.action) }}</span>
-        <div class="activity-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
-          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-semibold text-[#47453f]">
+        <div class="activity-description activity-action-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
+          <strong class="timeline-flow overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-semibold text-[#47453f]">
+            <span class="timeline-action">{{ actionSummaryLabel(item) }}</span>
+            <span class="timeline-chevron" aria-hidden="true">›</span>
             <span v-if="isCoachAction(item.action)" class="activity-coach-marker mr-1 inline-block min-w-[22px] rounded-[5px] bg-[#fff0e8] px-1 py-[3px] text-center font-display text-[10px] font-bold text-[#c65a31]" :title="t('picker.coach')">C</span>
-            {{ actionPlayer(item.action) }} <FoulMarker v-if="item.action.playerId !== null && !isCoachAction(item.action)" :count="playerFouls[item.action.playerId] ?? 0" /><template v-if="item.assistName">&nbsp;<span class="assist-attribution">{{ t('activity.assistAttribution', { name: displayPlayerName(item.assistName) }) }}</span></template>
+            <span v-if="timelinePlayerNumber(item.action)" class="timeline-jersey-number">{{ timelinePlayerNumber(item.action) }}</span>
+            <span class="timeline-player">{{ timelinePlayer(item.action) }}</span>
+            <span v-if="item.personalFoulNumber" class="timeline-chevron" aria-hidden="true">›</span>
+            <span v-if="item.personalFoulNumber" class="timeline-foul-number">P{{ item.personalFoulNumber }}</span>
+            <template v-if="item.assistName"><span class="timeline-chevron" aria-hidden="true">›</span><span class="assist-attribution">{{ displayPlayerName(item.assistName) }}</span></template>
           </strong>
-          <span>{{ actionLabel(item) }}</span>
         </div>
         <time class="text-[9px] text-[#aaa8a1]">{{ actionTime(item.action.createdAt) }}</time>
         <button
@@ -119,14 +151,14 @@ function actionIconClass(action: GameAction) {
           :aria-label="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
           :title="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
           @click="emit('edit-action', item.action)"
-        >✎</button>
+        >{{ mockupLabels ? 'edit' : '✎' }}</button>
         <button
           v-else-if="!readOnly && item.action.type === 'score'"
           class="activity-edit ui-activity-edit"
           :aria-label="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })"
           :title="t(item.action.value === 1 ? 'activity.removeOpponentPoint' : 'activity.removeOpponentScore', { team: actionPlayer(item.action), count: item.action.value })"
           @click="emit('remove-opponent-score', item.action)"
-        >×</button>
+        >{{ mockupLabels ? 'edit' : '×' }}</button>
         </template>
       </div>
       <div v-else class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">

@@ -8,7 +8,7 @@ import {
   watch,
   type Component,
 } from 'vue'
-import { createInitialGameState } from '../domain/game'
+import { createInitialGameState, getPeriodScores, getScore } from '../domain/game'
 import type { ScheduleGame } from '../domain/schedule'
 import type { TeamProfile } from '../services/teamProfiles'
 import type { StatisticsMatch, StatisticsPlayer } from '../services/statistics'
@@ -139,9 +139,16 @@ const teamStats = [
 
 const baseProps: Record<string, Record<string, unknown>> = {
   ActivityPanel: {
-    teams, recentActions: [{ action: game.actions[0], assistName: 'Sam' }], timeline: [],
+    teams,
+    recentActions: game.actions.map((action) => ({
+      action,
+      assistName: action.type === 'score' && action.playerId ? 'Sam' : '',
+      ...(action.type === 'foul' && action.foulType === 'P' ? { personalFoulNumber: 1 } : {}),
+    })),
+    timeline: [],
     youth: true, teamStats, playerName: (id: string) => players.find((player) => player.id === id)?.name ?? 'Speler',
-    canUndo: true, playerFouls: { 'home-2': 2 },
+    playerNumber: (id: string) => players.find((player) => player.id === id)?.jerseyNumber ?? '',
+    canUndo: true, playerFouls: { 'home-2': 2 }, mockupLabels: true,
   },
   BaseDialog: { modal: false, variant: 'standard', label: 'Componentvoorbeeld' },
   CurrentMatchCard: {
@@ -155,10 +162,10 @@ const baseProps: Record<string, Record<string, unknown>> = {
     selectAllLabel: 'Alles selecteren', deselectAllLabel: 'Alles wissen', saveLabel: 'Opslaan',
   },
   FoulMarker: { count: 5 },
-  GameActionButton: { icon: '+2', variant: 'scoring' },
+  GameActionButton: { primary: '+2', caption: '2PT Made', variant: 'scoring' },
   GameControls: {
     teamId: 'home', teamPlayers: players.slice(0, 5), gameStarted: true,
-    canStart: true, awaitingFirstPeriod: false, expertMode: false,
+    canStart: true, awaitingFirstPeriod: false, expertMode: false, mockupLabels: true,
   },
   JoinSidePicker: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers' },
   LineupDialog: { teamName: 'Zoebas X12-1', players: players.slice(0, 6), selectedPlayerIds: ['home-1', 'home-2'], periodLabel: '2', error: '', playerFouls: { 'home-2': 5 } },
@@ -213,9 +220,9 @@ const baseProps: Record<string, Record<string, unknown>> = {
   ScheduleGameCard: { game: scheduleGame, mode: 'upcoming', clickable: true },
   ScheduleSide: { team: 'Zoebas X12-1', club: 'Zoebas', position: 2 },
   Scoreboard: {
-    teams, scores: [{ id: 'home', points: 48 }, { id: 'away', points: 42 }], scoreNotification: null,
+    teams, scores: getScore(game), scoreNotification: null,
     gameStarted: true, canFinishMatch: true, canStart: true, canStartNewMatch: false,
-    period: 2, youth: true, teamFouls: { home: 3, away: 5 },
+    period: 2, youth: true, teamFouls: { home: 3, away: 5 }, periodScores: getPeriodScores({ ...game, period: 2 }), mockupLabels: true,
   },
   ScorerRoleDialog: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers', trackedSide: null, busy: false },
   ShotLocationPicker: { location: { area: 'opponent', x: 55, y: 35 } },
@@ -259,7 +266,6 @@ const slots: Record<string, string> = {
   AppNotice: 'Dit is een informatieve melding.',
   BaseDialog: 'Dialooginhoud',
   FormField: 'Teamcode',
-  GameActionButton: '2 punten',
   PageHeader: 'Actie',
   StatusBadge: 'Live',
   TeamLogo: 'Teamlogo',
@@ -285,10 +291,14 @@ const scenes: Record<string, PreviewScene[]> = {
     { label: 'Limiet bereikt', props: { count: 5 } },
   ],
   GameActionButton: [
-    { label: 'Standaard', props: { variant: 'default', icon: '↻' }, slot: 'Rebound' },
-    { label: 'Score', props: { variant: 'scoring', icon: '+3' }, slot: 'Driepunter' },
-    { label: 'Gemist', props: { variant: 'missed', icon: '3' }, slot: 'Gemist' },
-    { label: 'Tegenstander', props: { variant: 'opponent', icon: '+2' }, slot: 'Uit-team' },
+    { label: 'Standaard', props: { variant: 'default', primary: 'REB', caption: 'Rebound' } },
+    { label: 'Score', props: { variant: 'scoring', primary: '+3', caption: 'Driepunter' } },
+    { label: 'Gemist', props: { variant: 'missed', primary: '3', caption: 'Gemist' } },
+    { label: 'Tegenstander', props: { variant: 'opponent', primary: '+2', caption: 'Uit-team' } },
+  ],
+  GameControls: [
+    { label: 'Normaal', props: { expertMode: false } },
+    { label: 'Expert', props: { expertMode: true } },
   ],
   PlayerButton: [
     { label: 'Tegel', props: { variant: 'tile', selected: false } },
@@ -317,6 +327,8 @@ const scenes: Record<string, PreviewScene[]> = {
   ],
   Scoreboard: [
     { label: 'Actief', props: { gameStarted: true, matchFinished: false, period: 2 } },
+    { label: 'Jeugd · 8 periodes', props: { youth: true, gameStarted: true, matchFinished: false, period: 8, periodScores: getPeriodScores({ ...game, period: 8 }) } },
+    { label: 'Senior · 4 kwarten', props: { youth: false, gameStarted: true, matchFinished: false, period: 4, periodScores: getPeriodScores({ ...game, period: 4 }) } },
     { label: 'Nog niet gestart', props: { gameStarted: false, matchFinished: false, period: undefined } },
     { label: 'Afgelopen', props: { gameStarted: false, matchFinished: true, period: 4 } },
     { label: 'Alleen-lezen', props: { readOnly: true, gameStarted: true } },
@@ -398,6 +410,8 @@ const groups = computed(() => groupOrder.map((name) => ({
   items: filteredItems.value.filter((item) => item.group === name),
 })).filter((group) => group.items.length))
 const selected = computed(() => componentItems.value.find((item) => item.name === selectedName.value) ?? componentItems.value[0]!)
+const scoringPreview = computed(() => ['Scoreboard', 'GameControls', 'ActivityPanel', 'GameActionButton'].includes(selected.value.name))
+const narrowScoringPreview = computed(() => ['GameControls', 'ActivityPanel'].includes(selected.value.name))
 const selectedScenes = computed(() => scenes[selected.value.name] ?? [{ label: 'Standaard' }])
 const activeScene = computed(() => selectedScenes.value[Math.min(activeSceneIndex.value, selectedScenes.value.length - 1)]!)
 const previewProps = computed(() => ({
@@ -571,7 +585,10 @@ function selectComponent(name: string) {
               <span class="text-[10px] text-muted">{{ activeScene.label }}</span>
             </div>
             <div class="dev-preview-stage relative min-h-[440px] overflow-auto p-10" data-theme-preview>
-              <div class="dev-preview-surface relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
+              <div
+                class="dev-preview-surface relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
+                :class="{ 'app-shell scoring-live': scoringPreview, 'dev-action-preview': narrowScoringPreview }"
+              >
                 <p v-if="previewError" class="rounded-lg border border-[#f0c5ad] bg-[#fff8f4] p-4 text-xs text-[#a34320]">
                   Previewfout: {{ previewError }}
                 </p>
@@ -606,6 +623,20 @@ function selectComponent(name: string) {
 
 .dev-preview-stage {
   transform: translateZ(0);
+}
+
+.dev-preview-surface.scoring-live {
+  width: 768px;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #2a1f2d;
+}
+
+.dev-preview-surface.dev-action-preview {
+  width: 738px;
 }
 
 .dev-preview-surface :deep(.thanks-overlay) {
