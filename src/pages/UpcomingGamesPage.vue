@@ -41,7 +41,7 @@ const zoebasClubName = 'Zoebas'
 const serverScenario = activeServerScenario()
 const canSimulateServer = import.meta.env.DEV
 const storedTab = loadScheduleTab()
-const testMode = ref(serverScenario !== null || storedTab === 'test')
+const testMode = ref(canSimulateServer && (serverScenario !== null || storedTab === 'test'))
 trackUsage('screen_view', { screen: 'schedule' })
 const {
   error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
@@ -83,6 +83,7 @@ function showRealGames(mode: 'mine' | 'all') {
 }
 
 function showTestGames() {
+  if (!canSimulateServer) return
   saveScheduleTab('test')
   testMode.value = true
 }
@@ -122,7 +123,7 @@ function loggingStartedLabel(game: ScheduleGame) {
     <div class="landing-toggle inline-flex justify-self-center gap-0.5 rounded-full border border-line p-[3px]" role="group" :aria-label="t('sessions.myTeams')">
       <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'mine' }" :data-selected="!testMode && mode === 'mine'" :aria-pressed="!testMode && mode === 'mine'" data-usage-screen="schedule" data-usage-action="schedule_tab_mine" @click="showRealGames('mine')">{{ t('sessions.myTeams') }}</button>
       <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'all' }" :data-selected="!testMode && mode === 'all'" :aria-pressed="!testMode && mode === 'all'" data-usage-screen="schedule" data-usage-action="schedule_tab_all" @click="showRealGames('all')">{{ t('sessions.allTeams') }}</button>
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-pressed="testMode" data-usage-screen="schedule" data-usage-action="schedule_tab_test" @click="showTestGames">{{ t('sessions.testGames') }}</button>
+      <button v-if="canSimulateServer" type="button" class="ui-segmented-button" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-pressed="testMode" data-usage-screen="schedule" data-usage-action="schedule_tab_test" @click="showTestGames">{{ t('sessions.testGames') }}</button>
     </div>
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>

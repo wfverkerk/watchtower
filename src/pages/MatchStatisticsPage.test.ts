@@ -3,10 +3,10 @@ import { createApp, h, type App } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import MatchStatisticsPage from './MatchStatisticsPage.vue'
 import { loadCompletedMatchReport } from '../services/statistics'
-import { createPlayerReportPng } from '../services/playerReportImage'
+import { createPlayerReportPngs } from '../services/playerReportImage'
 
 vi.mock('../services/statistics', () => ({ loadCompletedMatchReport: vi.fn() }))
-vi.mock('../services/playerReportImage', () => ({ createPlayerReportPng: vi.fn() }))
+vi.mock('../services/playerReportImage', () => ({ createPlayerReportPngs: vi.fn() }))
 
 let app: App | undefined
 
@@ -18,9 +18,11 @@ afterEach(() => {
 
 it('shows a completed match box score and returns to history', async () => {
   const close = vi.fn()
-  const share = vi.fn().mockResolvedValue(undefined)
-  vi.stubGlobal('navigator', { ...window.navigator, share, canShare: () => true })
-  vi.mocked(createPlayerReportPng).mockResolvedValue(new Blob(['png'], { type: 'image/png' }))
+  vi.mocked(createPlayerReportPngs).mockResolvedValue([
+    new Blob(['png'], { type: 'image/png' }),
+    new Blob(['png'], { type: 'image/png' }),
+    new Blob(['png'], { type: 'image/png' }),
+  ])
   vi.mocked(loadCompletedMatchReport).mockResolvedValue({
     id: 'watchtower-match',
     finishedAt: '2026-11-10T20:00:00.000Z',
@@ -83,19 +85,31 @@ it('shows a completed match box score and returns to history', async () => {
   expect(document.querySelector('.report-player-result')?.textContent).toContain('Sporthal')
   expect(document.querySelectorAll('.shot-chart-made')).toHaveLength(1)
   expect(document.querySelectorAll('.shot-chart-missed')).toHaveLength(1)
+  const downloads: string[] = []
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    downloads.push(this.download)
+  })
   const playerRows = document.querySelectorAll<HTMLTableRowElement>('.report-box-score tbody tr')
   playerRows[1].querySelector<HTMLTableCellElement>('td')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))
   playerRows[0].querySelector<HTMLTableCellElement>('td')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Sari'))
   document.querySelector<HTMLButtonElement>('.report-share')!.click()
-  await vi.waitFor(() => expect(share).toHaveBeenCalledOnce())
-  expect(createPlayerReportPng).toHaveBeenCalledWith(expect.objectContaining({
-    playerName: 'Sari',
-    homeLogoUrl: 'data:image/svg+xml,<svg/>',
-    awayLogoUrl: 'data:image/svg+xml,<svg/>',
-  }))
-  expect(share.mock.calls[0][0].files[0]).toMatchObject({ name: 'watchtower-sari.png', type: 'image/png' })
+  await vi.waitFor(() => expect(downloads).toHaveLength(3))
+  expect(createPlayerReportPngs).toHaveBeenCalledWith(expect.arrayContaining([
+    expect.objectContaining({
+      playerName: 'Sari',
+      homeLogoUrl: 'data:image/svg+xml,<svg/>',
+      awayLogoUrl: 'data:image/svg+xml,<svg/>',
+    }),
+    expect.objectContaining({ playerName: 'Noor' }),
+    expect.objectContaining({ playerName: 'Morris' }),
+  ]))
+  expect(downloads).toEqual([
+    '20261110_sari_stats.png',
+    '20261110_noor_stats.png',
+    '20261110_morris_stats.png',
+  ])
   document.querySelector<HTMLButtonElement>('.report-player-carousel button:last-child')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))
   document.querySelector<HTMLButtonElement>('.page-header button')!.click()
