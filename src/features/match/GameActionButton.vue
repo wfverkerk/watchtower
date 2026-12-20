@@ -1,12 +1,15 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
-  variant?: 'default' | 'scoring' | 'missed' | 'incident' | 'assist' | 'opponent'
-  primary: string
-  caption?: string
-}>(), {
-  variant: 'default',
-  caption: '',
-})
+withDefaults(
+  defineProps<{
+    variant?: 'default' | 'scoring' | 'missed' | 'incident' | 'assist' | 'opponent'
+    primary: string
+    caption?: string
+  }>(),
+  {
+    variant: 'default',
+    caption: '',
+  },
+)
 </script>
 
 <template>
@@ -26,7 +29,8 @@ withDefaults(defineProps<{
     <span
       class="action-icon font-display text-sm font-bold"
       :class="variant === 'default' || variant === 'missed' ? 'text-white' : 'text-[var(--page)]'"
-    >{{ primary }}</span>
+      >{{ primary }}</span
+    >
     <span v-if="caption" class="action-caption">{{ caption }}</span>
   </button>
 </template>

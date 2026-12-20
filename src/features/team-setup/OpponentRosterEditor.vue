@@ -25,8 +25,12 @@ const emit = defineEmits<{
     <h4 class="m-0 text-sm text-[#6f6d67]">{{ title }}</h4>
     <span class="text-2xs text-[#85827b]">{{ countLabel }}</span>
   </div>
-  <div class="team-setup-player team-setup-column-heading mb-1 grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 text-2xs font-semibold text-muted max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&>span:first-child]:text-center [&>span:last-child]:text-center" aria-hidden="true">
-    <span>#</span><span>{{ nameLabel }}</span><span>{{ presentLabel }}</span>
+  <div
+    class="team-setup-player team-setup-column-heading mb-1 grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 text-2xs font-semibold text-muted max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&>span:first-child]:text-center [&>span:last-child]:text-center"
+    aria-hidden="true"
+  >
+    <span>#</span><span>{{ nameLabel }}</span
+    ><span>{{ presentLabel }}</span>
   </div>
   <div class="team-setup-roster grid gap-1.5">
     <RosterPlayerRow
@@ -44,7 +48,9 @@ const emit = defineEmits<{
         :aria-label="removeLabel"
         :title="removeLabel"
         @click="emit('remove', player.id)"
-      >×</button>
+      >
+        ×
+      </button>
     </RosterPlayerRow>
   </div>
   <AppButton class="mt-2 w-full" @click="emit('add')">{{ addLabel }}</AppButton>

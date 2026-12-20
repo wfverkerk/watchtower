@@ -36,15 +36,25 @@ export class DurableStorageQuotaError extends Error {
 function requestResult<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     request.addEventListener('success', () => resolve(request.result), { once: true })
-    request.addEventListener('error', () => reject(request.error ?? new Error('IndexedDB request failed.')), { once: true })
+    request.addEventListener('error', () => reject(request.error ?? new Error('IndexedDB request failed.')), {
+      once: true,
+    })
   })
 }
 
 function transactionComplete(transaction: IDBTransaction) {
   return new Promise<void>((resolve, reject) => {
     transaction.addEventListener('complete', () => resolve(), { once: true })
-    transaction.addEventListener('abort', () => reject(transaction.error ?? new Error('IndexedDB transaction was aborted.')), { once: true })
-    transaction.addEventListener('error', () => reject(transaction.error ?? new Error('IndexedDB transaction failed.')), { once: true })
+    transaction.addEventListener(
+      'abort',
+      () => reject(transaction.error ?? new Error('IndexedDB transaction was aborted.')),
+      { once: true },
+    )
+    transaction.addEventListener(
+      'error',
+      () => reject(transaction.error ?? new Error('IndexedDB transaction failed.')),
+      { once: true },
+    )
   })
 }
 
@@ -56,25 +66,41 @@ function openDatabase() {
       return
     }
     const request = indexedDB.open(databaseName, databaseVersion)
-    request.addEventListener('upgradeneeded', () => {
-      if (!request.result.objectStoreNames.contains(recordsStore)) request.result.createObjectStore(recordsStore)
-      if (!request.result.objectStoreNames.contains(metaStore)) request.result.createObjectStore(metaStore)
-    }, { once: true })
-    request.addEventListener('success', () => {
-      request.result.addEventListener('versionchange', () => {
-        request.result.close()
+    request.addEventListener(
+      'upgradeneeded',
+      () => {
+        if (!request.result.objectStoreNames.contains(recordsStore)) request.result.createObjectStore(recordsStore)
+        if (!request.result.objectStoreNames.contains(metaStore)) request.result.createObjectStore(metaStore)
+      },
+      { once: true },
+    )
+    request.addEventListener(
+      'success',
+      () => {
+        request.result.addEventListener('versionchange', () => {
+          request.result.close()
+          databasePromise = undefined
+        })
+        resolve(request.result)
+      },
+      { once: true },
+    )
+    request.addEventListener(
+      'error',
+      () => {
         databasePromise = undefined
-      })
-      resolve(request.result)
-    }, { once: true })
-    request.addEventListener('error', () => {
-      databasePromise = undefined
-      reject(request.error ?? new Error('Could not open local match storage.'))
-    }, { once: true })
-    request.addEventListener('blocked', () => {
-      databasePromise = undefined
-      reject(new Error('Local match storage is blocked by another open tab.'))
-    }, { once: true })
+        reject(request.error ?? new Error('Could not open local match storage.'))
+      },
+      { once: true },
+    )
+    request.addEventListener(
+      'blocked',
+      () => {
+        databasePromise = undefined
+        reject(new Error('Local match storage is blocked by another open tab.'))
+      },
+      { once: true },
+    )
   })
   return databasePromise
 }
@@ -140,11 +166,12 @@ function compactValues(values: Map<string, string | null>) {
         const pending = events.filter((event) => {
           if (typeof event !== 'object' || event === null) return true
           const item = event as Record<string, unknown>
-          const confirmed = item.synced === true
-            && typeof item.id === 'string'
-            && typeof item.matchId === 'string'
-            && typeof item.trackerId === 'string'
-            && typeof item.actionId === 'string'
+          const confirmed =
+            item.synced === true &&
+            typeof item.id === 'string' &&
+            typeof item.matchId === 'string' &&
+            typeof item.trackerId === 'string' &&
+            typeof item.actionId === 'string'
           return !confirmed
         })
         summary.syncedEvents = events.length - pending.length
@@ -164,19 +191,21 @@ function compactValues(values: Map<string, string | null>) {
         const retained = matches.filter((item) => {
           if (typeof item !== 'object' || item === null) return true
           const match = item as Record<string, unknown>
-          const submission = typeof match.submission === 'object' && match.submission !== null
-            ? match.submission as Record<string, unknown>
-            : null
-          const game = typeof match.game === 'object' && match.game !== null
-            ? match.game as Record<string, unknown>
-            : null
-          const completeGame = typeof match.id === 'string'
-            && Array.isArray(game?.teams)
-            && Array.isArray(game?.players)
-            && Array.isArray(game?.actions)
-          const matchInfo = game && typeof game.matchInfo === 'object' && game.matchInfo !== null
-            ? game.matchInfo as Record<string, unknown>
-            : null
+          const submission =
+            typeof match.submission === 'object' && match.submission !== null
+              ? (match.submission as Record<string, unknown>)
+              : null
+          const game =
+            typeof match.game === 'object' && match.game !== null ? (match.game as Record<string, unknown>) : null
+          const completeGame =
+            typeof match.id === 'string' &&
+            Array.isArray(game?.teams) &&
+            Array.isArray(game?.players) &&
+            Array.isArray(game?.actions)
+          const matchInfo =
+            game && typeof game.matchInfo === 'object' && game.matchInfo !== null
+              ? (game.matchInfo as Record<string, unknown>)
+              : null
           const resultConfirmed = typeof submission?.resultMatchId === 'string'
           const practiceComplete = matchInfo?.kind !== 'practice' || typeof submission?.statisticsTeamId === 'string'
           return !resultConfirmed || !practiceComplete || !completeGame
@@ -196,12 +225,12 @@ function compactValues(values: Map<string, string | null>) {
       const store: unknown = JSON.parse(snapshotsRaw)
       if (typeof store === 'object' && store !== null) {
         const value = store as Record<string, unknown>
-        const revisions = typeof value.revisions === 'object' && value.revisions !== null
-          ? value.revisions as Record<string, unknown>
-          : null
-        const bases = typeof value.bases === 'object' && value.bases !== null
-          ? value.bases as Record<string, unknown>
-          : null
+        const revisions =
+          typeof value.revisions === 'object' && value.revisions !== null
+            ? (value.revisions as Record<string, unknown>)
+            : null
+        const bases =
+          typeof value.bases === 'object' && value.bases !== null ? (value.bases as Record<string, unknown>) : null
         const pending = Array.isArray(value.pending) ? value.pending : null
         const linkRaw = values.get('watchtower-shared-match-v1')
         const activeKeys = new Set<string>()
@@ -253,10 +282,12 @@ async function updateDurableStringsInternal(
   const store = transaction.objectStore(recordsStore)
   const values = new Map<string, string | null>()
   const storageKeys = new Set<string>([...keys, ...durableStorageKeys])
-  await Promise.all([...storageKeys].map(async (key) => {
+  await Promise.all(
+    [...storageKeys].map(async (key) => {
       const value = await requestResult(store.get(key))
       values.set(key, typeof value === 'string' ? value : null)
-    }))
+    }),
+  )
   const previous = new Map(values)
   const next = new Map(values)
   for (const [key, value] of update(new Map(values))) next.set(key, value)
@@ -284,7 +315,9 @@ export async function getDurableStorageUsage(): Promise<DurableStorageUsage> {
   const quota = typeof estimate.quota === 'number' ? estimate.quota : null
   const remaining = usage === null || quota === null ? null : Math.max(0, quota - usage)
   return {
-    usage, quota, remaining,
+    usage,
+    quota,
+    remaining,
     pressured: remaining !== null && remaining <= cleanupReserveBytes,
   }
 }

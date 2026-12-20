@@ -1,19 +1,17 @@
 <script setup lang="ts">
+import { reportError } from '../services/logger'
 import { computed, ref } from 'vue'
 
 type CountedValue = { value: string; uses: number }
 
-const sourceModules = import.meta.glob([
-  '../style.css',
-  '../App.vue',
-  '../ui/*.vue',
-  '../features/**/*.vue',
-  '../pages/*.vue',
-], {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, string>
+const sourceModules = import.meta.glob(
+  ['../style.css', '../App.vue', '../ui/*.vue', '../features/**/*.vue', '../pages/*.vue'],
+  {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  },
+) as Record<string, string>
 const sources = Object.entries(sourceModules).map(([path, source]) => ({ path, source }))
 const fullSource = sources.map(({ source }) => source).join('\n')
 
@@ -39,9 +37,11 @@ function countMatches(pattern: RegExp, normalize = (value: string) => value): Co
 
 function normalizeHex(value: string) {
   const characters = value.slice(1)
-  return `#${characters.length === 3 || characters.length === 4
-    ? [...characters].map((character) => character.repeat(2)).join('')
-    : characters}`.toLowerCase()
+  return `#${
+    characters.length === 3 || characters.length === 4
+      ? [...characters].map((character) => character.repeat(2)).join('')
+      : characters
+  }`.toLowerCase()
 }
 
 const colors = countMatches(/#[\da-fA-F]{3,8}\b/g, normalizeHex)
@@ -120,7 +120,7 @@ function colorFamily(value: string) {
     return 'Grijs'
   }
 
-  let hue = 0
+  let hue: number
   if (maximum === red) hue = ((green - blue) / difference) % 6
   else if (maximum === green) hue = (blue - red) / difference + 2
   else hue = (red - green) / difference + 4
@@ -158,10 +158,34 @@ const tokens = [
 ]
 
 const fonts = [
-  { name: 'DM Sans', role: 'Interface & body', weights: '400, 500, 600, 700', className: 'style-font-sans', sample: 'Rustig, helder en leesbaar.' },
-  { name: 'Space Grotesk', role: 'Koppen & merk', weights: '500, 600, 700', className: 'style-font-display', sample: 'Koptekst met karakter.' },
-  { name: 'Barlow', role: 'Scores & cijfers', weights: '400, 600, 700', className: 'style-font-barlow', sample: '48 : 42' },
-  { name: 'Barlow Semi Condensed', role: 'Compacte wedstrijdlabels', weights: '400, 700', className: 'style-font-barlow-condensed', sample: 'PERIODE 2 · LIVE' },
+  {
+    name: 'DM Sans',
+    role: 'Interface & body',
+    weights: '400, 500, 600, 700',
+    className: "font-['DM_Sans',sans-serif]",
+    sample: 'Rustig, helder en leesbaar.',
+  },
+  {
+    name: 'Space Grotesk',
+    role: 'Koppen & merk',
+    weights: '500, 600, 700',
+    className: "font-['Space_Grotesk',sans-serif]",
+    sample: 'Koptekst met karakter.',
+  },
+  {
+    name: 'Barlow',
+    role: 'Scores & cijfers',
+    weights: '400, 600, 700',
+    className: "font-['Barlow',sans-serif]",
+    sample: '48 : 42',
+  },
+  {
+    name: 'Barlow Semi Condensed',
+    role: 'Compacte wedstrijdlabels',
+    weights: '400, 700',
+    className: "font-['Barlow_Semi_Condensed',sans-serif]",
+    sample: 'PERIODE 2 · LIVE',
+  },
 ]
 
 const fontPreviewFallbacks: Record<string, string> = {
@@ -172,11 +196,12 @@ const fontPreviewFallbacks: Record<string, string> = {
 }
 function previewComponentForFont(font: (typeof fonts)[number]) {
   const utility = font.name === 'Space Grotesk' ? 'font-display' : null
-  const direct = sources.find(({ path, source }) =>
-    componentNameFromPath(path)
-    && (source.includes(`font-family: '${font.name}'`)
-      || source.includes(`font-family: "${font.name}"`)
-      || (utility && source.includes(utility))),
+  const direct = sources.find(
+    ({ path, source }) =>
+      componentNameFromPath(path) &&
+      (source.includes(`font-family: '${font.name}'`) ||
+        source.includes(`font-family: "${font.name}"`) ||
+        (utility && source.includes(utility))),
   )
   return componentNameFromPath(direct?.path ?? '') ?? fontPreviewFallbacks[font.name]
 }
@@ -196,11 +221,7 @@ const tailwindFontSizes: Record<string, string> = {
   '8xl': '96px',
   '9xl': '128px',
 }
-const purpleHazeFontSizes = new Set([
-  '30px',
-  '40px',
-  'clamp(43px, 14vw, 56px)',
-])
+const purpleHazeFontSizes = new Set(['30px', '40px', 'clamp(43px, 14vw, 56px)'])
 
 function normalizeFontSize(value: string) {
   const cleaned = value
@@ -250,9 +271,7 @@ function collectFontSizes() {
       uses,
       sampleValue: fontSizeSampleValue(value),
       previewComponent: [...components][0] ?? null,
-      fixedPixels: /^(\d+(?:\.\d+)?)px$/.exec(value)
-        ? Number(/^(\d+(?:\.\d+)?)px$/.exec(value)![1])
-        : null,
+      fixedPixels: /^(\d+(?:\.\d+)?)px$/.exec(value) ? Number(/^(\d+(?:\.\d+)?)px$/.exec(value)![1]) : null,
     }))
     .sort((a, b) => {
       if (a.fixedPixels !== null && b.fixedPixels !== null) return a.fixedPixels - b.fixedPixels
@@ -267,8 +286,7 @@ const fixedFontSizes = fontSizes.filter(({ fixedPixels }) => fixedPixels !== nul
 const dynamicFontSizes = fontSizes.filter(({ fixedPixels }) => fixedPixels === null)
 const fontSizeDeclarations = fontSizes.reduce((sum, { uses }) => sum + uses, 0)
 
-const radii = countMatches(/(?:border-radius:\s*|rounded-\[)(\d+(?:\.\d+)?(?:px|rem)?)(?:\])?/g)
-  .slice(0, 12)
+const radii = countMatches(/(?:border-radius:\s*|rounded-\[)(\d+(?:\.\d+)?(?:px|rem)?)(?:\])?/g).slice(0, 12)
 const spacing = [
   { value: '4 px', width: '4px', use: 'Compacte details' },
   { value: '8 px', width: '8px', use: 'Basisafstand' },
@@ -300,7 +318,7 @@ async function copy(value: string) {
     await navigator.clipboard.writeText(value)
     copied.value = `${value} gekopieerd`
   } catch (error) {
-    console.error('Failed to copy style value.', error)
+    reportError('Failed to copy style value.', error)
     copied.value = 'Kopiëren is mislukt'
   }
   clearTimeout(copiedTimer)
@@ -311,30 +329,46 @@ async function copy(value: string) {
 </script>
 
 <template>
-  <div class="style-guide min-h-screen bg-page text-ink">
-    <header class="style-topbar flex h-[72px] items-center justify-between border-b border-line bg-panel px-7">
+  <div class="min-h-screen bg-page font-sans text-ink">
+    <header
+      class="flex h-[72px] items-center justify-between border-b border-line bg-panel px-7 max-[900px]:h-auto max-[900px]:min-h-[72px] max-[900px]:flex-wrap max-[900px]:gap-3 max-[900px]:py-3.5"
+    >
       <div class="flex items-center gap-3">
-        <span class="grid size-9 place-items-center rounded-[10px] bg-orange font-display text-sm font-bold text-white">W</span>
+        <span class="grid size-9 place-items-center rounded-[10px] bg-orange font-display text-sm font-bold text-white"
+          >W</span
+        >
         <div>
           <p class="m-0 font-display text-[15px] font-bold">Watchtower stijlgids</p>
           <p class="m-0 text-[11px] text-muted">Visuele taal · {{ sources.length }} bronbestanden</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./dev">Componenten</a>
-        <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./">Naar de app</a>
+        <a
+          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page"
+          href="./dev"
+          >Componenten</a
+        >
+        <a
+          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page"
+          href="./"
+          >Naar de app</a
+        >
       </div>
     </header>
 
-    <div class="grid min-h-[calc(100vh-72px)] grid-cols-[260px_minmax(0,1fr)]">
-      <aside class="style-sidebar h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4">
-        <p class="px-2 pt-1 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">Ontwerpsysteem</p>
-        <nav class="mt-3" aria-label="Stijlgids">
+    <div class="grid min-h-[calc(100vh-72px)] grid-cols-[260px_minmax(0,1fr)] max-[900px]:block">
+      <aside
+        class="sticky top-0 h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4 max-[900px]:static max-[900px]:flex max-[900px]:h-auto max-[900px]:gap-1.5 max-[900px]:overflow-x-auto max-[900px]:border-r-0 max-[900px]:border-b"
+      >
+        <p class="px-2 pt-1 text-[10px] font-bold tracking-[0.12em] text-muted uppercase max-[900px]:hidden">
+          Ontwerpsysteem
+        </p>
+        <nav class="mt-3 max-[900px]:m-0 max-[900px]:flex max-[900px]:gap-1.5" aria-label="Stijlgids">
           <button
             v-for="item in navigation"
             :key="item.id"
             type="button"
-            class="flex w-full items-center justify-between rounded-lg border-0 px-2.5 py-2.5 text-left text-xs font-semibold text-muted hover:bg-page hover:text-ink"
+            class="flex w-full items-center justify-between rounded-lg border-0 px-2.5 py-2.5 text-left text-xs font-semibold text-muted hover:bg-page hover:text-ink max-[900px]:w-auto max-[900px]:whitespace-nowrap"
             :class="{ 'bg-[#38251f] text-[#ffad86]': activeSection === item.id }"
             @click="selectSection(item.id)"
           >
@@ -342,7 +376,7 @@ async function copy(value: string) {
             <span class="opacity-45">›</span>
           </button>
         </nav>
-        <div class="mt-7 rounded-xl border border-line bg-page p-4">
+        <div class="mt-7 rounded-xl border border-line bg-page p-4 max-[900px]:hidden">
           <p class="text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Automatisch opgebouwd</p>
           <p class="mb-0 text-[11px] leading-relaxed text-muted">
             Kleurwaarden en gebruiksfrequenties komen rechtstreeks uit de huidige bronbestanden.
@@ -350,7 +384,7 @@ async function copy(value: string) {
         </div>
       </aside>
 
-      <main class="min-w-0 px-7 py-8">
+      <main class="min-w-0 px-7 py-8 max-[900px]:px-4 max-[900px]:py-6">
         <div class="mx-auto max-w-[1260px]">
           <section id="overzicht" class="scroll-mt-6">
             <div class="flex items-end justify-between gap-6">
@@ -358,16 +392,18 @@ async function copy(value: string) {
                 <p class="eyebrow">Watchtower design language</p>
                 <h1 class="m-0 font-display text-[34px] tracking-[-1.2px]">Helder tijdens de wedstrijd.</h1>
                 <p class="mt-3 mb-0 max-w-[720px] text-sm leading-6 text-muted">
-                  Een compacte, sportieve stijl met krachtige contrasten, warme accenten en direct leesbare cijfers.
-                  De interface blijft rustig op mobiel en schaalbaar naar het scorebord op tablet.
+                  Een compacte, sportieve stijl met krachtige contrasten, warme accenten en direct leesbare cijfers. De
+                  interface blijft rustig op mobiel en schaalbaar naar het scorebord op tablet.
                 </p>
               </div>
-              <span class="shrink-0 rounded-full border border-line bg-panel px-3 py-1.5 text-[10px] font-bold text-muted">
+              <span
+                class="shrink-0 rounded-full border border-line bg-panel px-3 py-1.5 text-[10px] font-bold text-muted"
+              >
                 {{ colors.length }} kleuren
               </span>
             </div>
 
-            <div class="mt-7 grid grid-cols-[1.4fr_1fr_1fr] gap-4">
+            <div class="mt-7 grid grid-cols-[1.4fr_1fr_1fr] gap-4 max-[900px]:grid-cols-1">
               <article class="rounded-xl border border-line bg-panel p-5">
                 <span class="text-[10px] font-bold tracking-[0.1em] text-orange uppercase">Merk</span>
                 <p class="mt-8 mb-0 font-display text-[30px] font-bold tracking-[-1px]">watchtower.</p>
@@ -387,7 +423,9 @@ async function copy(value: string) {
           </section>
 
           <section id="kleuren" class="mt-14 scroll-mt-6">
-            <div class="style-section-heading">
+            <div
+              class="flex items-end justify-between gap-6 max-[900px]:flex-col max-[900px]:items-start max-[900px]:gap-2.5"
+            >
               <div>
                 <p class="eyebrow">01 · Kleur</p>
                 <h2 class="m-0 text-[25px]">Semantisch palet</h2>
@@ -402,10 +440,14 @@ async function copy(value: string) {
                 v-for="token in tokens"
                 :key="token.token"
                 type="button"
-                class="style-token-card overflow-hidden rounded-xl border border-line bg-panel p-0 text-left"
+                class="cursor-copy overflow-hidden rounded-xl border border-line bg-panel p-0 text-left transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-[color-mix(in_srgb,var(--orange)_45%,var(--line))] hover:shadow-[0_10px_28px_#2423230d]"
                 @click="copy(`var(${token.token})`)"
               >
-                <span class="grid h-20 place-items-center text-[10px] font-bold text-white" :style="{ background: token.value }">Purple Haze</span>
+                <span
+                  class="grid h-20 place-items-center text-[10px] font-bold text-white"
+                  :style="{ background: token.value }"
+                  >Purple Haze</span
+                >
                 <span class="block p-4">
                   <span class="flex items-center justify-between gap-2">
                     <strong class="text-xs">{{ token.name }}</strong>
@@ -430,41 +472,60 @@ async function copy(value: string) {
                   class="h-10 w-48 rounded-lg border border-line bg-page px-3 text-xs text-ink outline-none focus:border-orange"
                   type="search"
                   placeholder="Zoek op hexwaarde"
-                >
+                />
               </label>
             </div>
-            <div class="style-color-matrix mt-5">
-              <section v-for="group in colorGroups" :key="group.name" class="style-color-family">
+            <div class="mt-5 grid grid-cols-2 items-start gap-4 max-[900px]:grid-cols-1">
+              <section
+                v-for="group in colorGroups"
+                :key="group.name"
+                class="min-w-0 rounded-xl border border-line bg-panel p-4"
+              >
                 <div class="mb-3 flex items-center gap-3">
                   <h4 class="m-0 text-xs font-bold">{{ group.name }}</h4>
                   <span class="h-px flex-1 bg-line" />
                   <span class="text-[10px] text-muted">{{ group.colors.length }}</span>
                 </div>
-                <div class="style-color-grid">
+                <div
+                  class="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2.5 max-[900px]:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]"
+                >
                   <div
                     v-for="color in group.colors"
                     :key="color.value"
-                    class="style-color-card"
+                    class="block min-w-0 overflow-hidden rounded-xl border border-line bg-panel p-0 text-left transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--orange)_45%,var(--line))] hover:shadow-[0_8px_22px_#24232312]"
                   >
-                    <button type="button" class="style-color-backing style-swatch-copy" :aria-label="`Kopieer ${color.value}`" @click="copy(color.value)">
-                      <span class="style-color-swatch" :style="{ backgroundColor: color.value }" />
+                    <button
+                      type="button"
+                      class="grid h-24 w-full cursor-copy place-items-center border-0 border-b border-line p-3 [background:linear-gradient(45deg,#d9d9d9_25%,transparent_25%),linear-gradient(-45deg,#d9d9d9_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#d9d9d9_75%),linear-gradient(-45deg,transparent_75%,#d9d9d9_75%),#f4f4f4] [background-position:0_0,0_6px,6px_-6px,-6px_0] [background-size:12px_12px]"
+                      :aria-label="`Kopieer ${color.value}`"
+                      @click="copy(color.value)"
+                    >
+                      <span
+                        class="block size-full rounded-lg border border-[#00000024] shadow-[0_2px_6px_#00000018]"
+                        :style="{ backgroundColor: color.value }"
+                      />
                     </button>
-                    <span class="style-color-meta">
+                    <span class="block min-w-0 p-2.5">
                       <code class="block truncate text-[11px] font-bold">{{ color.value }}</code>
-                      <span class="style-color-origin mt-1">
+                      <span
+                        class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-tight text-muted"
+                      >
                         <span>{{ color.uses }}× gebruikt</span>
                         <span
                           v-if="purpleHazeColors.has(color.value)"
-                          class="style-branch-mark"
+                          class="inline-flex items-center gap-[3px] text-[9px] font-bold text-[#6f627d]"
                           title="Geïntroduceerd in release/purple-haze"
                         >
-                          <span class="style-branch-dot" aria-hidden="true" />
+                          <span
+                            class="size-[5px] rotate-45 rounded-[2px] bg-[#6f627d] shadow-[0_0_0_2px_#6f627d22]"
+                            aria-hidden="true"
+                          />
                           Purple Haze
                         </span>
                       </span>
                       <a
                         v-if="previewComponentForColor(color.value)"
-                        class="style-preview-link"
+                        class="inline-flex w-fit items-center text-[10px] leading-tight font-bold text-orange no-underline hover:underline hover:underline-offset-2"
                         :href="previewUrl(previewComponentForColor(color.value))!"
                       >
                         Preview {{ previewComponentForColor(color.value) }} →
@@ -474,17 +535,22 @@ async function copy(value: string) {
                 </div>
               </section>
             </div>
-            <p v-if="!colorGroups.length" class="mt-3 rounded-lg border border-line bg-panel p-5 text-xs text-muted">Geen kleuren gevonden.</p>
+            <p v-if="!colorGroups.length" class="mt-3 rounded-lg border border-line bg-panel p-5 text-xs text-muted">
+              Geen kleuren gevonden.
+            </p>
           </section>
 
           <section id="typografie" class="mt-14 scroll-mt-6">
-            <div class="style-section-heading">
+            <div
+              class="flex items-end justify-between gap-6 max-[900px]:flex-col max-[900px]:items-start max-[900px]:gap-2.5"
+            >
               <div>
                 <p class="eyebrow">02 · Typografie</p>
                 <h2 class="m-0 text-[25px]">Vier rollen, één stem</h2>
               </div>
               <p class="mb-0 max-w-[540px] text-xs leading-5 text-muted">
-                DM Sans is de standaardinterface, Space Grotesk geeft titels karakter. Barlow draagt scores en wedstrijddetails.
+                DM Sans is de standaardinterface, Space Grotesk geeft titels karakter. Barlow draagt scores en
+                wedstrijddetails.
               </p>
             </div>
 
@@ -492,8 +558,13 @@ async function copy(value: string) {
               <article v-for="font in fonts" :key="font.name" class="rounded-xl border border-line bg-panel p-5">
                 <span class="text-[10px] font-bold tracking-[0.1em] text-muted uppercase">{{ font.name }}</span>
                 <p class="mt-7 mb-2 text-[11px] text-muted">{{ font.role }} · {{ font.weights }}</p>
-                <p :class="font.className" class="m-0 text-[27px] font-bold leading-tight tracking-[-0.7px]">{{ font.sample }}</p>
-                <a class="style-preview-link mt-4" :href="previewUrl(previewComponentForFont(font))!">
+                <p :class="font.className" class="m-0 text-[27px] font-bold leading-tight tracking-[-0.7px]">
+                  {{ font.sample }}
+                </p>
+                <a
+                  class="mt-4 inline-flex w-fit items-center text-[10px] leading-tight font-bold text-orange no-underline hover:underline hover:underline-offset-2"
+                  :href="previewUrl(previewComponentForFont(font))!"
+                >
                   Preview {{ previewComponentForFont(font) }} →
                 </a>
               </article>
@@ -503,37 +574,52 @@ async function copy(value: string) {
               <div>
                 <h3 class="m-0 text-sm">Alle gebruikte fontgroottes</h3>
                 <p class="mt-1 mb-0 text-[11px] text-muted">
-                  {{ fixedFontSizes.length }} vaste waarden · {{ dynamicFontSizes.length }} variabele waarden · {{ fontSizeDeclarations }} toepassingen
+                  {{ fixedFontSizes.length }} vaste waarden · {{ dynamicFontSizes.length }} variabele waarden ·
+                  {{ fontSizeDeclarations }} toepassingen
                 </p>
               </div>
               <span class="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Klik om te kopiëren</span>
             </div>
 
-            <div class="style-font-size-grid mt-3">
+            <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
               <div
                 v-for="fontSize in fontSizes"
                 :key="fontSize.value"
-                class="style-font-size-card"
+                class="block min-w-0 overflow-hidden rounded-xl border border-line bg-panel p-0 text-left transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--orange)_45%,var(--line))] hover:shadow-[0_8px_22px_#24232312]"
               >
-                <button type="button" class="style-font-size-preview style-swatch-copy" :aria-label="`Kopieer ${fontSize.value}`" @click="copy(fontSize.value)">
-                  <span class="style-font-size-sample" :style="{ fontSize: fontSize.sampleValue }">Aa 48</span>
+                <button
+                  type="button"
+                  class="grid min-h-[104px] w-full cursor-copy place-items-center overflow-hidden border-0 border-b border-line bg-page p-3"
+                  :aria-label="`Kopieer ${fontSize.value}`"
+                  @click="copy(fontSize.value)"
+                >
+                  <span
+                    class="max-w-full font-['Space_Grotesk',sans-serif] leading-none font-bold whitespace-nowrap"
+                    :style="{ fontSize: fontSize.sampleValue }"
+                    >Aa 48</span
+                  >
                 </button>
-                <span class="style-font-size-meta">
-                  <code>{{ fontSize.value }}</code>
-                  <span class="style-color-origin">
+                <span class="grid min-w-0 gap-1.5 px-3 py-[11px]">
+                  <code class="overflow-hidden text-[11px] font-bold text-ellipsis whitespace-nowrap">{{
+                    fontSize.value
+                  }}</code>
+                  <span class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] leading-tight text-muted">
                     <span>{{ fontSize.uses }}× gebruikt</span>
                     <span
                       v-if="purpleHazeFontSizes.has(fontSize.value)"
-                      class="style-branch-mark"
+                      class="inline-flex items-center gap-[3px] text-[9px] font-bold text-[#6f627d]"
                       title="Geïntroduceerd in release/purple-haze"
                     >
-                      <span class="style-branch-dot" aria-hidden="true" />
+                      <span
+                        class="size-[5px] rotate-45 rounded-[2px] bg-[#6f627d] shadow-[0_0_0_2px_#6f627d22]"
+                        aria-hidden="true"
+                      />
                       Purple Haze
                     </span>
                   </span>
                   <a
                     v-if="fontSize.previewComponent"
-                    class="style-preview-link"
+                    class="inline-flex w-fit items-center text-[10px] leading-tight font-bold text-orange no-underline hover:underline hover:underline-offset-2"
                     :href="previewUrl(fontSize.previewComponent)!"
                   >
                     Preview {{ fontSize.previewComponent }} →
@@ -545,15 +631,21 @@ async function copy(value: string) {
             <div class="mt-5 rounded-xl border border-line bg-panel p-6">
               <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4">
                 <code class="text-[10px] text-muted">Display / 34 px</code>
-                <p class="style-font-display m-0 text-[34px] font-bold tracking-[-1.2px]">Wedstrijdstatistieken</p>
+                <p class="m-0 font-['Space_Grotesk',sans-serif] text-[34px] font-bold tracking-[-1.2px]">
+                  Wedstrijdstatistieken
+                </p>
               </div>
               <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4">
                 <code class="text-[10px] text-muted">Heading / 25 px</code>
-                <h3 class="style-font-display m-0 text-[25px] font-bold tracking-[-0.7px]">Zoebas X12-1</h3>
+                <h3 class="m-0 font-['Space_Grotesk',sans-serif] text-[25px] font-bold tracking-[-0.7px]">
+                  Zoebas X12-1
+                </h3>
               </div>
               <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4">
                 <code class="text-[10px] text-muted">Body / 13 px</code>
-                <p class="m-0 text-[13px] leading-5 text-muted">Heldere informatie ondersteunt snelle keuzes tijdens de wedstrijd, zonder de interface te belasten.</p>
+                <p class="m-0 text-[13px] leading-5 text-muted">
+                  Heldere informatie ondersteunt snelle keuzes tijdens de wedstrijd, zonder de interface te belasten.
+                </p>
               </div>
               <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 pt-4">
                 <code class="text-[10px] text-muted">Label / 10 px</code>
@@ -563,17 +655,20 @@ async function copy(value: string) {
           </section>
 
           <section id="vorm" class="mt-14 scroll-mt-6">
-            <div class="style-section-heading">
+            <div
+              class="flex items-end justify-between gap-6 max-[900px]:flex-col max-[900px]:items-start max-[900px]:gap-2.5"
+            >
               <div>
                 <p class="eyebrow">03 · Vorm</p>
                 <h2 class="m-0 text-[25px]">Afstand, ronding en diepte</h2>
               </div>
               <p class="mb-0 max-w-[540px] text-xs leading-5 text-muted">
-                Kleine radii zijn functioneel; grote radii zijn voor kaarten en overlays. Schaduwen scheiden lagen zonder zwaar contrast.
+                Kleine radii zijn functioneel; grote radii zijn voor kaarten en overlays. Schaduwen scheiden lagen
+                zonder zwaar contrast.
               </p>
             </div>
 
-            <div class="mt-5 grid grid-cols-3 gap-4">
+            <div class="mt-5 grid grid-cols-3 gap-4 max-[900px]:grid-cols-1">
               <article class="rounded-xl border border-line bg-panel p-5">
                 <h3 class="m-0 text-sm">Spacing</h3>
                 <div class="mt-4 space-y-3">
@@ -592,7 +687,12 @@ async function copy(value: string) {
                     :key="radius.value"
                     type="button"
                     class="grid min-h-14 min-w-14 place-items-center border border-line bg-page px-3 text-[10px] text-muted"
-                    :style="{ borderRadius: radius.value.includes('px') || radius.value.includes('rem') ? radius.value : `${radius.value}px` }"
+                    :style="{
+                      borderRadius:
+                        radius.value.includes('px') || radius.value.includes('rem')
+                          ? radius.value
+                          : `${radius.value}px`,
+                    }"
                     @click="copy(`border-radius: ${radius.value}`)"
                   >
                     {{ radius.value }}
@@ -602,7 +702,9 @@ async function copy(value: string) {
               <article class="rounded-xl border border-line bg-panel p-5">
                 <h3 class="m-0 text-sm">Lagen</h3>
                 <div class="mt-5 grid h-36 place-items-center rounded-lg bg-page">
-                  <div class="grid size-24 place-items-center rounded-xl bg-panel text-[11px] font-bold text-muted shadow-[0_14px_40px_rgba(28,27,24,0.12)]">
+                  <div
+                    class="grid size-24 place-items-center rounded-xl bg-panel text-[11px] font-bold text-muted shadow-[0_14px_40px_rgba(28,27,24,0.12)]"
+                  >
                     Overlay
                   </div>
                 </div>
@@ -612,30 +714,60 @@ async function copy(value: string) {
           </section>
 
           <section id="componenten" class="mt-14 scroll-mt-6">
-            <div class="style-section-heading">
+            <div
+              class="flex items-end justify-between gap-6 max-[900px]:flex-col max-[900px]:items-start max-[900px]:gap-2.5"
+            >
               <div>
                 <p class="eyebrow">04 · Componenten</p>
                 <h2 class="m-0 text-[25px]">Interactiestatussen</h2>
               </div>
-              <a class="text-xs font-bold text-orange no-underline hover:underline" href="./dev">Open componentenbibliotheek →</a>
+              <a class="text-xs font-bold text-orange no-underline hover:underline" href="./dev"
+                >Open componentenbibliotheek →</a
+              >
             </div>
 
-            <div class="mt-5 grid grid-cols-2 gap-4">
+            <div class="mt-5 grid grid-cols-2 gap-4 max-[900px]:grid-cols-1">
               <article class="rounded-xl border border-line bg-panel p-6">
                 <span class="text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Knoppen</span>
                 <div class="mt-5 flex flex-wrap gap-3">
-                  <button class="min-h-[39px] rounded-[8px] border border-orange bg-orange px-3 text-xs font-bold text-white" type="button">Primair</button>
-                  <button class="min-h-[39px] rounded-[8px] border border-line bg-page px-3 text-xs font-bold text-ink" type="button">Secundair</button>
-                  <button class="min-h-[39px] rounded-[8px] border border-[#c65a51] bg-[#c65a51] px-3 text-xs font-bold text-white" type="button">Verwijderen</button>
-                  <button class="min-h-[39px] rounded-[8px] border border-line bg-page px-3 text-xs font-bold text-muted opacity-50" type="button" disabled>Uitgeschakeld</button>
+                  <button
+                    class="min-h-[39px] rounded-[8px] border border-orange bg-orange px-3 text-xs font-bold text-white"
+                    type="button"
+                  >
+                    Primair
+                  </button>
+                  <button
+                    class="min-h-[39px] rounded-[8px] border border-line bg-page px-3 text-xs font-bold text-ink"
+                    type="button"
+                  >
+                    Secundair
+                  </button>
+                  <button
+                    class="min-h-[39px] rounded-[8px] border border-[#c65a51] bg-[#c65a51] px-3 text-xs font-bold text-white"
+                    type="button"
+                  >
+                    Verwijderen
+                  </button>
+                  <button
+                    class="min-h-[39px] rounded-[8px] border border-line bg-page px-3 text-xs font-bold text-muted opacity-50"
+                    type="button"
+                    disabled
+                  >
+                    Uitgeschakeld
+                  </button>
                 </div>
               </article>
               <article class="rounded-xl border border-line bg-panel p-6">
                 <span class="text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Status</span>
                 <div class="mt-5 flex flex-wrap gap-2">
-                  <span class="rounded-full border border-[#684536] bg-[#33251f] px-2.5 py-1 text-[10px] font-bold text-[#ffb18d]">Open</span>
+                  <span
+                    class="rounded-full border border-[#684536] bg-[#33251f] px-2.5 py-1 text-[10px] font-bold text-[#ffb18d]"
+                    >Open</span
+                  >
                   <span class="rounded-full bg-[#34523d] px-2.5 py-1 text-[10px] font-bold text-[#a9deb4]">Live</span>
-                  <span class="rounded-full bg-[#292f53] px-2.5 py-1 text-[10px] font-bold text-[#aebaff]">In review</span>
+                  <span class="rounded-full bg-[#292f53] px-2.5 py-1 text-[10px] font-bold text-[#aebaff]"
+                    >In review</span
+                  >
                   <span class="rounded-full bg-page px-2.5 py-1 text-[10px] font-bold text-muted">Afgelopen</span>
                 </div>
                 <div class="mt-5 flex items-center gap-2 rounded-lg border border-line bg-page p-3 text-xs text-muted">
@@ -653,295 +785,12 @@ async function copy(value: string) {
       </main>
     </div>
 
-    <div v-if="copied" class="fixed right-6 bottom-6 z-50 rounded-lg bg-ink px-4 py-3 text-xs font-bold text-panel shadow-lg" role="status">
+    <div
+      v-if="copied"
+      class="fixed right-6 bottom-6 z-50 rounded-lg bg-ink px-4 py-3 text-xs font-bold text-panel shadow-lg"
+      role="status"
+    >
       {{ copied }}
     </div>
   </div>
 </template>
-
-<style scoped>
-.style-guide {
-  font-family: var(--font-sans);
-}
-
-.style-sidebar {
-  position: sticky;
-  top: 0;
-}
-
-.style-section-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.style-token-card {
-  cursor: copy;
-  transition: border-color 150ms, transform 150ms, box-shadow 150ms;
-}
-
-.style-token-card:hover {
-  border-color: color-mix(in srgb, var(--orange) 45%, var(--line));
-  box-shadow: 0 10px 28px #2423230d;
-  transform: translateY(-1px);
-}
-
-.style-color-card {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  cursor: default;
-  text-align: left;
-  transition: border-color 150ms, transform 150ms, box-shadow 150ms;
-}
-
-.style-color-card:hover {
-  border-color: color-mix(in srgb, var(--orange) 45%, var(--line));
-  box-shadow: 0 8px 22px #24232312;
-  transform: translateY(-2px);
-}
-
-.style-color-matrix {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
-.style-color-family {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-
-.style-color-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 10px;
-}
-
-.style-color-backing {
-  display: grid;
-  height: 96px;
-  place-items: center;
-  padding: 12px;
-  border-bottom: 1px solid var(--line);
-  background:
-    linear-gradient(45deg, #d9d9d9 25%, transparent 25%),
-    linear-gradient(-45deg, #d9d9d9 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #d9d9d9 75%),
-    linear-gradient(-45deg, transparent 75%, #d9d9d9 75%),
-    #f4f4f4;
-  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
-  background-size: 12px 12px;
-}
-
-.style-color-swatch {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 1px solid #00000024;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px #00000018;
-}
-
-.style-color-meta {
-  display: block;
-  min-width: 0;
-  padding: 10px;
-}
-
-.style-font-size-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.style-font-size-card {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  cursor: default;
-  text-align: left;
-  transition: border-color 150ms, transform 150ms, box-shadow 150ms;
-}
-
-.style-font-size-card:hover {
-  border-color: color-mix(in srgb, var(--orange) 45%, var(--line));
-  box-shadow: 0 8px 22px #24232312;
-  transform: translateY(-2px);
-}
-
-.style-font-size-preview {
-  display: grid;
-  min-height: 104px;
-  overflow: hidden;
-  place-items: center;
-  padding: 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--page);
-}
-
-.style-font-size-sample {
-  max-width: 100%;
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.style-font-size-meta {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  padding: 11px 12px;
-}
-
-.style-font-size-meta code {
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.style-swatch-copy {
-  width: 100%;
-  border: 0;
-  cursor: copy;
-}
-
-.style-preview-link {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  color: var(--orange);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.25;
-  text-decoration: none;
-}
-
-.style-preview-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.style-color-origin {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.25;
-}
-
-.style-branch-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: #6f627d;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.style-branch-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 2px;
-  background: #6f627d;
-  box-shadow: 0 0 0 2px #6f627d22;
-  transform: rotate(45deg);
-}
-
-.style-checker {
-  background-image:
-    linear-gradient(45deg, #d8d8d8 25%, transparent 25%),
-    linear-gradient(-45deg, #d8d8d8 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #d8d8d8 75%),
-    linear-gradient(-45deg, transparent 75%, #d8d8d8 75%);
-  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
-  background-size: 10px 10px;
-}
-
-.style-font-sans { font-family: 'DM Sans', sans-serif; }
-.style-font-display { font-family: 'Space Grotesk', sans-serif; }
-.style-font-barlow { font-family: 'Barlow', sans-serif; }
-.style-font-barlow-condensed { font-family: 'Barlow Semi Condensed', sans-serif; }
-
-@media (max-width: 900px) {
-  .style-topbar {
-    height: auto;
-    min-height: 72px;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-block: 14px;
-  }
-
-  .style-guide > div {
-    display: block;
-  }
-
-  .style-sidebar {
-    position: static;
-    display: flex;
-    height: auto;
-    gap: 6px;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .style-sidebar > p,
-  .style-sidebar > div {
-    display: none;
-  }
-
-  .style-sidebar nav {
-    display: flex;
-    margin: 0;
-    gap: 6px;
-  }
-
-  .style-sidebar button {
-    width: auto;
-    white-space: nowrap;
-  }
-
-  main {
-    padding: 24px 16px;
-  }
-
-  .style-section-heading {
-    align-items: start;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  main [class*='grid-cols-3'],
-  main [class*='grid-cols-2'],
-  main [class*='grid-cols-[1.4fr'] {
-    grid-template-columns: 1fr;
-  }
-
-  .style-color-matrix {
-    grid-template-columns: 1fr;
-  }
-
-  .style-color-grid {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  }
-}
-</style>

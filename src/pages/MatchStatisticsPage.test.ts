@@ -27,49 +27,72 @@ it('shows a completed match box score and returns to history', async () => {
     id: 'watchtower-match',
     finishedAt: '2026-11-10T20:00:00.000Z',
     game: {
-      teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
+      teams: [
+        { id: 'home', name: 'Team A', color: '#000' },
+        { id: 'away', name: 'Team B', color: '#fff' },
+      ],
       players: [
         { id: 'home-7', teamId: 'home', name: 'Sari', jerseyNumber: '7', isOnCourt: false },
         { id: 'home-8', teamId: 'home', name: 'Noor', jerseyNumber: '8', isOnCourt: false },
         { id: 'away-10', teamId: 'away', name: 'Morris', jerseyNumber: '10', isOnCourt: false },
       ],
       actions: [
-        { id: 's1', teamId: 'home', playerId: 'home-7', type: 'score', value: 3, createdAt: 1, shotLocation: { area: 'opponent', x: 20, y: 70 } },
+        {
+          id: 's1',
+          teamId: 'home',
+          playerId: 'home-7',
+          type: 'score',
+          value: 3,
+          createdAt: 1,
+          shotLocation: { area: 'opponent', x: 20, y: 70 },
+        },
         { id: 's2', teamId: 'away', playerId: 'away-10', type: 'score', value: 2, createdAt: 2 },
-        { id: 'm1', teamId: 'home', playerId: 'home-7', type: 'missed_shot', value: 2, createdAt: 3, shotLocation: { area: 'opponent', x: 50, y: 40 } },
+        {
+          id: 'm1',
+          teamId: 'home',
+          playerId: 'home-7',
+          type: 'missed_shot',
+          value: 2,
+          createdAt: 3,
+          shotLocation: { area: 'opponent', x: 50, y: 40 },
+        },
       ],
       gameStarted: true,
       matchInfo: { id: 'schedule-match', date: '2026-11-10', startTime: '18:00', venue: 'Sporthal' },
     },
   })
   app = createApp({
-    render: () => h(MatchStatisticsPage, {
-      game: {
-        id: 'schedule-match',
-        kind: 'result',
-        date: '2026-11-10',
-        startTime: '18:00',
-        homeTeam: 'Team A',
-        awayTeam: 'Team B',
-        homeScore: 60,
-        awayScore: 55,
-        status: 'Final',
-        venue: 'Sporthal',
-        homeLogoUrl: 'data:image/svg+xml,<svg/>',
-        awayLogoUrl: 'data:image/svg+xml,<svg/>',
-      },
-      session: {
-        id: 'watchtower-match',
-        scheduleId: 'schedule-match',
-        startsAt: '2026-11-10T17:00:00.000Z',
-        teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
-        status: 'final',
-        closed: true,
-        canClose: false,
-        canReview: false,
-      },
-      onClose: close,
-    }),
+    render: () =>
+      h(MatchStatisticsPage, {
+        game: {
+          id: 'schedule-match',
+          kind: 'result',
+          date: '2026-11-10',
+          startTime: '18:00',
+          homeTeam: 'Team A',
+          awayTeam: 'Team B',
+          homeScore: 60,
+          awayScore: 55,
+          status: 'Final',
+          venue: 'Sporthal',
+          homeLogoUrl: 'data:image/svg+xml,<svg/>',
+          awayLogoUrl: 'data:image/svg+xml,<svg/>',
+        },
+        session: {
+          id: 'watchtower-match',
+          scheduleId: 'schedule-match',
+          startsAt: '2026-11-10T17:00:00.000Z',
+          teams: [
+            { id: 'home', name: 'Team A', color: '#000' },
+            { id: 'away', name: 'Team B', color: '#fff' },
+          ],
+          status: 'final',
+          closed: true,
+          canClose: false,
+          canReview: false,
+        },
+        onClose: close,
+      }),
   })
   app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -96,20 +119,18 @@ it('shows a completed match box score and returns to history', async () => {
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Sari'))
   document.querySelector<HTMLButtonElement>('.report-share')!.click()
   await vi.waitFor(() => expect(downloads).toHaveLength(3))
-  expect(createPlayerReportPngs).toHaveBeenCalledWith(expect.arrayContaining([
-    expect.objectContaining({
-      playerName: 'Sari',
-      homeLogoUrl: 'data:image/svg+xml,<svg/>',
-      awayLogoUrl: 'data:image/svg+xml,<svg/>',
-    }),
-    expect.objectContaining({ playerName: 'Noor' }),
-    expect.objectContaining({ playerName: 'Morris' }),
-  ]))
-  expect(downloads).toEqual([
-    '20261110_sari_stats.png',
-    '20261110_noor_stats.png',
-    '20261110_morris_stats.png',
-  ])
+  expect(createPlayerReportPngs).toHaveBeenCalledWith(
+    expect.arrayContaining([
+      expect.objectContaining({
+        playerName: 'Sari',
+        homeLogoUrl: 'data:image/svg+xml,<svg/>',
+        awayLogoUrl: 'data:image/svg+xml,<svg/>',
+      }),
+      expect.objectContaining({ playerName: 'Noor' }),
+      expect.objectContaining({ playerName: 'Morris' }),
+    ]),
+  )
+  expect(downloads).toEqual(['20261110_sari_stats.png', '20261110_noor_stats.png', '20261110_morris_stats.png'])
   document.querySelector<HTMLButtonElement>('.report-player-carousel button:last-child')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))
   document.querySelector<HTMLButtonElement>('.page-header button')!.click()

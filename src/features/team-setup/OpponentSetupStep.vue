@@ -35,7 +35,13 @@ const { t } = useLocale()
     />
     <label class="team-setup-field">
       <span>{{ t('teamSetup.opponentTeam') }}</span>
-      <input :value="teamName" type="text" maxlength="40" :placeholder="t('teamSetup.opponentTeamPlaceholder')" @input="emit('update:teamName', ($event.target as HTMLInputElement).value)">
+      <input
+        :value="teamName"
+        type="text"
+        maxlength="40"
+        :placeholder="t('teamSetup.opponentTeamPlaceholder')"
+        @input="emit('update:teamName', ($event.target as HTMLInputElement).value)"
+      />
     </label>
     <OpponentRosterEditor
       :players="players"

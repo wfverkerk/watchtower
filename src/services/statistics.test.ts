@@ -5,32 +5,66 @@ import { callRpc } from './supabaseRpc'
 vi.mock('./supabaseRpc', () => ({ callRpc: vi.fn() }))
 
 const snapshot = {
-  teams: [{ id: 'home', name: 'Team A' }, { id: 'away', name: 'Team B' }],
-  players: ['home-1', 'away-1', 'away-2'].map((id) => ({ id, teamId: id.split('-')[0], jerseyNumber: id.slice(-1), isCoach: false, statisticsPrivate: false })),
+  teams: [
+    { id: 'home', name: 'Team A' },
+    { id: 'away', name: 'Team B' },
+  ],
+  players: ['home-1', 'away-1', 'away-2'].map((id) => ({
+    id,
+    teamId: id.split('-')[0],
+    jerseyNumber: id.slice(-1),
+    isCoach: false,
+    statisticsPrivate: false,
+  })),
   actions: [{ id: 's1', teamId: 'away', playerId: null, type: 'score', value: 2, period: 1, createdAt: 1000 }],
   matchDate: null,
 }
 
 function match(extra: Record<string, unknown>) {
   return {
-    id: 'match', finishedAt: '2026-11-13T13:00:00Z', trackerId: 'official', snapshot,
-    snapshotUpdatedAt: '2026-11-13T13:00:00Z', canEdit: false, links: {}, ...extra,
+    id: 'match',
+    finishedAt: '2026-11-13T13:00:00Z',
+    trackerId: 'official',
+    snapshot,
+    snapshotUpdatedAt: '2026-11-13T13:00:00Z',
+    canEdit: false,
+    links: {},
+    ...extra,
   }
 }
 
 describe('statistics history', () => {
   it('anchors on the official score and adds supplements from other scorers', async () => {
-    vi.mocked(callRpc).mockResolvedValue([match({
-      contributions: [{ trackerId: 'other', trackerName: 'Other', actions: [
-        { id: 'o1', teamId: 'away', playerId: 'away-1', type: 'score', value: 2, period: 1, createdAt: 1001, groupId: 'g', shotLocation: { area: 'own' } },
-        { id: 'a1', teamId: 'away', playerId: 'away-2', type: 'assist', value: 1, createdAt: 1001, groupId: 'g' },
-        { id: 'o2', teamId: 'away', playerId: 'away-1', type: 'score', value: 3, period: 1, createdAt: 9000 },
-      ] }],
-      scoreLinks: [],
-    })])
+    vi.mocked(callRpc).mockResolvedValue([
+      match({
+        contributions: [
+          {
+            trackerId: 'other',
+            trackerName: 'Other',
+            actions: [
+              {
+                id: 'o1',
+                teamId: 'away',
+                playerId: 'away-1',
+                type: 'score',
+                value: 2,
+                period: 1,
+                createdAt: 1001,
+                groupId: 'g',
+                shotLocation: { area: 'own' },
+              },
+              { id: 'a1', teamId: 'away', playerId: 'away-2', type: 'assist', value: 1, createdAt: 1001, groupId: 'g' },
+              { id: 'o2', teamId: 'away', playerId: 'away-1', type: 'score', value: 3, period: 1, createdAt: 9000 },
+            ],
+          },
+        ],
+        scoreLinks: [],
+      }),
+    ])
     const [history] = await loadStatisticsHistory('x12-1')
     expect(history.game.actions.map((action) => [action.type, action.value, action.playerId])).toEqual([
-      ['score', 2, 'away-1'], ['assist', 1, 'away-2'],
+      ['score', 2, 'away-1'],
+      ['assist', 1, 'away-2'],
     ])
   })
 
@@ -56,16 +90,44 @@ describe('completed match report', () => {
       finishedAt: '2026-11-13T13:00:00Z',
       trackerId: 'official',
       gameData: {
-        teams: [{ id: 'home', name: 'Team A', color: '#000' }, { id: 'away', name: 'Team B', color: '#fff' }],
-        players: [{ id: 'away-1', teamId: 'away', name: 'Speler 4', jerseyNumber: '4', isOnCourt: false, statisticsPrivate: true }],
+        teams: [
+          { id: 'home', name: 'Team A', color: '#000' },
+          { id: 'away', name: 'Team B', color: '#fff' },
+        ],
+        players: [
+          {
+            id: 'away-1',
+            teamId: 'away',
+            name: 'Speler 4',
+            jerseyNumber: '4',
+            isOnCourt: false,
+            statisticsPrivate: true,
+          },
+        ],
         actions: [],
         gameStarted: true,
       },
       snapshot,
-      contributions: [{ trackerId: 'other', trackerName: 'Other', actions: [
-        { id: 'o1', teamId: 'away', playerId: 'away-1', type: 'score', value: 2, period: 1, createdAt: 1001, groupId: 'g', shotLocation: { area: 'opponent', x: 40, y: 60 } },
-        { id: 'a1', teamId: 'away', playerId: 'away-2', type: 'assist', value: 1, createdAt: 1001, groupId: 'g' },
-      ] }],
+      contributions: [
+        {
+          trackerId: 'other',
+          trackerName: 'Other',
+          actions: [
+            {
+              id: 'o1',
+              teamId: 'away',
+              playerId: 'away-1',
+              type: 'score',
+              value: 2,
+              period: 1,
+              createdAt: 1001,
+              groupId: 'g',
+              shotLocation: { area: 'opponent', x: 40, y: 60 },
+            },
+            { id: 'a1', teamId: 'away', playerId: 'away-2', type: 'assist', value: 1, createdAt: 1001, groupId: 'g' },
+          ],
+        },
+      ],
       scoreLinks: [],
     })
 
@@ -74,7 +136,12 @@ describe('completed match report', () => {
     if (!report) throw new Error('Expected a completed report.')
     expect(report.game.players.find((player) => player.id === 'away-1')?.name).toBe('Speler 4')
     expect(report.game.actions).toEqual([
-      expect.objectContaining({ id: 's1', type: 'score', playerId: 'away-1', shotLocation: { area: 'opponent', x: 40, y: 60 } }),
+      expect.objectContaining({
+        id: 's1',
+        type: 'score',
+        playerId: 'away-1',
+        shotLocation: { area: 'opponent', x: 40, y: 60 },
+      }),
       expect.objectContaining({ type: 'assist', playerId: 'away-2' }),
     ])
   })

@@ -80,7 +80,11 @@ describe('shared jersey number workflow', () => {
     expect(draft.value.players.map((player) => player.jerseyNumber)).toEqual(['3', '', '9'])
 
     let finish!: (value: { position: number; name: string; number: string }[]) => void
-    vi.mocked(loadJerseyNumbers).mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    vi.mocked(loadJerseyNumbers).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
     const pending = jersey.load(team, true)
     jersey.reset()
     finish([{ position: 1, name: 'Sam', number: '8' }])
@@ -103,9 +107,7 @@ describe('shared jersey number workflow', () => {
     draft.value.players[2].jerseyNumber = '7'
 
     expect(await jersey.save()).toBe(true)
-    expect(saveJerseyNumbers).toHaveBeenCalledWith('team', [
-      { position: 2, name: 'Sam', expected: '2', number: '08' },
-    ])
+    expect(saveJerseyNumbers).toHaveBeenCalledWith('team', [{ position: 2, name: 'Sam', expected: '2', number: '08' }])
     vi.mocked(saveJerseyNumbers).mockClear()
     expect(await jersey.save()).toBe(true)
     expect(saveJerseyNumbers).not.toHaveBeenCalled()
@@ -175,9 +177,7 @@ describe('shared jersey number workflow', () => {
       expect(jersey.error.value).toBeTruthy()
       expect(draft.value.players[0].jerseyNumber).toBe('4')
       expect(await jersey.save()).toBe(true)
-      expect(saveJerseyNumbers).toHaveBeenCalledWith('team', [
-        { position: 1, name: 'Sam', expected: '1', number: '4' },
-      ])
+      expect(saveJerseyNumbers).toHaveBeenCalledWith('team', [{ position: 1, name: 'Sam', expected: '1', number: '4' }])
     } finally {
       log.mockRestore()
     }

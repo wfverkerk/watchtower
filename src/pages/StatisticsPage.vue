@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reportError } from '../services/logger'
 import PageHeader from '../ui/PageHeader.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppNotice from '../ui/AppNotice.vue'
@@ -16,9 +17,18 @@ import type { MatchLink } from '../services/matchEventLog'
 import { isSupabaseConfigured } from '../services/supabaseClient'
 import { setLiveMatchTracker } from '../services/sharedMatch'
 import {
-  finishStatisticsMatch, joinStatisticsTeam, linkStatisticsPlayer, loadMatchScorers, loadStatisticsHistory,
-  loadStatisticsRoster, loadStatisticsTeams, selectOfficialScorer,
-  type MatchScorers, type StatisticsMatch, type StatisticsPlayer, type StatisticsTeam,
+  finishStatisticsMatch,
+  joinStatisticsTeam,
+  linkStatisticsPlayer,
+  loadMatchScorers,
+  loadStatisticsHistory,
+  loadStatisticsRoster,
+  loadStatisticsTeams,
+  selectOfficialScorer,
+  type MatchScorers,
+  type StatisticsMatch,
+  type StatisticsPlayer,
+  type StatisticsTeam,
 } from '../services/statistics'
 
 const props = defineProps<{ matchLink: MatchLink | null; syncStatus: string; currentTeamId?: string }>()
@@ -31,7 +41,9 @@ const roster = ref<StatisticsPlayer[]>([])
 const history = ref<StatisticsMatch[]>([])
 const includePractice = ref(false)
 const practiceCount = computed(() => history.value.filter((match) => match.practice).length)
-const visibleHistory = computed(() => includePractice.value ? history.value : history.value.filter((match) => !match.practice))
+const visibleHistory = computed(() =>
+  includePractice.value ? history.value : history.value.filter((match) => !match.practice),
+)
 const selectedPlayerId = ref('')
 const selectedMetric = ref<PlayerStatKey>('points')
 const trendCount = ref(10)
@@ -53,16 +65,24 @@ const playerGames = computed(() => {
   })
 })
 const totals = computed(() => sumPlayerStats(playerGames.value.map((item) => item.stats)))
-const trend = computed(() => [...playerGames.value].sort((a, b) => {
-  const first = a.match.matchDate ?? a.match.finishedAt.slice(0, 10)
-  const second = b.match.matchDate ?? b.match.finishedAt.slice(0, 10)
-  return first.localeCompare(second) || a.match.finishedAt.localeCompare(b.match.finishedAt)
-}).slice(-trendCount.value))
+const trend = computed(() =>
+  [...playerGames.value]
+    .sort((a, b) => {
+      const first = a.match.matchDate ?? a.match.finishedAt.slice(0, 10)
+      const second = b.match.matchDate ?? b.match.finishedAt.slice(0, 10)
+      return first.localeCompare(second) || a.match.finishedAt.localeCompare(b.match.finishedAt)
+    })
+    .slice(-trendCount.value),
+)
 const maxTrend = computed(() => Math.max(1, ...trend.value.map((item) => item.stats[selectedMetric.value])))
-const trendPoints = computed(() => trend.value.map((item, index) => {
-  const x = trend.value.length === 1 ? 50 : 5 + index * 90 / (trend.value.length - 1)
-  return `${x},${90 - item.stats[selectedMetric.value] * 80 / maxTrend.value}`
-}).join(' '))
+const trendPoints = computed(() =>
+  trend.value
+    .map((item, index) => {
+      const x = trend.value.length === 1 ? 50 : 5 + (index * 90) / (trend.value.length - 1)
+      return `${x},${90 - (item.stats[selectedMetric.value] * 80) / maxTrend.value}`
+    })
+    .join(' '),
+)
 
 function displayPlayer(player: StatisticsPlayer) {
   return player.name || `#${player.jerseyNumber}`
@@ -81,7 +101,7 @@ async function run(action: () => Promise<void>) {
   try {
     await action()
   } catch (reason) {
-    console.error('Statistics operation failed.', reason)
+    reportError('Statistics operation failed.', reason)
     error.value = !isSupabaseConfigured() ? t('sync.notConfigured') : errorMessage(reason)
   } finally {
     busy.value = false
@@ -100,9 +120,16 @@ async function refreshTeams() {
 }
 
 async function refreshScorers() {
-  if (!props.matchLink) { scorers.value = null; return }
+  if (!props.matchLink) {
+    scorers.value = null
+    return
+  }
   scorers.value = await loadMatchScorers(props.matchLink.matchId)
-  scorerId.value = scorers.value.scorerId ?? scorers.value.officialTrackerId ?? scorers.value.liveTrackerId ?? props.matchLink.trackerId
+  scorerId.value =
+    scorers.value.scorerId ??
+    scorers.value.officialTrackerId ??
+    scorers.value.liveTrackerId ??
+    props.matchLink.trackerId
   liveScorerId.value = scorers.value.liveTrackerId ?? ''
   if (scorers.value.finishedAt) emit('finished')
 }
@@ -110,7 +137,11 @@ async function refreshScorers() {
 async function refreshTeam() {
   const current = teamId.value
   const token = ++request
-  if (!current) { roster.value = []; history.value = []; return }
+  if (!current) {
+    roster.value = []
+    history.value = []
+    return
+  }
   const [players, matches] = await Promise.all([loadStatisticsRoster(current), loadStatisticsHistory(current)])
   if (token !== request) return
   roster.value = players
@@ -118,17 +149,31 @@ async function refreshTeam() {
   if (!players.some((player) => player.id === selectedPlayerId.value)) selectedPlayerId.value = players[0]?.id ?? ''
 }
 
-onMounted(() => { void run(async () => { await refreshTeams(); await refreshTeam(); await refreshScorers() }) })
-watch(teamId, () => { void run(refreshTeam) })
-watch(() => props.matchLink?.matchId, () => {
-  if (busy.value) scorerRefreshPending = true
-  else void run(refreshScorers)
+onMounted(() => {
+  void run(async () => {
+    await refreshTeams()
+    await refreshTeam()
+    await refreshScorers()
+  })
 })
-watch(() => props.syncStatus, (status) => {
-  if (status !== 'synced' || !props.matchLink) return
-  if (busy.value) scorerRefreshPending = true
-  else void run(refreshScorers)
+watch(teamId, () => {
+  void run(refreshTeam)
 })
+watch(
+  () => props.matchLink?.matchId,
+  () => {
+    if (busy.value) scorerRefreshPending = true
+    else void run(refreshScorers)
+  },
+)
+watch(
+  () => props.syncStatus,
+  (status) => {
+    if (status !== 'synced' || !props.matchLink) return
+    if (busy.value) scorerRefreshPending = true
+    else void run(refreshScorers)
+  },
+)
 
 async function joinTeam() {
   await run(async () => {
@@ -144,7 +189,10 @@ async function finishMatch() {
   const link = props.matchLink
   if (!link || !teamId.value || !scorerId.value) return
   const scorer = scorers.value?.scorers.find((item) => item.id === scorerId.value)
-  if (!window.confirm(t('statistics.finishConfirm', { team: selectedTeam.value?.name ?? '', scorer: scorer?.name ?? '' }))) return
+  if (
+    !window.confirm(t('statistics.finishConfirm', { team: selectedTeam.value?.name ?? '', scorer: scorer?.name ?? '' }))
+  )
+    return
   await run(async () => {
     await finishStatisticsMatch(link.matchId, teamId.value, scorerId.value)
     emit('match-completed')
@@ -186,7 +234,9 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
 </script>
 
 <template>
-  <section class="statistics-page [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-2 [&_select]:text-ink">
+  <section
+    class="statistics-page [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-2 [&_select]:text-ink"
+  >
     <PageHeader :eyebrow="t('statistics.eyebrow')" :title="t('statistics.title')">
       <AppButton @click="emit('close')">{{ t('statistics.back') }}</AppButton>
     </PageHeader>

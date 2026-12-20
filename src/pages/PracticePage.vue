@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reportError } from '../services/logger'
 import PageHeader from '../ui/PageHeader.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppCard from '../ui/AppCard.vue'
@@ -27,7 +28,7 @@ async function reloadLocalMatches() {
     localMatches.value = await loadDurableLocalMatches()
     localError.value = ''
   } catch (reason) {
-    console.error('Failed to load local matches.', reason)
+    reportError('Failed to load local matches.', reason)
     localError.value = t('sessions.localLoadError')
   }
 }
@@ -37,7 +38,7 @@ async function refreshSessions() {
   try {
     sessions.value = await listMatchSessions(true)
   } catch (reason) {
-    console.error('Failed to load match sessions.', reason)
+    reportError('Failed to load match sessions.', reason)
     error.value = `${t('sessions.loadError')}: ${errorMessage(reason)}`
   }
 }
@@ -46,8 +47,14 @@ function matchingSessions(match: LocalMatch) {
   const startsAt = match.game.matchInfo?.startsAt
   if (!startsAt) return []
   const names = match.game.teams.map((team) => team.name.trim().toLocaleLowerCase()).sort()
-  return sessions.value.filter((session) => Date.parse(session.startsAt) === Date.parse(startsAt)
-    && session.teams.map((team) => team.name.trim().toLocaleLowerCase()).sort().every((name, index) => name === names[index]))
+  return sessions.value.filter(
+    (session) =>
+      Date.parse(session.startsAt) === Date.parse(startsAt) &&
+      session.teams
+        .map((team) => team.name.trim().toLocaleLowerCase())
+        .sort()
+        .every((name, index) => name === names[index]),
+  )
 }
 
 async function addToStatistics(match: LocalMatch) {
@@ -55,7 +62,7 @@ async function addToStatistics(match: LocalMatch) {
   try {
     await addPracticeMatchToStatistics(match.id)
   } catch (reason) {
-    console.error('Failed to add the practice game to the statistics.', reason)
+    reportError('Failed to add the practice game to the statistics.', reason)
     statisticsErrors.value[match.id] = errorMessage(reason)
   }
   await reloadLocalMatches()
@@ -72,7 +79,7 @@ async function submit(match: LocalMatch) {
     if (isPracticeGame(match.game)) await addToStatistics(match)
     await refreshSessions()
   } catch (reason) {
-    console.error('Failed to submit local match.', reason)
+    reportError('Failed to submit local match.', reason)
     error.value = errorMessage(reason)
     await reloadLocalMatches()
   } finally {
@@ -108,7 +115,9 @@ onMounted(async () => {
     <AppCard class="practice-card" :title="t('sessions.practiceTitle')">
       <p class="statistics-hint">{{ t('sessions.practiceHint') }}</p>
       <div class="session-actions flex flex-wrap gap-2">
-        <AppButton variant="primary" :disabled="hasCurrentGame" @click="emit('start')">{{ t('sessions.practiceStart') }}</AppButton>
+        <AppButton variant="primary" :disabled="hasCurrentGame" @click="emit('start')">{{
+          t('sessions.practiceStart')
+        }}</AppButton>
       </div>
       <p v-if="hasCurrentGame" class="statistics-hint">{{ t('sessions.finishFirst') }}</p>
     </AppCard>
@@ -117,25 +126,42 @@ onMounted(async () => {
       <div v-for="match in localMatches" :key="match.id" class="session-row grid gap-1.5 border-t border-line py-3.5">
         <strong>{{ fullTeamName(match.game.teams[0]) }} – {{ fullTeamName(match.game.teams[1]) }}</strong>
         <span>{{ match.game.matchInfo?.date }} {{ match.game.matchInfo?.startTime }}</span>
-        <span v-if="isPracticeGame(match.game)" class="session-status practice-badge justify-self-start rounded-full bg-line px-2.5 py-0.5 text-xs font-bold">{{ t('sessions.practiceBadge') }}</span>
+        <span
+          v-if="isPracticeGame(match.game)"
+          class="session-status practice-badge justify-self-start rounded-full bg-line px-2.5 py-0.5 text-xs font-bold"
+          >{{ t('sessions.practiceBadge') }}</span
+        >
         <template v-if="match.submission?.resultMatchId">
-          <span class="statistics-hint">{{ t(match.submission.statisticsTeamId ? 'sessions.practiceInStatistics' : 'sessions.submitted') }}</span>
+          <span class="statistics-hint">{{
+            t(match.submission.statisticsTeamId ? 'sessions.practiceInStatistics' : 'sessions.submitted')
+          }}</span>
           <template v-if="isPracticeGame(match.game) && !match.submission.statisticsTeamId">
-            <p v-if="statisticsErrors[match.id]" class="statistics-hint" role="alert">{{ statisticsErrors[match.id] }}</p>
+            <p v-if="statisticsErrors[match.id]" class="statistics-hint" role="alert">
+              {{ statisticsErrors[match.id] }}
+            </p>
             <p class="statistics-hint">{{ t('sessions.practiceStatisticsHint') }}</p>
-            <AppButton :disabled="!configured || !!submitting" @click="retryStatistics(match)">{{ t('sessions.practiceAddToStatistics') }}</AppButton>
+            <AppButton :disabled="!configured || !!submitting" @click="retryStatistics(match)">{{
+              t('sessions.practiceAddToStatistics')
+            }}</AppButton>
           </template>
         </template>
         <template v-else>
-          <label v-if="!isPracticeGame(match.game)" class="match-sync-field">{{ t('sessions.submitTarget') }}
+          <label v-if="!isPracticeGame(match.game)" class="match-sync-field"
+            >{{ t('sessions.submitTarget') }}
             <select v-model="targets[match.id]" :disabled="!!match.submission || !configured">
               <option value="new">{{ t('sessions.submitNew') }}</option>
               <option v-for="session in matchingSessions(match)" :key="session.id" :value="session.id">
-                {{ session.teams[0]?.name }} – {{ session.teams[1]?.name }} · {{ new Date(session.startsAt).toLocaleString() }}
+                {{ session.teams[0]?.name }} – {{ session.teams[1]?.name }} ·
+                {{ new Date(session.startsAt).toLocaleString() }}
               </option>
             </select>
           </label>
-          <AppButton variant="primary" :disabled="!configured || !!submitting || !match.game.matchInfo?.startsAt" @click="submit(match)">{{ t('sessions.submit') }}</AppButton>
+          <AppButton
+            variant="primary"
+            :disabled="!configured || !!submitting || !match.game.matchInfo?.startsAt"
+            @click="submit(match)"
+            >{{ t('sessions.submit') }}</AppButton
+          >
           <span v-if="!match.game.matchInfo?.startsAt" class="statistics-hint">{{ t('sessions.missingStart') }}</span>
         </template>
       </div>

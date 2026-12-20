@@ -31,21 +31,25 @@ const emit = defineEmits<{
     :close-label="t('lineup.cancel')"
     @close="emit('cancel')"
   >
-      <p class="lineup-count">{{ t('lineup.selectedCount', { count: selectedPlayerIds.length }) }}</p>
-      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-      <PlayerSelectionList
-        class="lineup-player-grid ui-lineup-grid"
-        :players="players"
-        :player-fouls="playerFouls"
-        :selected-ids="selectedPlayerIds"
-        :max-selections="5"
-        @select="emit('toggle', $event)"
-      />
-      <template #footer>
-        <AppButton @click="emit('cancel')">{{ t('lineup.cancel') }}</AppButton>
-        <AppButton variant="primary" :disabled="selectedPlayerIds.length < 2 || selectedPlayerIds.length > 5" @click="emit('save')">
-          {{ t(periodLabel === undefined ? 'lineup.confirm' : 'lineup.startPeriod') }}
-        </AppButton>
-      </template>
+    <p class="lineup-count">{{ t('lineup.selectedCount', { count: selectedPlayerIds.length }) }}</p>
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+    <PlayerSelectionList
+      class="lineup-player-grid ui-lineup-grid"
+      :players="players"
+      :player-fouls="playerFouls"
+      :selected-ids="selectedPlayerIds"
+      :max-selections="5"
+      @select="emit('toggle', $event)"
+    />
+    <template #footer>
+      <AppButton @click="emit('cancel')">{{ t('lineup.cancel') }}</AppButton>
+      <AppButton
+        variant="primary"
+        :disabled="selectedPlayerIds.length < 2 || selectedPlayerIds.length > 5"
+        @click="emit('save')"
+      >
+        {{ t(periodLabel === undefined ? 'lineup.confirm' : 'lineup.startPeriod') }}
+      </AppButton>
+    </template>
   </ResponsiveSheet>
 </template>

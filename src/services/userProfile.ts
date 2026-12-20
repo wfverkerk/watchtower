@@ -14,15 +14,17 @@ export type UserProfile = {
 type StringStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 export function parseUserProfile(value: unknown): UserProfile {
-  if (!isRecord(value)
-    || typeof value.name !== 'string'
-    || !value.name.trim()
-    || (value.description !== undefined && typeof value.description !== 'string')
-    || (typeof value.description === 'string' && value.description.length > 120)
-    || (value.keepScreenAwake !== undefined && typeof value.keepScreenAwake !== 'boolean')
-    || (value.expertMode !== undefined && typeof value.expertMode !== 'boolean')
-    || typeof value.locale !== 'string'
-    || !isAppLocale(value.locale)) {
+  if (
+    !isRecord(value) ||
+    typeof value.name !== 'string' ||
+    !value.name.trim() ||
+    (value.description !== undefined && typeof value.description !== 'string') ||
+    (typeof value.description === 'string' && value.description.length > 120) ||
+    (value.keepScreenAwake !== undefined && typeof value.keepScreenAwake !== 'boolean') ||
+    (value.expertMode !== undefined && typeof value.expertMode !== 'boolean') ||
+    typeof value.locale !== 'string' ||
+    !isAppLocale(value.locale)
+  ) {
     throw new Error('Saved user profile has an invalid format.')
   }
   return {

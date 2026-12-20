@@ -13,15 +13,16 @@ afterEach(() => {
 
 function mount(onConfirm: (side: string) => void) {
   app = createApp({
-    render: () => h(JoinSidePicker, {
-      homeName: 'MSE-1',
-      awayName: 'VSE-1',
-      homeClub: 'Monta',
-      awayClub: 'Vereniging',
-      homeLogoUrl: 'https://cdn.test/monta.png',
-      awayLogoUrl: 'https://cdn.test/vereniging.png',
-      onConfirm,
-    }),
+    render: () =>
+      h(JoinSidePicker, {
+        homeName: 'MSE-1',
+        awayName: 'VSE-1',
+        homeClub: 'Monta',
+        awayClub: 'Vereniging',
+        homeLogoUrl: 'https://cdn.test/monta.png',
+        awayLogoUrl: 'https://cdn.test/vereniging.png',
+        onConfirm,
+      }),
   })
   const host = document.body.appendChild(document.createElement('div'))
   app.mount(host)
@@ -32,7 +33,9 @@ describe('join side picker', () => {
   it('keeps continue disabled until a team is tapped, then confirms that side', async () => {
     const onConfirm = vi.fn()
     const host = mount(onConfirm)
-    const continueButton = [...host.querySelectorAll('button')].find((button) => button.classList.contains('match-sync-primary'))!
+    const continueButton = [...host.querySelectorAll('button')].find((button) =>
+      button.classList.contains('match-sync-primary'),
+    )!
     expect(continueButton.disabled).toBe(true)
 
     const options = host.querySelectorAll<HTMLButtonElement>('.join-side-option')

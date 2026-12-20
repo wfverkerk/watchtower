@@ -2,8 +2,10 @@ import type { GameState, Player } from '../domain/game'
 import type { TeamProfile, TeamProfilePlayer } from './teamProfiles'
 
 function findPlayer(players: Player[], teamId: string, id: string) {
-  return players.find((player) => player.teamId === teamId && player.id === id)
-    ?? players.find((player) => player.teamId === teamId && player.id === `${teamId}-${id}`)
+  return (
+    players.find((player) => player.teamId === teamId && player.id === id) ??
+    players.find((player) => player.teamId === teamId && player.id === `${teamId}-${id}`)
+  )
 }
 
 export function createGameRosterDraft(game: GameState, profile: TeamProfile): TeamProfile {
@@ -14,18 +16,25 @@ export function createGameRosterDraft(game: GameState, profile: TeamProfile): Te
     const existing = findPlayer(game.players, teamId, player.id)
     if (existing && matched.has(existing.id)) return []
     if (existing) matched.add(existing.id)
-    return [{
-      ...player,
-      ...(existing ? { name: existing.name, jerseyNumber: existing.jerseyNumber } : {}),
-      ...(existing?.statisticsPrivate ? { statisticsPrivate: true } : {}),
-      isParticipating: existing
-        ? existing.isParticipating !== false
-        : !hasExistingRoster && player.isParticipating,
-      isOnCourt: existing?.isOnCourt ?? false,
-    }]
+    return [
+      {
+        ...player,
+        ...(existing ? { name: existing.name, jerseyNumber: existing.jerseyNumber } : {}),
+        ...(existing?.statisticsPrivate ? { statisticsPrivate: true } : {}),
+        isParticipating: existing ? existing.isParticipating !== false : !hasExistingRoster && player.isParticipating,
+        isOnCourt: existing?.isOnCourt ?? false,
+      },
+    ]
   })
   for (const player of game.players.filter((item) => item.teamId === teamId && !matched.has(item.id))) {
-    players.push({ id: player.id, name: player.name, jerseyNumber: player.jerseyNumber, isParticipating: player.isParticipating !== false, isOnCourt: player.isOnCourt, ...(player.statisticsPrivate ? { statisticsPrivate: true } : {}) })
+    players.push({
+      id: player.id,
+      name: player.name,
+      jerseyNumber: player.jerseyNumber,
+      isParticipating: player.isParticipating !== false,
+      isOnCourt: player.isOnCourt,
+      ...(player.statisticsPrivate ? { statisticsPrivate: true } : {}),
+    })
   }
   return { ...profile, players }
 }
@@ -44,9 +53,10 @@ export function applyGameRoster(game: GameState, profile: TeamProfile): Player[]
       isOnCourt: false,
     }
     if (!existing) updated.push(player)
-    player.name = (person.statisticsPrivate || player.statisticsPrivate)
-      ? `Speler ${person.jerseyNumber || player.jerseyNumber}`
-      : person.name.trim() || player.name
+    player.name =
+      person.statisticsPrivate || player.statisticsPrivate
+        ? `Speler ${person.jerseyNumber || player.jerseyNumber}`
+        : person.name.trim() || player.name
     player.isParticipating = person.isParticipating
     if (!person.isParticipating) player.isOnCourt = false
     player.jerseyNumber = person.jerseyNumber || player.jerseyNumber

@@ -89,7 +89,9 @@ describe('legacy localStorage shared match event log', () => {
     storage.setItem(matchEventsStorageKey, corruptQueue)
 
     expect(loadMatchEvents(storage)).toEqual([valid])
-    expect(JSON.parse(JSON.parse(storage.getItem(invalidMatchEventsStorageKey) ?? '{}').raw)).toEqual([{ id: 'invalid' }])
+    expect(JSON.parse(JSON.parse(storage.getItem(invalidMatchEventsStorageKey) ?? '{}').raw)).toEqual([
+      { id: 'invalid' },
+    ])
     expect(loadMatchEvents(storage)).toEqual([valid])
   })
 
@@ -105,14 +107,24 @@ describe('legacy localStorage shared match event log', () => {
   it('syncs queued events for previous matches without removing other trackers’ events', async () => {
     const storage = createStorage()
     const uploaded: MatchEvent[][] = []
-    appendMatchEvents([
-      createEvent({ id: 'old', matchId: 'match-old' }),
-      createEvent({ id: 'current', matchId: 'match-1' }),
-      createEvent({ id: 'other', matchId: 'match-2', trackerId: 'tracker-2' }),
-    ], storage)
+    appendMatchEvents(
+      [
+        createEvent({ id: 'old', matchId: 'match-old' }),
+        createEvent({ id: 'current', matchId: 'match-1' }),
+        createEvent({ id: 'other', matchId: 'match-2', trackerId: 'tracker-2' }),
+      ],
+      storage,
+    )
 
-    await expect(syncQueuedMatchEvents('tracker-1', async (events) => { uploaded.push(events) }, storage))
-      .rejects.toThrow('different tracker')
+    await expect(
+      syncQueuedMatchEvents(
+        'tracker-1',
+        async (events) => {
+          uploaded.push(events)
+        },
+        storage,
+      ),
+    ).rejects.toThrow('different tracker')
 
     expect(uploaded.map((batch) => batch.map((event) => event.id))).toEqual([['old'], ['current']])
     expect(loadMatchEvents(storage).map((event) => event.id)).toEqual(['other'])
@@ -120,14 +132,20 @@ describe('legacy localStorage shared match event log', () => {
 
   it('keeps failed batches and continues syncing other matches', async () => {
     const storage = createStorage()
-    appendMatchEvents([
-      createEvent({ id: 'old', matchId: 'match-old' }),
-      createEvent({ id: 'current', matchId: 'match-1' }),
-    ], storage)
+    appendMatchEvents(
+      [createEvent({ id: 'old', matchId: 'match-old' }), createEvent({ id: 'current', matchId: 'match-1' })],
+      storage,
+    )
 
-    await expect(syncQueuedMatchEvents('tracker-1', async (events) => {
-      if (events[0].matchId === 'match-old') throw new Error('upload failed')
-    }, storage)).rejects.toThrow('upload failed')
+    await expect(
+      syncQueuedMatchEvents(
+        'tracker-1',
+        async (events) => {
+          if (events[0].matchId === 'match-old') throw new Error('upload failed')
+        },
+        storage,
+      ),
+    ).rejects.toThrow('upload failed')
 
     expect(loadMatchEvents(storage).map((event) => event.id)).toEqual(['old'])
   })

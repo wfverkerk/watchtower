@@ -16,10 +16,9 @@ export function flattenedMessages(): CopyEntry[] {
       const commonKey = canonicalCopyKey(key)
       if (commonKey.startsWith('common.')) {
         if (!commonEntries.has(commonKey)) {
-          const translations = Object.fromEntries(appLocales.map((locale) => [
-            locale,
-            readMessage(locale, key),
-          ])) as Record<AppLocale, string>
+          const translations = Object.fromEntries(
+            appLocales.map((locale) => [locale, readMessage(locale, key)]),
+          ) as Record<AppLocale, string>
           commonEntries.set(commonKey, { key: commonKey, translations })
         }
         return
@@ -27,7 +26,8 @@ export function flattenedMessages(): CopyEntry[] {
       result.push({ key, translations: readTranslations(key) })
       return
     }
-    for (const child of Object.keys(value)) visit((value as Record<string, unknown>)[child], key ? `${key}.${child}` : child)
+    for (const child of Object.keys(value))
+      visit((value as Record<string, unknown>)[child], key ? `${key}.${child}` : child)
   }
   visit(messages.en, '')
   const commonKeys = Object.keys(commonCopyAliases)
@@ -47,8 +47,5 @@ export function readMessage(locale: AppLocale, key: string) {
 }
 
 function readTranslations(key: string) {
-  return Object.fromEntries(appLocales.map((locale) => [
-    locale,
-    readMessage(locale, key),
-  ])) as Record<AppLocale, string>
+  return Object.fromEntries(appLocales.map((locale) => [locale, readMessage(locale, key)])) as Record<AppLocale, string>
 }

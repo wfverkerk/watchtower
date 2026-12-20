@@ -17,14 +17,27 @@ describe('activity entries', () => {
       { id: 'away', name: 'Away team', color: '#5d72d9' },
     ]
     const action = (id: string, teamId: string, createdAt: number): GameAction => ({
-      id, teamId, createdAt, playerId: teamId === 'home' ? 'p1' : null, type: 'score', value: 1,
+      id,
+      teamId,
+      createdAt,
+      playerId: teamId === 'home' ? 'p1' : null,
+      type: 'score',
+      value: 1,
     })
     const recent = ref<RecentAction[]>([{ action: action('old', 'home', 1), assistName: '' }])
     app = createApp({
-      render: () => h(ActivityPanel, {
-        teams, recentActions: recent.value, timeline: [], youth: false, teamStats: [], players: [],
-        playerName: () => 'Alex', canUndo: true, playerFouls: {},
-      }),
+      render: () =>
+        h(ActivityPanel, {
+          teams,
+          recentActions: recent.value,
+          timeline: [],
+          youth: false,
+          teamStats: [],
+          players: [],
+          playerName: () => 'Alex',
+          canUndo: true,
+          playerFouls: {},
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     await nextTick()
@@ -44,16 +57,33 @@ describe('activity entries', () => {
 
   it('shows mockup labels in action-first order', () => {
     app = createApp({
-      render: () => h(ActivityPanel, {
-        teams: [{ id: 'home', name: 'Home', color: '#f26a36' }],
-        recentActions: [{
-          action: { id: 'foul', playerId: 'p1', teamId: 'home', type: 'foul', value: 1, createdAt: 1, foulType: 'P' },
-          assistName: '',
-          personalFoulNumber: 2,
-        }],
-        timeline: [], youth: false, teamStats: [], playerName: () => 'Alex', playerNumber: () => '23',
-        canUndo: false, playerFouls: { p1: 2 }, mockupLabels: true,
-      }),
+      render: () =>
+        h(ActivityPanel, {
+          teams: [{ id: 'home', name: 'Home', color: '#f26a36' }],
+          recentActions: [
+            {
+              action: {
+                id: 'foul',
+                playerId: 'p1',
+                teamId: 'home',
+                type: 'foul',
+                value: 1,
+                createdAt: 1,
+                foulType: 'P',
+              },
+              assistName: '',
+              personalFoulNumber: 2,
+            },
+          ],
+          timeline: [],
+          youth: false,
+          teamStats: [],
+          playerName: () => 'Alex',
+          playerNumber: () => '23',
+          canUndo: false,
+          playerFouls: { p1: 2 },
+          mockupLabels: true,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -66,22 +96,49 @@ describe('activity entries', () => {
 
   it('uses compact rebound, substitution and period markers', () => {
     app = createApp({
-      render: () => h(ActivityPanel, {
-        teams: [{ id: 'home', name: 'Home', color: '#f26a36' }],
-        recentActions: [
-          { action: { id: 'rebound', playerId: 'p1', teamId: 'home', type: 'defensive_rebound', value: 1, createdAt: 3 }, assistName: '' },
-        ],
-        timeline: [
-          { id: 'substitution', type: 'substitution', period: 2, createdAt: 2, out: [], in: [{ id: 'p1', name: 'Alex', jerseyNumber: '23' }] },
-          { id: 'period', type: 'period_start', period: 2, createdAt: 1 },
-        ],
-        youth: false, teamStats: [], playerName: () => 'Alex', playerNumber: () => '23',
-        canUndo: false, playerFouls: {}, mockupLabels: true,
-      }),
+      render: () =>
+        h(ActivityPanel, {
+          teams: [{ id: 'home', name: 'Home', color: '#f26a36' }],
+          recentActions: [
+            {
+              action: {
+                id: 'rebound',
+                playerId: 'p1',
+                teamId: 'home',
+                type: 'defensive_rebound',
+                value: 1,
+                createdAt: 3,
+              },
+              assistName: '',
+            },
+          ],
+          timeline: [
+            {
+              id: 'substitution',
+              type: 'substitution',
+              period: 2,
+              createdAt: 2,
+              out: [],
+              in: [{ id: 'p1', name: 'Alex', jerseyNumber: '23' }],
+            },
+            { id: 'period', type: 'period_start', period: 2, createdAt: 1 },
+          ],
+          youth: false,
+          teamStats: [],
+          playerName: () => 'Alex',
+          playerNumber: () => '23',
+          canUndo: false,
+          playerFouls: {},
+          mockupLabels: true,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    expect(Array.from(document.querySelectorAll('.activity-action-icon')).map((item) => item.textContent)).toEqual(['REB', 'SUB', '◷'])
+    expect(Array.from(document.querySelectorAll('.activity-action-icon')).map((item) => item.textContent)).toEqual([
+      'REB',
+      'SUB',
+      '◷',
+    ])
     expect(document.querySelectorAll('.activity-period')).toHaveLength(1)
   })
 })

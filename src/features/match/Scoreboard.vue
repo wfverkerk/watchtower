@@ -32,7 +32,9 @@ const periodText = computed(() => {
   const period = props.period ?? 0
   if (period <= 0) return ''
   if (props.mockupLabels) return periodLabel(period)
-  return !props.youth || period > regulationPeriods(props.youth) ? formatPeriod(period, props.youth, true) : String(period)
+  return !props.youth || period > regulationPeriods(props.youth)
+    ? formatPeriod(period, props.youth, true)
+    : String(period)
 })
 
 const startLabelLines = computed(() => {
@@ -46,9 +48,13 @@ const scoreNotifications = ref<ScoreNotification[]>([])
 const periodPopoverOpen = ref(false)
 const periodControl = ref<HTMLElement | null>(null)
 const periodToggle = ref<HTMLButtonElement | null>(null)
-watch(() => props.scoreNotification, (notification) => {
-  if (notification) scoreNotifications.value.push(notification)
-}, { flush: 'sync' })
+watch(
+  () => props.scoreNotification,
+  (notification) => {
+    if (notification) scoreNotifications.value.push(notification)
+  },
+  { flush: 'sync' },
+)
 
 function removeNotification(id: number) {
   scoreNotifications.value = scoreNotifications.value.filter((notification) => notification.id !== id)
@@ -92,7 +98,7 @@ const emit = defineEmits<{
   'new-match': []
   'next-period': []
   'finish-match': []
-  'back': []
+  back: []
 }>()
 
 function startNextPeriod() {
@@ -107,7 +113,11 @@ function finishMatch() {
 </script>
 
 <template>
-  <section class="scoreboard panel grid min-h-0 grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] items-center px-6 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] max-sm:px-2.5 max-sm:py-2" :class="{ 'scoreboard-pregame': !gameStarted && !matchFinished && !readOnly }" :aria-label="t('scoreboard.label')">
+  <section
+    class="scoreboard panel grid min-h-0 grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] items-center px-6 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] max-sm:px-2.5 max-sm:py-2"
+    :class="{ 'scoreboard-pregame': !gameStarted && !matchFinished && !readOnly }"
+    :aria-label="t('scoreboard.label')"
+  >
     <button
       v-if="backLabel"
       class="scoreboard-back-button"
@@ -118,11 +128,26 @@ function finishMatch() {
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
     </button>
-    <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
+    <TeamScore
+      :team="teams[0]"
+      side="home"
+      :points="scores[0]?.points ?? 0"
+      :fouls="teamFouls[teams[0].id] ?? 0"
+      :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)"
+      :read-only="readOnly"
+      @color-change="(id, color) => emit('team-color-change', id, color)"
+      @notification-end="removeNotification"
+    />
     <div class="score-middle flex min-w-0 flex-col items-center gap-0.5">
       <div class="score-status flex flex-wrap items-center justify-center gap-1">
-        <span class="live-pill inline-flex items-center gap-1.5 rounded-3xl border border-line px-2 py-1 text-3xs font-bold tracking-[0.8px] text-muted [&.active]:border-[#9f6048] [&.active]:bg-[#422d28] [&.active]:text-[#ffe3d7]" :class="{ active: gameStarted }">
-          <span class="size-1.5 rounded-full bg-[#c6c4bd] [.active_&]:bg-orange [.active_&]:shadow-[0_0_0_3px_#f26a3620]"></span>{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
+        <span
+          class="live-pill inline-flex items-center gap-1.5 rounded-3xl border border-line px-2 py-1 text-3xs font-bold tracking-[0.8px] text-muted [&.active]:border-[#9f6048] [&.active]:bg-[#422d28] [&.active]:text-[#ffe3d7]"
+          :class="{ active: gameStarted }"
+        >
+          <span
+            class="size-1.5 rounded-full bg-[#c6c4bd] [.active_&]:bg-orange [.active_&]:shadow-[0_0_0_3px_#f26a3620]"
+          ></span
+          >{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
         </span>
       </div>
       <div v-if="periodText" ref="periodControl" class="period-control">
@@ -134,7 +159,9 @@ function finishMatch() {
           :aria-expanded="periodPopoverOpen ? 'true' : 'false'"
           aria-controls="period-score-popover"
           @click="periodPopoverOpen = !periodPopoverOpen"
-        >{{ periodText }}</button>
+        >
+          {{ periodText }}
+        </button>
         <span v-else class="score-period font-display text-3xl leading-none font-bold text-ink">{{ periodText }}</span>
 
         <div
@@ -146,10 +173,22 @@ function finishMatch() {
         >
           <div class="period-popover-heading">
             <strong>{{ mockupLabels ? 'Period scores' : t('scoreboard.label') }}</strong>
-            <button class="period-popover-close" type="button" :aria-label="mockupLabels ? 'Close' : t('teamSetup.cancel')" @click="closePeriodPopover(true)">×</button>
+            <button
+              class="period-popover-close"
+              type="button"
+              :aria-label="mockupLabels ? 'Close' : t('teamSetup.cancel')"
+              @click="closePeriodPopover(true)"
+            >
+              ×
+            </button>
           </div>
           <div class="period-score-list">
-            <div v-for="entry in periodScores ?? []" :key="entry.period" class="period-score-row" :class="{ 'is-current': entry.period === period }">
+            <div
+              v-for="entry in periodScores ?? []"
+              :key="entry.period"
+              class="period-score-row"
+              :class="{ 'is-current': entry.period === period }"
+            >
               <span>{{ periodLabel(entry.period) }}</span>
               <strong>{{ entry.scores[0]?.points ?? 0 }}</strong>
               <i aria-hidden="true">–</i>
@@ -157,10 +196,28 @@ function finishMatch() {
             </div>
           </div>
           <div class="period-popover-actions">
-            <button v-if="period !== 0 && !matchFinished" class="period-popover-primary" type="button" @click="startNextPeriod">
-              {{ mockupLabels ? 'Start next period' : t(period !== undefined && period >= regulationPeriods(youth) ? 'scoreboard.nextOvertime' : 'scoreboard.nextPeriod') }}
+            <button
+              v-if="period !== 0 && !matchFinished"
+              class="period-popover-primary"
+              type="button"
+              @click="startNextPeriod"
+            >
+              {{
+                mockupLabels
+                  ? 'Start next period'
+                  : t(
+                      period !== undefined && period >= regulationPeriods(youth)
+                        ? 'scoreboard.nextOvertime'
+                        : 'scoreboard.nextPeriod',
+                    )
+              }}
             </button>
-            <button v-if="canFinishMatch && !matchFinished" class="period-popover-finish" type="button" @click="finishMatch">
+            <button
+              v-if="canFinishMatch && !matchFinished"
+              class="period-popover-finish"
+              type="button"
+              @click="finishMatch"
+            >
               {{ mockupLabels ? 'Close match' : t('statistics.finishMatch') }}
             </button>
           </div>
@@ -177,17 +234,47 @@ function finishMatch() {
             <span v-for="line in startLabelLines" :key="line">{{ line }}</span>
           </span>
         </button>
-        <button v-if="!mockupLabels && period !== 0 && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('next-period')">
-          {{ t(period !== undefined && period >= regulationPeriods(youth) ? 'scoreboard.nextOvertime' : 'scoreboard.nextPeriod') }}
+        <button
+          v-if="!mockupLabels && period !== 0 && !matchFinished"
+          class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2"
+          type="button"
+          @click="emit('next-period')"
+        >
+          {{
+            t(
+              period !== undefined && period >= regulationPeriods(youth)
+                ? 'scoreboard.nextOvertime'
+                : 'scoreboard.nextPeriod',
+            )
+          }}
         </button>
-        <button v-if="!mockupLabels && canFinishMatch && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('finish-match')">
+        <button
+          v-if="!mockupLabels && canFinishMatch && !matchFinished"
+          class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2"
+          type="button"
+          @click="emit('finish-match')"
+        >
           {{ t('statistics.finishMatch') }}
         </button>
-        <button v-if="canStartNewMatch" class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('new-match')">
+        <button
+          v-if="canStartNewMatch"
+          class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2"
+          type="button"
+          @click="emit('new-match')"
+        >
           {{ t('teamSetup.newGame') }}
         </button>
       </template>
     </div>
-    <TeamScore :team="teams[1]" side="away" :points="scores[1]?.points ?? 0" :fouls="teamFouls[teams[1].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[1].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
+    <TeamScore
+      :team="teams[1]"
+      side="away"
+      :points="scores[1]?.points ?? 0"
+      :fouls="teamFouls[teams[1].id] ?? 0"
+      :notifications="scoreNotifications.filter((item) => item.teamId === teams[1].id)"
+      :read-only="readOnly"
+      @color-change="(id, color) => emit('team-color-change', id, color)"
+      @notification-end="removeNotification"
+    />
   </section>
 </template>

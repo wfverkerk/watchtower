@@ -1,6 +1,15 @@
+import { reportError } from '../services/logger'
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import { errorMessage } from '../domain/guards'
-import { gameStartMs, groupByDay, groupTeams, isTestScheduleGame, localDateKey, scheduleBucket, type ScheduleGame } from '../domain/schedule'
+import {
+  gameStartMs,
+  groupByDay,
+  groupTeams,
+  isTestScheduleGame,
+  localDateKey,
+  scheduleBucket,
+  type ScheduleGame,
+} from '../domain/schedule'
 import { useFavoriteTeams } from './useFavoriteTeams'
 import { useOpponentTeams } from './useOpponentTeams'
 import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
@@ -31,50 +40,79 @@ export function useUpcomingGames(options: {
   const simulatedServer = activeServerScenario() !== null
   const localCompletedReport = simulatedServer ? null : loadServerScenario('completed-report')
 
-  const testTeamNames = computed(() => new Set(schedule.value
-    .filter(isTestScheduleGame)
-    .flatMap((game) => [game.homeTeam, game.awayTeam])))
-  const zoebasTeamNames = computed(() => new Set(schedule.value.flatMap((game) => [
-    game.homeClub === 'Zoebas' ? game.homeTeam : null,
-    game.awayClub === 'Zoebas' ? game.awayTeam : null,
-  ]).filter((name): name is string => name !== null)))
-  const teamNames = computed(() => [...new Set(schedule.value.flatMap((game) => [game.homeTeam, game.awayTeam]))]
-    .filter((name) => zoebasTeamNames.value.has(name) && !testTeamNames.value.has(name))
-    .sort((left, right) => left.localeCompare(right)))
+  const testTeamNames = computed(
+    () => new Set(schedule.value.filter(isTestScheduleGame).flatMap((game) => [game.homeTeam, game.awayTeam])),
+  )
+  const zoebasTeamNames = computed(
+    () =>
+      new Set(
+        schedule.value
+          .flatMap((game) => [
+            game.homeClub === 'Zoebas' ? game.homeTeam : null,
+            game.awayClub === 'Zoebas' ? game.awayTeam : null,
+          ])
+          .filter((name): name is string => name !== null),
+      ),
+  )
+  const teamNames = computed(() =>
+    [...new Set(schedule.value.flatMap((game) => [game.homeTeam, game.awayTeam]))]
+      .filter((name) => zoebasTeamNames.value.has(name) && !testTeamNames.value.has(name))
+      .sort((left, right) => left.localeCompare(right)),
+  )
   const teamSections = computed(() => groupTeams(teamNames.value, testTeamNames.value))
-  const favoriteSections = computed(() => teamSections.value.map((section) => ({
-    group: section.group,
-    teams: section.teams.map((name) => ({ key: name, label: name })),
-  })))
+  const favoriteSections = computed(() =>
+    teamSections.value.map((section) => ({
+      group: section.group,
+      teams: section.teams.map((name) => ({ key: name, label: name })),
+    })),
+  )
   const realFavoriteTeams = computed(() => favorites.value.filter((name) => !testTeamNames.value.has(name)))
-  const showMine = computed(() => !options.testMode.value && mode.value === 'mine' && realFavoriteTeams.value.length > 0)
+  const showMine = computed(
+    () => !options.testMode.value && mode.value === 'mine' && realFavoriteTeams.value.length > 0,
+  )
   const visibleSchedule = computed(() => {
-    const scoped = simulatedServer ? schedule.value : [
-      ...schedule.value,
-      ...(options.testMode.value && localCompletedReport ? localCompletedReport.schedule : []),
-    ].filter((game) => isTestScheduleGame(game) === options.testMode.value)
+    const scoped = simulatedServer
+      ? schedule.value
+      : [
+          ...schedule.value,
+          ...(options.testMode.value && localCompletedReport ? localCompletedReport.schedule : []),
+        ].filter((game) => isTestScheduleGame(game) === options.testMode.value)
     return showMine.value
-      ? scoped.filter((game) => realFavoriteTeams.value.includes(game.homeTeam) || realFavoriteTeams.value.includes(game.awayTeam))
+      ? scoped.filter(
+          (game) => realFavoriteTeams.value.includes(game.homeTeam) || realFavoriteTeams.value.includes(game.awayTeam),
+        )
       : scoped
   })
   const selectableTeamNames = computed(() => teamNames.value)
-  const allDraftSelected = computed(() => selectableTeamNames.value.length > 0
-    && selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)))
-  const openGames = computed(() => visibleSchedule.value.filter((game) => {
-    const session = sessionForGame(game)
-    if (activeTimeTravelDays()) return hasOpenSession(game) || scheduleBucket(game, now.value) === 'open'
-    return session ? hasOpenSession(game) : scheduleBucket(game, now.value) === 'open'
-  }))
-  const upcomingDays = computed(() => groupByDay(visibleSchedule.value
-    .filter((game) => !sessionForGame(game) && scheduleBucket(game, now.value) === 'upcoming')))
-  const historyGames = computed(() => visibleSchedule.value
-    .filter((game) => !hasOpenSession(game) && scheduleBucket(game, now.value) === 'history')
-    .sort((left, right) => gameStartMs(right) - gameStartMs(left)))
+  const allDraftSelected = computed(
+    () =>
+      selectableTeamNames.value.length > 0 &&
+      selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)),
+  )
+  const openGames = computed(() =>
+    visibleSchedule.value.filter((game) => {
+      const session = sessionForGame(game)
+      if (activeTimeTravelDays()) return hasOpenSession(game) || scheduleBucket(game, now.value) === 'open'
+      return session ? hasOpenSession(game) : scheduleBucket(game, now.value) === 'open'
+    }),
+  )
+  const upcomingDays = computed(() =>
+    groupByDay(
+      visibleSchedule.value.filter((game) => !sessionForGame(game) && scheduleBucket(game, now.value) === 'upcoming'),
+    ),
+  )
+  const historyGames = computed(() =>
+    visibleSchedule.value
+      .filter((game) => !hasOpenSession(game) && scheduleBucket(game, now.value) === 'history')
+      .sort((left, right) => gameStartMs(right) - gameStartMs(left)),
+  )
   const historyDays = computed(() => groupByDay(historyGames.value))
 
   function sessionForGame(game: ScheduleGame) {
-    return localCompletedReport?.sessions.find((session) => session.scheduleId === game.id)
-      ?? allSessions.value.find((session) => session.scheduleId === game.id)
+    return (
+      localCompletedReport?.sessions.find((session) => session.scheduleId === game.id) ??
+      allSessions.value.find((session) => session.scheduleId === game.id)
+    )
   }
 
   function hasOpenSession(game: ScheduleGame) {
@@ -151,7 +189,7 @@ export function useUpcomingGames(options: {
       schedule.value = await loadSchedule()
       scheduleError.value = ''
     } catch (reason) {
-      console.error('Failed to load the schedule.', reason)
+      reportError('Failed to load the schedule.', reason)
       scheduleError.value = errorMessage(reason)
     }
     void refreshOpponentTeams()
@@ -167,7 +205,7 @@ export function useUpcomingGames(options: {
       error.value = ''
       await refreshSchedule()
     } catch (reason) {
-      console.error('Failed to load match sessions.', reason)
+      reportError('Failed to load match sessions.', reason)
       error.value = errorMessage(reason)
     } finally {
       loading.value = false
@@ -200,9 +238,37 @@ export function useUpcomingGames(options: {
   })
 
   return {
-    error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections,
-    showMine, openGames, upcomingDays, historyGames, historyDays, allDraftSelected,
-    sessionForGame, isCurrentGame, canPick, isLiveGame, isReadyGame, isExpandedDay, refresh,
-    selectAll, selectMine, startEditing, cancelEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
+    error,
+    scheduleError,
+    loading,
+    now,
+    lastRefresh,
+    schedule,
+    allSessions,
+    mode,
+    editing,
+    draftFavorites,
+    favoriteSections,
+    showMine,
+    openGames,
+    upcomingDays,
+    historyGames,
+    historyDays,
+    allDraftSelected,
+    sessionForGame,
+    isCurrentGame,
+    canPick,
+    isLiveGame,
+    isReadyGame,
+    isExpandedDay,
+    refresh,
+    selectAll,
+    selectMine,
+    startEditing,
+    cancelEditing,
+    toggleDraft,
+    pickAllTeams,
+    clearTeams,
+    saveMyTeams,
   }
 }

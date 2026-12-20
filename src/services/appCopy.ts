@@ -1,3 +1,4 @@
+import { reportError } from './logger'
 import { copyOverride, copyOverrides, replaceCopyOverrides } from '../i18n/copyOverrides'
 import { isAppLocale, type AppLocale } from '../i18n/types'
 
@@ -31,7 +32,7 @@ export function loadAppCopyOverrides() {
     const stored = readStoredCopy()
     replaceCopyOverrides(Object.entries(stored).map(([key, translations]) => ({ key, translations })))
   } catch (error) {
-    console.error('Failed to load local copy overrides.', error)
+    reportError('Failed to load local copy overrides.', error)
   }
 }
 

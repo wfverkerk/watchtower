@@ -7,10 +7,7 @@ export const gameStorageKey = 'watchtower-game-v1'
 type GameStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 // PRELAUNCH_LEGACY_STORAGE: remove before the first public deployment.
-export function loadGameState(
-  locale: AppLocale = 'nl',
-  storage: GameStorage = window.localStorage,
-): GameState | null {
+export function loadGameState(locale: AppLocale = 'nl', storage: GameStorage = window.localStorage): GameState | null {
   const savedState = storage.getItem(gameStorageKey)
   return savedState === null ? null : parseGameState(JSON.parse(savedState) as unknown, locale)
 }

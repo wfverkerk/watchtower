@@ -13,8 +13,9 @@ describe('development time travel', () => {
     vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 18, 20, 30).getTime())
     expect(activeTimeTravelDays()).toBe(1)
     const now = new Date(devNow())
-    expect([now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes()])
-      .toEqual([2026, 11, 19, 20, 30])
+    expect([now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes()]).toEqual([
+      2026, 11, 19, 20, 30,
+    ])
   })
 
   it('supports signed day offsets and ignores invalid values', () => {

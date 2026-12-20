@@ -24,13 +24,21 @@ beforeEach(() => {
   const game = createInitialGameState()
   game.players = [{ id: 'home-one', teamId: 'home', name: '', jerseyNumber: '12', isOnCourt: false }]
   game.actions = [{ id: 'action', playerId: 'home-one', teamId: 'home', type: 'score', value: 3, createdAt: 1 }]
-  api.loadStatisticsHistory.mockResolvedValue([{
-    id: 'match', finishedAt: '2026-01-01T10:00:00Z', trackerId: 'scorer',
-    snapshotUpdatedAt: '2026-01-01T10:00:00Z', matchDate: '2026-01-01',
-    game, links: {}, canEdit: true,
-  }])
+  api.loadStatisticsHistory.mockResolvedValue([
+    {
+      id: 'match',
+      finishedAt: '2026-01-01T10:00:00Z',
+      trackerId: 'scorer',
+      snapshotUpdatedAt: '2026-01-01T10:00:00Z',
+      matchDate: '2026-01-01',
+      game,
+      links: {},
+      canEdit: true,
+    },
+  ])
   api.loadMatchScorers.mockResolvedValue({
-    finishedAt: null, officialTrackerId: null,
+    finishedAt: null,
+    officialTrackerId: null,
     scorers: [{ id: 'scorer', name: 'Scorer', updatedAt: '2026-01-01T10:00:00Z' }],
   })
 })
@@ -56,7 +64,14 @@ describe('statistics page', () => {
     const game = createInitialGameState()
     game.players = [{ id: 'home-one', teamId: 'home', name: '', jerseyNumber: '12', isOnCourt: false }]
     game.actions = [{ id: 'action', playerId: 'home-one', teamId: 'home', type: 'score', value: 2, createdAt: 1 }]
-    const base = { finishedAt: '2026-01-03T10:00:00Z', trackerId: 'scorer', snapshotUpdatedAt: '2026-01-03T10:00:00Z', game, links: {}, canEdit: true }
+    const base = {
+      finishedAt: '2026-01-03T10:00:00Z',
+      trackerId: 'scorer',
+      snapshotUpdatedAt: '2026-01-03T10:00:00Z',
+      game,
+      links: {},
+      canEdit: true,
+    }
     api.loadStatisticsHistory.mockResolvedValue([
       { ...base, id: 'old', matchDate: '2026-01-01' },
       { ...base, id: 'new', matchDate: '2026-01-02' },
@@ -70,14 +85,23 @@ describe('statistics page', () => {
   it('requires synchronization before finishing and submits the selected scorer', async () => {
     const finished = vi.fn()
     const status = ref('offline')
-    vi.stubGlobal('confirm', vi.fn(() => true))
-    app = createApp({ render: () => h(StatisticsPage, {
-      matchLink: { matchId: 'match', trackerId: 'scorer', displayName: 'Scorer' },
-      syncStatus: status.value, onFinished: finished,
-    }) })
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    )
+    app = createApp({
+      render: () =>
+        h(StatisticsPage, {
+          matchLink: { matchId: 'match', trackerId: 'scorer', displayName: 'Scorer' },
+          syncStatus: status.value,
+          onFinished: finished,
+        }),
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Wedstrijd afsluiten'))
-    const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('Wedstrijd afsluiten'))!
+    const button = [...document.querySelectorAll('button')].find((item) =>
+      item.textContent?.includes('Wedstrijd afsluiten'),
+    )!
     expect(button.disabled).toBe(true)
     status.value = 'synced'
     await nextTick()
@@ -90,10 +114,23 @@ describe('statistics page', () => {
     const game = createInitialGameState()
     game.players = [{ id: 'home-one', teamId: 'home', name: '', jerseyNumber: '12', isOnCourt: false }]
     game.actions = [{ id: 'action', playerId: 'home-one', teamId: 'home', type: 'score', value: 2, createdAt: 1 }]
-    const base = { finishedAt: '2026-01-03T10:00:00Z', trackerId: 'scorer', snapshotUpdatedAt: '2026-01-03T10:00:00Z', game, links: {}, canEdit: true }
+    const base = {
+      finishedAt: '2026-01-03T10:00:00Z',
+      trackerId: 'scorer',
+      snapshotUpdatedAt: '2026-01-03T10:00:00Z',
+      game,
+      links: {},
+      canEdit: true,
+    }
     api.loadStatisticsHistory.mockResolvedValue([
       { ...base, id: 'official', matchDate: '2026-01-01', practice: false },
-      { ...base, id: 'practice', matchDate: '2026-01-02', practice: true, game: { ...game, teams: [game.teams[0], { ...game.teams[1], name: 'M16-1', club: 'Vrienden' }] } },
+      {
+        ...base,
+        id: 'practice',
+        matchDate: '2026-01-02',
+        practice: true,
+        game: { ...game, teams: [game.teams[0], { ...game.teams[1], name: 'M16-1', club: 'Vrienden' }] },
+      },
     ])
     app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
     app.mount(document.body.appendChild(document.createElement('div')))

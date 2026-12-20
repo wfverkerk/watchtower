@@ -1,3 +1,4 @@
+import { reportError, reportWarning } from './logger'
 import { getSupabaseClient } from './supabaseClient'
 import { localDateKey, type ScheduleGame, type ScheduleKind } from '../domain/schedule'
 import { scenarioSchedule } from './serverScenario'
@@ -57,9 +58,13 @@ function matchingScheduleGame(
   homeTeam: string,
   awayTeam: string,
 ) {
-  return schedule.find((game) => game.id === id)
-    ?? schedule.find((game) => game.date === date && game.startTime === startTime
-      && game.homeTeam === homeTeam && game.awayTeam === awayTeam)
+  return (
+    schedule.find((game) => game.id === id) ??
+    schedule.find(
+      (game) =>
+        game.date === date && game.startTime === startTime && game.homeTeam === homeTeam && game.awayTeam === awayTeam,
+    )
+  )
 }
 
 export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, today: string): ScheduleGame[] {
@@ -73,9 +78,8 @@ export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, t
     const homeTeam = optionalText(value.homeTeamName, 60)
     const awayTeam = optionalText(value.awayTeamName, 60)
     if (date !== today || !homeTeam || !awayTeam || !/^\d{2}:\d{2}$/.test(startTime)) continue
-    const id = value.id === null || value.id === undefined
-      ? `${date}-${startTime}-${homeTeam}-${awayTeam}`
-      : String(value.id)
+    const id =
+      value.id === null || value.id === undefined ? `${date}-${startTime}-${homeTeam}-${awayTeam}` : String(value.id)
     const current = matchingScheduleGame(schedule, id, date, startTime, homeTeam, awayTeam)
     const scheduleId = current?.id ?? id
     const status = optionalText(value.status, 60) ?? ''
@@ -85,7 +89,8 @@ export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, t
     merged.set(scheduleId, {
       ...current,
       id: scheduleId,
-      kind: terminal || status.toLowerCase() === 'live' || homeScore !== null || awayScore !== null ? 'result' : 'program',
+      kind:
+        terminal || status.toLowerCase() === 'live' || homeScore !== null || awayScore !== null ? 'result' : 'program',
       date,
       startTime,
       homeTeam,
@@ -100,8 +105,9 @@ export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, t
       awayLogoUrl: optionalText(value.awayLogoUrl) ?? current?.awayLogoUrl ?? null,
     })
   }
-  return [...merged.values()].sort((left, right) =>
-    left.date.localeCompare(right.date) || left.startTime.localeCompare(right.startTime))
+  return [...merged.values()].sort(
+    (left, right) => left.date.localeCompare(right.date) || left.startTime.localeCompare(right.startTime),
+  )
 }
 
 async function loadLiveFoysGames(today: string) {
@@ -123,14 +129,16 @@ export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGa
   if (!client) throw new Error('Supabase is not configured.')
   const { data, error } = await client
     .from('zoebas_schedule')
-    .select('id, kind, match_date, start_time, home_team, away_team, home_score, away_score, status, venue, home_club, away_club, home_logo_url, away_logo_url, home_position, away_position')
+    .select(
+      'id, kind, match_date, start_time, home_team, away_team, home_score, away_score, status, venue, home_club, away_club, home_logo_url, away_logo_url, home_position, away_position',
+    )
     .order('match_date', { ascending: true })
     .order('start_time', { ascending: true })
     .limit(1000)
   if (error) throw error
   const { data: statsData, error: statsError } = await client.rpc('scheduled_games_with_stats')
-  if (statsError) console.error('Failed to load which games have statistics.', statsError)
-  const withStats = new Set<string>(statsError ? [] : (statsData as string[] | null) ?? [])
+  if (statsError) reportError('Failed to load which games have statistics.', statsError)
+  const withStats = new Set<string>(statsError ? [] : ((statsData as string[] | null) ?? []))
   const schedule = (data as ScheduleRow[]).map((row) => ({
     id: row.id,
     kind: row.kind,
@@ -154,7 +162,7 @@ export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGa
     const today = localDateKey(now)
     return mergeLiveFoysGames(schedule, await loadLiveFoysGames(today), today)
   } catch (error) {
-    console.warn('Failed to refresh today’s official live scores.', error)
+    reportWarning('Failed to refresh today’s official live scores.', error)
     return schedule
   }
 }

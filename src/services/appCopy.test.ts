@@ -1,13 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { copyOverrides } from '../i18n/copyOverrides'
-import {
-  loadAppCopyOverrides,
-  localCopyStorageKey,
-  resetAllLocalCopy,
-  resetLocalCopy,
-  saveLocalCopy,
-} from './appCopy'
+import { loadAppCopyOverrides, localCopyStorageKey, resetAllLocalCopy, resetLocalCopy, saveLocalCopy } from './appCopy'
 
 beforeEach(() => {
   window.localStorage.clear()

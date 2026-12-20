@@ -14,11 +14,13 @@ function record(value: unknown): Record<string, unknown> {
 
 function parseMatchResponse(value: unknown): { link: MatchLink; gameData: GameState } {
   const response = record(Array.isArray(value) ? value[0] : value)
-  if (typeof response.match_id !== 'string'
-    || typeof response.tracker_id !== 'string'
-    || typeof response.display_name !== 'string'
-    || typeof response.game_data !== 'object'
-    || response.game_data === null) {
+  if (
+    typeof response.match_id !== 'string' ||
+    typeof response.tracker_id !== 'string' ||
+    typeof response.display_name !== 'string' ||
+    typeof response.game_data !== 'object' ||
+    response.game_data === null
+  ) {
     throw new Error('The shared-match service returned incomplete data.')
   }
   return {
@@ -54,12 +56,21 @@ export async function listMatchSessions(includeClosed = false): Promise<MatchSes
   if (!Array.isArray(data)) throw new Error('Invalid session list.')
   return data.map((item: unknown) => {
     const session = record(item)
-    if (typeof session.id !== 'string' || typeof session.startsAt !== 'string'
-      || !Number.isFinite(Date.parse(session.startsAt)) || typeof session.closed !== 'boolean' || typeof session.canClose !== 'boolean'
-      || typeof session.canReview !== 'boolean' || typeof session.status !== 'string' || !sessionStatuses.includes(session.status)
-      || (session.loggingStartedAt !== undefined && (typeof session.loggingStartedAt !== 'string'
-        || !Number.isFinite(Date.parse(session.loggingStartedAt))))
-      || !Array.isArray(session.teams) || session.teams.length !== 2) throw new Error('Invalid session.')
+    if (
+      typeof session.id !== 'string' ||
+      typeof session.startsAt !== 'string' ||
+      !Number.isFinite(Date.parse(session.startsAt)) ||
+      typeof session.closed !== 'boolean' ||
+      typeof session.canClose !== 'boolean' ||
+      typeof session.canReview !== 'boolean' ||
+      typeof session.status !== 'string' ||
+      !sessionStatuses.includes(session.status) ||
+      (session.loggingStartedAt !== undefined &&
+        (typeof session.loggingStartedAt !== 'string' || !Number.isFinite(Date.parse(session.loggingStartedAt)))) ||
+      !Array.isArray(session.teams) ||
+      session.teams.length !== 2
+    )
+      throw new Error('Invalid session.')
     const teams = session.teams.map((item: unknown) => {
       const team = record(item)
       if (typeof team.id !== 'string' || typeof team.name !== 'string' || typeof team.color !== 'string') {
@@ -86,7 +97,9 @@ export async function listMatchSessions(includeClosed = false): Promise<MatchSes
 export async function openScheduleSession(scheduleId: string, gameData: GameState, displayName: string) {
   const trackerId = await ensureAnonymousUser()
   const data = await callRpc('open_schedule_session', {
-    p_schedule_id: scheduleId, p_game_data: gameData, p_display_name: displayName.trim(),
+    p_schedule_id: scheduleId,
+    p_game_data: gameData,
+    p_display_name: displayName.trim(),
   })
   return parseMatchResponse({ ...record(data), tracker_id: trackerId, display_name: displayName.trim() })
 }
@@ -94,7 +107,8 @@ export async function openScheduleSession(scheduleId: string, gameData: GameStat
 export async function joinMatchSession(matchId: string, displayName: string) {
   const trackerId = await ensureAnonymousUser()
   const data = await callRpc('join_match_session', {
-    p_match_id: matchId, p_display_name: displayName.trim(),
+    p_match_id: matchId,
+    p_display_name: displayName.trim(),
   })
   return parseMatchResponse({ ...record(data), tracker_id: trackerId, display_name: displayName.trim() })
 }

@@ -18,12 +18,21 @@ describe('match timeline', () => {
     const game = createInitialGameState()
     game.timeline = [
       { id: 'start', type: 'period_start', period: 1, createdAt: 1 },
-      { id: 'sub', type: 'substitution', period: 1, createdAt: 2, out: [{ id: 'p', name: 'A', jerseyNumber: '4' }], in: [] },
+      {
+        id: 'sub',
+        type: 'substitution',
+        period: 1,
+        createdAt: 2,
+        out: [{ id: 'p', name: 'A', jerseyNumber: '4' }],
+        in: [],
+      },
       { id: 'end', type: 'period_end', period: 1, createdAt: 3 },
     ]
     expect(parseGameState(JSON.parse(JSON.stringify(game))).timeline).toEqual(game.timeline)
     expect(parseGameState(createInitialGameState()).timeline).toBeUndefined()
     expect(() => parseMatchTimeline([{ id: 'x', type: 'period_end', period: 0, createdAt: 1 }])).toThrow()
-    expect(() => parseMatchTimeline([{ id: 'x', type: 'substitution', period: 1, createdAt: 1, out: [], in: [] }])).toThrow()
+    expect(() =>
+      parseMatchTimeline([{ id: 'x', type: 'substitution', period: 1, createdAt: 1, out: [], in: [] }]),
+    ).toThrow()
   })
 })

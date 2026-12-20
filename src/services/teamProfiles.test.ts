@@ -18,7 +18,9 @@ function createStorage() {
   return {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => values.set(key, value),
-    removeItem: (key: string) => { values.delete(key) },
+    removeItem: (key: string) => {
+      values.delete(key)
+    },
   }
 }
 
@@ -30,7 +32,15 @@ describe('team profile storage', () => {
     expect(home.players.slice(0, 9).every((player) => player.isParticipating)).toBe(true)
     expect(home.players[9].isParticipating).toBe(false)
     expect(home.players.slice(0, 9).map((player) => player.name)).toEqual([
-      'Marley', 'Stef', 'Mees', 'Maciej', 'Tim', 'Morris', 'Noud', 'Milan', 'Viggo',
+      'Marley',
+      'Stef',
+      'Mees',
+      'Maciej',
+      'Tim',
+      'Morris',
+      'Noud',
+      'Milan',
+      'Viggo',
     ])
     expect(home.players).toHaveLength(10)
     expect(away.players).toHaveLength(5)
@@ -50,21 +60,26 @@ describe('team profile storage', () => {
 
   it('ignores coaches in older saved profiles', () => {
     const profile = createDefaultTeamProfiles()[0]
-    const legacyProfile = { ...profile, coaches: [{ id: 'coach-1', name: 'Willem', role: 'coach', isParticipating: true }] }
+    const legacyProfile = {
+      ...profile,
+      coaches: [{ id: 'coach-1', name: 'Willem', role: 'coach', isParticipating: true }],
+    }
     expect(parseTeamProfiles([legacyProfile])[0]).not.toHaveProperty('coaches')
   })
 
   it('migrates saved rosters to participant selection and first-name display', () => {
     const profile = createDefaultTeamProfiles()[0]
-    const previousFormat = [{
-      ...profile,
-      players: profile.players.map((player, index) => ({
-        id: player.id,
-        name: index === 0 ? 'Marley van Beek' : player.name,
-        jerseyNumber: player.jerseyNumber,
-        isOnCourt: index === 0,
-      })),
-    }]
+    const previousFormat = [
+      {
+        ...profile,
+        players: profile.players.map((player, index) => ({
+          id: player.id,
+          name: index === 0 ? 'Marley van Beek' : player.name,
+          jerseyNumber: player.jerseyNumber,
+          isOnCourt: index === 0,
+        })),
+      },
+    ]
 
     expect(parseTeamProfiles(previousFormat)[0].players[0]).toMatchObject({
       name: 'Marley',
@@ -91,7 +106,12 @@ describe('team profile storage', () => {
     const storage = createStorage()
     const profiles = createDefaultTeamProfiles()
     profiles[0].players[0].jerseyNumber = '23'
-    const draft = { profiles, selectedProfileIds: [profiles[0].id, profiles[1].id] as [string, string], catalogTeamId: 'x12-1', jerseyBaselines: { 'x12-1': [{ position: 1, name: 'Marley', number: '23' }] } }
+    const draft = {
+      profiles,
+      selectedProfileIds: [profiles[0].id, profiles[1].id] as [string, string],
+      catalogTeamId: 'x12-1',
+      jerseyBaselines: { 'x12-1': [{ position: 1, name: 'Marley', number: '23' }] },
+    }
     saveTeamSetupDraft(draft, storage)
     expect(loadTeamSetupDraft(storage)).toEqual(draft)
     clearTeamSetupDraft(storage)

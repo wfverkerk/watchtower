@@ -2,19 +2,23 @@
 import BaseDialog from './BaseDialog.vue'
 import DialogHeader from './DialogHeader.vue'
 
-withDefaults(defineProps<{
-  title: string
-  eyebrow?: string
-  closeLabel?: string
-  closeDisabled?: boolean
-  closeOnBackdrop?: boolean
-  closeOnEscape?: boolean
-}>(), {
-  closeLabel: '',
-  closeDisabled: false,
-  closeOnBackdrop: true,
-  closeOnEscape: true,
-})
+withDefaults(
+  defineProps<{
+    title: string
+    eyebrow?: string
+    closeLabel?: string
+    closeDisabled?: boolean
+    closeOnBackdrop?: boolean
+    closeOnEscape?: boolean
+  }>(),
+  {
+    eyebrow: '',
+    closeLabel: '',
+    closeDisabled: false,
+    closeOnBackdrop: true,
+    closeOnEscape: true,
+  },
+)
 
 const emit = defineEmits<{ close: [] }>()
 </script>

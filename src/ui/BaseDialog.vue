@@ -7,27 +7,32 @@ let originalBodyOverflow = ''
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{
-  backdropClass?: string
-  dialogClass?: string
-  variant?: 'standard' | 'player' | 'wizard' | 'page'
-  size?: 'sm' | 'md' | 'lg' | 'wide'
-  align?: 'center' | 'bottom'
-  label?: string
-  labelledby?: string
-  modal?: boolean
-  closeOnBackdrop?: boolean
-  closeOnEscape?: boolean
-}>(), {
-  backdropClass: '',
-  dialogClass: '',
-  variant: 'standard',
-  size: 'md',
-  align: 'center',
-  modal: true,
-  closeOnBackdrop: false,
-  closeOnEscape: true,
-})
+const props = withDefaults(
+  defineProps<{
+    backdropClass?: string
+    dialogClass?: string
+    variant?: 'standard' | 'player' | 'wizard' | 'page'
+    size?: 'sm' | 'md' | 'lg' | 'wide'
+    align?: 'center' | 'bottom'
+    label?: string
+    labelledby?: string
+    modal?: boolean
+    closeOnBackdrop?: boolean
+    closeOnEscape?: boolean
+  }>(),
+  {
+    backdropClass: '',
+    dialogClass: '',
+    variant: 'standard',
+    size: 'md',
+    align: 'center',
+    label: '',
+    labelledby: '',
+    modal: true,
+    closeOnBackdrop: false,
+    closeOnEscape: true,
+  },
+)
 
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLElement | null>(null)
@@ -42,7 +47,9 @@ const backdropClasses = computed(() => [
     : 'fixed inset-0 z-25 grid justify-items-center bg-[#24232366] p-[calc(1.125rem+env(safe-area-inset-top))_calc(1.125rem+env(safe-area-inset-right))_calc(1.125rem+env(safe-area-inset-bottom))_calc(1.125rem+env(safe-area-inset-left))]',
   props.variant === 'page' ? '' : props.align === 'bottom' ? 'items-end max-sm:items-end' : 'items-center',
   props.variant === 'player' ? 'player-picker-backdrop bg-[#08090dcc]' : '',
-  props.variant === 'wizard' ? 'team-setup-backdrop max-sm:items-end max-sm:p-[calc(0.625rem+env(safe-area-inset-top))_calc(0.625rem+env(safe-area-inset-right))_calc(0.625rem+env(safe-area-inset-bottom))_calc(0.625rem+env(safe-area-inset-left))]' : '',
+  props.variant === 'wizard'
+    ? 'team-setup-backdrop max-sm:items-end max-sm:p-[calc(0.625rem+env(safe-area-inset-top))_calc(0.625rem+env(safe-area-inset-right))_calc(0.625rem+env(safe-area-inset-bottom))_calc(0.625rem+env(safe-area-inset-left))]'
+    : '',
   props.variant === 'standard' ? 'match-dialog-backdrop z-20 bg-black/48' : '',
 ])
 
@@ -74,13 +81,14 @@ function isTopDialog() {
 
 function focusableElements() {
   if (!dialog.value) return []
-  return Array.from(dialog.value.querySelectorAll<HTMLElement>(
-    'a[href], button, input, select, textarea, [tabindex]',
-  )).filter((element) =>
-    element.tabIndex >= 0
-    && !element.matches(':disabled')
-    && element.getClientRects().length > 0
-    && getComputedStyle(element).visibility !== 'hidden',
+  return Array.from(
+    dialog.value.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]'),
+  ).filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(':disabled') &&
+      element.getClientRects().length > 0 &&
+      getComputedStyle(element).visibility !== 'hidden',
   )
 }
 

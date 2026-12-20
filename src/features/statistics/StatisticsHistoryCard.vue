@@ -22,7 +22,9 @@ const { t } = useLocale()
     <p v-if="!matches.length" class="statistics-hint">{{ t('statistics.noHistory') }}</p>
     <article v-for="match in matches" :key="match.id" class="border-t border-line py-3.5">
       <strong>{{ matchLabel(match) }}</strong>
-      <p class="statistics-hint">{{ t('statistics.snapshotTime', { date: new Date(match.snapshotUpdatedAt).toLocaleString() }) }}</p>
+      <p class="statistics-hint">
+        {{ t('statistics.snapshotTime', { date: new Date(match.snapshotUpdatedAt).toLocaleString() }) }}
+      </p>
       <div
         v-for="player in match.game.players.filter((item) => item.teamId === match.game.teams[0].id)"
         :key="player.id"
@@ -41,7 +43,11 @@ const { t } = useLocale()
             v-for="person in roster"
             :key="person.id"
             :value="person.id"
-            :disabled="match.game.players.some((other) => other.id !== player.id && matchPlayerId(match, other.id, roster) === person.id)"
+            :disabled="
+              match.game.players.some(
+                (other) => other.id !== player.id && matchPlayerId(match, other.id, roster) === person.id,
+              )
+            "
           >
             {{ displayPlayer(person) }} · #{{ person.jerseyNumber }}
           </option>

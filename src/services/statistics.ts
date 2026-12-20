@@ -45,8 +45,16 @@ export async function joinStatisticsTeam(code: string) {
 
 export async function loadStatisticsTeams(): Promise<StatisticsTeam[]> {
   const value = await rpc('statistics_my_teams')
-  if (!Array.isArray(value) || !value.every((team) => isRecord(team) && typeof team.id === 'string'
-    && typeof team.name === 'string' && typeof team.isCoach === 'boolean')) {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (team) =>
+        isRecord(team) &&
+        typeof team.id === 'string' &&
+        typeof team.name === 'string' &&
+        typeof team.isCoach === 'boolean',
+    )
+  ) {
     throw new Error('Invalid statistics teams response.')
   }
   return value
@@ -54,9 +62,17 @@ export async function loadStatisticsTeams(): Promise<StatisticsTeam[]> {
 
 export async function loadStatisticsRoster(teamId: string): Promise<StatisticsPlayer[]> {
   const value = await rpc('statistics_roster', { p_team_id: teamId })
-  if (!Array.isArray(value) || !value.every((player) => isRecord(player) && typeof player.id === 'string'
-    && (player.name === null || typeof player.name === 'string')
-    && typeof player.jerseyNumber === 'string' && typeof player.isPrivate === 'boolean')) {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (player) =>
+        isRecord(player) &&
+        typeof player.id === 'string' &&
+        (player.name === null || typeof player.name === 'string') &&
+        typeof player.jerseyNumber === 'string' &&
+        typeof player.isPrivate === 'boolean',
+    )
+  ) {
     throw new Error('Invalid statistics roster response.')
   }
   return value
@@ -65,20 +81,32 @@ export async function loadStatisticsRoster(teamId: string): Promise<StatisticsPl
 export async function loadMatchScorers(matchId: string): Promise<MatchScorers> {
   const value = await rpc('match_scorers', { p_match_id: matchId })
   const nullableString = (entry: unknown) => entry === undefined || entry === null || typeof entry === 'string'
-  if (!isRecord(value) || !(value.finishedAt === null || typeof value.finishedAt === 'string')
-    || !(value.officialTrackerId === null || typeof value.officialTrackerId === 'string')
-    || !(value.liveTrackerId === undefined || value.liveTrackerId === null || typeof value.liveTrackerId === 'string')
-    || !(value.canManageLive === undefined || typeof value.canManageLive === 'boolean')
-    || !nullableString(value.scorerId) || !nullableString(value.scorerName)
-    || !nullableString(value.scorerSince) || !nullableString(value.lastEventAt)
-    || !(value.canTakeOver === undefined || typeof value.canTakeOver === 'boolean')
-    || !Array.isArray(value.scorers) || !value.scorers.every((scorer) =>
-      isRecord(scorer) && typeof scorer.id === 'string' && typeof scorer.name === 'string'
-      && (scorer.updatedAt === null || typeof scorer.updatedAt === 'string'))) {
+  if (
+    !isRecord(value) ||
+    !(value.finishedAt === null || typeof value.finishedAt === 'string') ||
+    !(value.officialTrackerId === null || typeof value.officialTrackerId === 'string') ||
+    !(value.liveTrackerId === undefined || value.liveTrackerId === null || typeof value.liveTrackerId === 'string') ||
+    !(value.canManageLive === undefined || typeof value.canManageLive === 'boolean') ||
+    !nullableString(value.scorerId) ||
+    !nullableString(value.scorerName) ||
+    !nullableString(value.scorerSince) ||
+    !nullableString(value.lastEventAt) ||
+    !(value.canTakeOver === undefined || typeof value.canTakeOver === 'boolean') ||
+    !Array.isArray(value.scorers) ||
+    !value.scorers.every(
+      (scorer) =>
+        isRecord(scorer) &&
+        typeof scorer.id === 'string' &&
+        typeof scorer.name === 'string' &&
+        (scorer.updatedAt === null || typeof scorer.updatedAt === 'string'),
+    )
+  ) {
     throw new Error('Invalid match scorers response.')
   }
   return {
-    finishedAt: value.finishedAt, officialTrackerId: value.officialTrackerId, scorers: value.scorers,
+    finishedAt: value.finishedAt,
+    officialTrackerId: value.officialTrackerId,
+    scorers: value.scorers,
     ...(value.liveTrackerId !== undefined ? { liveTrackerId: value.liveTrackerId } : {}),
     ...(value.canManageLive !== undefined ? { canManageLive: value.canManageLive } : {}),
     scorerId: value.scorerId ?? null,
@@ -92,15 +120,25 @@ export async function loadMatchScorers(matchId: string): Promise<MatchScorers> {
 export async function restoreMyMatchSnapshot(matchId: string, initialGame: GameState) {
   const value = await rpc('my_match_snapshot', { p_match_id: matchId })
   if (value === null) return { revision: 0, game: initialGame }
-  if (!isRecord(value) || typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision)
-    || value.revision < 1 || !isRecord(value.snapshot) || !Array.isArray(value.snapshot.players)
-    || !Array.isArray(value.snapshot.actions) || !Array.isArray(value.snapshot.teams)) {
+  if (
+    !isRecord(value) ||
+    typeof value.revision !== 'number' ||
+    !Number.isSafeInteger(value.revision) ||
+    value.revision < 1 ||
+    !isRecord(value.snapshot) ||
+    !Array.isArray(value.snapshot.players) ||
+    !Array.isArray(value.snapshot.actions) ||
+    !Array.isArray(value.snapshot.teams)
+  ) {
     throw new Error('Invalid scorer snapshot response.')
   }
   const restored = parseGameState({
     ...initialGame,
-    teams: value.snapshot.teams.map((team: unknown) => isRecord(team)
-      ? { ...team, color: initialGame.teams.find((old) => old.id === team.id)?.color ?? '#000000' } : team),
+    teams: value.snapshot.teams.map((team: unknown) =>
+      isRecord(team)
+        ? { ...team, color: initialGame.teams.find((old) => old.id === team.id)?.color ?? '#000000' }
+        : team,
+    ),
     players: value.snapshot.players.map((player: unknown) => {
       if (!isRecord(player)) return player
       const old = initialGame.players.find((item) => item.id === player.id)
@@ -124,9 +162,19 @@ export async function selectOfficialScorer(matchId: string, trackerId: string) {
   await rpc('match_select_official_scorer', { p_match_id: matchId, p_tracker_id: trackerId })
 }
 
-export async function linkStatisticsPlayer(teamId: string, matchId: string, trackerId: string, localPlayerId: string, playerId: string | null) {
+export async function linkStatisticsPlayer(
+  teamId: string,
+  matchId: string,
+  trackerId: string,
+  localPlayerId: string,
+  playerId: string | null,
+) {
   await rpc('statistics_link_player', {
-    p_team_id: teamId, p_match_id: matchId, p_tracker_id: trackerId, p_local_player_id: localPlayerId, p_player_id: playerId,
+    p_team_id: teamId,
+    p_match_id: matchId,
+    p_tracker_id: trackerId,
+    p_local_player_id: localPlayerId,
+    p_player_id: playerId,
   })
 }
 
@@ -134,11 +182,20 @@ function parseContributions(value: unknown): LiveAction[] {
   if (value === undefined) return []
   if (!Array.isArray(value)) throw new Error('Invalid statistics contributions.')
   return value.flatMap((entry) => {
-    if (!isRecord(entry) || typeof entry.trackerId !== 'string' || typeof entry.trackerName !== 'string'
-      || !Array.isArray(entry.actions) || !entry.actions.every(isGameAction)) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.trackerId !== 'string' ||
+      typeof entry.trackerName !== 'string' ||
+      !Array.isArray(entry.actions) ||
+      !entry.actions.every(isGameAction)
+    ) {
       throw new Error('Invalid statistics contribution.')
     }
-    return entry.actions.map((action) => ({ trackerId: String(entry.trackerId), trackerName: String(entry.trackerName), action }))
+    return entry.actions.map((action) => ({
+      trackerId: String(entry.trackerId),
+      trackerName: String(entry.trackerName),
+      action,
+    }))
   })
 }
 
@@ -146,12 +203,22 @@ function parseScoreLinks(value: unknown, sourceId: string): LiveScoreLink[] {
   if (value === undefined) return []
   if (!Array.isArray(value)) throw new Error('Invalid statistics score links.')
   return value.map((link) => {
-    if (!isRecord(link) || typeof link.contributorId !== 'string' || typeof link.contributorActionId !== 'string'
-      || (link.mode !== 'auto' && link.mode !== 'separate' && link.mode !== 'linked')
-      || !(link.sourceActionId === null || typeof link.sourceActionId === 'string')) {
+    if (
+      !isRecord(link) ||
+      typeof link.contributorId !== 'string' ||
+      typeof link.contributorActionId !== 'string' ||
+      (link.mode !== 'auto' && link.mode !== 'separate' && link.mode !== 'linked') ||
+      !(link.sourceActionId === null || typeof link.sourceActionId === 'string')
+    ) {
       throw new Error('Invalid statistics score link.')
     }
-    return { sourceId, contributorId: link.contributorId, contributorActionId: link.contributorActionId, mode: link.mode, sourceActionId: link.sourceActionId }
+    return {
+      sourceId,
+      contributorId: link.contributorId,
+      contributorActionId: link.contributorActionId,
+      mode: link.mode,
+      sourceActionId: link.sourceActionId,
+    }
   })
 }
 
@@ -159,15 +226,26 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
   const value = await rpc('statistics_history', { p_team_id: teamId })
   if (!Array.isArray(value)) throw new Error('Invalid statistics history response.')
   return value.map((item) => {
-    if (!isRecord(item) || typeof item.id !== 'string' || typeof item.finishedAt !== 'string'
-      || typeof item.trackerId !== 'string' || typeof item.snapshotUpdatedAt !== 'string'
-      || typeof item.canEdit !== 'boolean' || !isRecord(item.links)
-      || !(item.practice === undefined || typeof item.practice === 'boolean')
-      || !(item.teamClubs === undefined || (isRecord(item.teamClubs) && Object.values(item.teamClubs).every((club) => typeof club === 'string')))
-      || !Object.values(item.links).every((link) => typeof link === 'string')
-      || !isRecord(item.snapshot) || !Array.isArray(item.snapshot.teams)
-      || !Array.isArray(item.snapshot.players) || !Array.isArray(item.snapshot.actions)
-      || !(item.snapshot.matchDate === null || typeof item.snapshot.matchDate === 'string')) {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== 'string' ||
+      typeof item.finishedAt !== 'string' ||
+      typeof item.trackerId !== 'string' ||
+      typeof item.snapshotUpdatedAt !== 'string' ||
+      typeof item.canEdit !== 'boolean' ||
+      !isRecord(item.links) ||
+      !(item.practice === undefined || typeof item.practice === 'boolean') ||
+      !(
+        item.teamClubs === undefined ||
+        (isRecord(item.teamClubs) && Object.values(item.teamClubs).every((club) => typeof club === 'string'))
+      ) ||
+      !Object.values(item.links).every((link) => typeof link === 'string') ||
+      !isRecord(item.snapshot) ||
+      !Array.isArray(item.snapshot.teams) ||
+      !Array.isArray(item.snapshot.players) ||
+      !Array.isArray(item.snapshot.actions) ||
+      !(item.snapshot.matchDate === null || typeof item.snapshot.matchDate === 'string')
+    ) {
       throw new Error('Invalid statistics match.')
     }
     const game = parseGameState({
@@ -176,17 +254,28 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
         const club = isRecord(item.teamClubs) && typeof team.id === 'string' ? item.teamClubs[team.id] : undefined
         return { ...team, color: '#000000', ...(typeof club === 'string' ? { club } : {}) }
       }),
-      players: item.snapshot.players.map((player: unknown) => isRecord(player)
-        ? { ...player, name: '', isOnCourt: false } : player),
+      players: item.snapshot.players.map((player: unknown) =>
+        isRecord(player) ? { ...player, name: '', isOnCourt: false } : player,
+      ),
       actions: item.snapshot.actions,
       gameStarted: false,
     })
-    game.actions = enrichOfficialActions(game, item.trackerId, parseContributions(item.contributions), parseScoreLinks(item.scoreLinks, item.trackerId))
+    game.actions = enrichOfficialActions(
+      game,
+      item.trackerId,
+      parseContributions(item.contributions),
+      parseScoreLinks(item.scoreLinks, item.trackerId),
+    )
     return {
-      id: item.id, finishedAt: item.finishedAt, trackerId: item.trackerId,
-      snapshotUpdatedAt: item.snapshotUpdatedAt, canEdit: item.canEdit,
+      id: item.id,
+      finishedAt: item.finishedAt,
+      trackerId: item.trackerId,
+      snapshotUpdatedAt: item.snapshotUpdatedAt,
+      canEdit: item.canEdit,
       links: Object.fromEntries(Object.entries(item.links).map(([key, link]) => [key, String(link)])),
-      game, matchDate: item.snapshot.matchDate, practice: item.practice === true,
+      game,
+      matchDate: item.snapshot.matchDate,
+      practice: item.practice === true,
     }
   })
 }
@@ -200,17 +289,28 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     value = await rpc('completed_match_report', { p_match_id: matchId })
   }
   if (value === null) return null
-  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.finishedAt !== 'string'
-    || typeof value.trackerId !== 'string' || !isRecord(value.gameData)
-    || !isRecord(value.snapshot) || !Array.isArray(value.snapshot.players)
-    || !Array.isArray(value.snapshot.actions)) {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    typeof value.finishedAt !== 'string' ||
+    typeof value.trackerId !== 'string' ||
+    !isRecord(value.gameData) ||
+    !isRecord(value.snapshot) ||
+    !Array.isArray(value.snapshot.players) ||
+    !Array.isArray(value.snapshot.actions)
+  ) {
     throw new Error('Invalid completed match report.')
   }
 
   const publicGame = parseGameState(value.gameData)
   const snapshotPlayers = value.snapshot.players.map((player: unknown) => {
-    if (!isRecord(player) || typeof player.id !== 'string' || typeof player.teamId !== 'string'
-      || typeof player.jerseyNumber !== 'string' || typeof player.statisticsPrivate !== 'boolean') {
+    if (
+      !isRecord(player) ||
+      typeof player.id !== 'string' ||
+      typeof player.teamId !== 'string' ||
+      typeof player.jerseyNumber !== 'string' ||
+      typeof player.statisticsPrivate !== 'boolean'
+    ) {
       throw new Error('Invalid completed match player.')
     }
     const original = publicGame.players.find((item) => item.id === player.id)

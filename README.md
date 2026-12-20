@@ -13,12 +13,12 @@ officiële Zoebas-programma en live scores van FOYS.
 
 ## Vereisten
 
-- Node.js 26 (`.nvmrc`)
-- npm
+- Node.js 26.15.1 (`.nvmrc`)
+- npm 11.21.3
 - Een Supabase-project voor gedeelde wedstrijden en synchronisatie
 
 ```sh
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev
 ```
@@ -29,17 +29,19 @@ Gebruik nooit de service-role key in de browserbuild.
 ## Controleren
 
 ```sh
-npm test
-npm run build
+npm run check
 ```
 
 ## Projectstructuur
 
-- `src/components/` — Vue-componenten en gedeelde UI.
-- `src/composables/` — sessie-, agenda- en schermstate.
+- `src/features/` — domeinspecifieke UI voor wedstrijden, agenda en teamsetup.
+- `src/pages/` — route-/schermniveau Vue-componenten.
+- `src/ui/` — gedeelde, domeinonafhankelijke UI-componenten.
+- `src/composables/` — app-, sessie-, agenda- en schermstate.
 - `src/domain/` — wedstrijdregels, types en afgeleide statistieken.
 - `src/services/` — lokale opslag, Supabase en externe data.
 - `src/i18n/` — vertalingen en localeconfiguratie.
+- `build/` — Vite-buildplugins en bijbehorende tests.
 - `supabase/functions/` — Edge Functions.
 - `supabase/migrations/` — databaseschema, policies en functies.
 - `scripts/statisticsDatabase.test.ts` — PGlite-tests voor migraties en RPC's.

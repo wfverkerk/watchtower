@@ -10,13 +10,18 @@ vi.mock('../services/sharedMatch', () => ({
   loadSharedGame: vi.fn(async () => {
     const { createInitialGameState: create } = await import('../domain/game')
     const game = create()
-    game.teams = [{ id: 'home', name: 'Zoebas U12', color: '#f26a36' }, { id: 'away', name: 'Tegenstander', color: '#2f6fdb' }]
+    game.teams = [
+      { id: 'home', name: 'Zoebas U12', color: '#f26a36' },
+      { id: 'away', name: 'Tegenstander', color: '#2f6fdb' },
+    ]
     return game
   }),
 }))
-vi.mock('../services/statistics', () => ({ loadMatchScorers: vi.fn(async () => ({ scorerName: 'Coach Piet', scorerId: 'scorer' })) }))
+vi.mock('../services/statistics', () => ({
+  loadMatchScorers: vi.fn(async () => ({ scorerName: 'Coach Piet', scorerId: 'scorer' })),
+}))
 vi.mock('../services/viewerMatch', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../services/viewerMatch')>(),
+  ...(await importOriginal<typeof import('../services/viewerMatch')>()),
   watchViewerMatch: vi.fn(async () => () => {}),
 }))
 
@@ -36,7 +41,10 @@ describe('match viewer page', () => {
     const publish = vi.mocked(watchViewerMatch).mock.calls[0][1]
 
     const game = createInitialGameState()
-    game.teams = [{ id: 'home', name: 'Zoebas U12', color: '#f26a36' }, { id: 'away', name: 'Tegenstander', color: '#2f6fdb' }]
+    game.teams = [
+      { id: 'home', name: 'Zoebas U12', color: '#f26a36' },
+      { id: 'away', name: 'Tegenstander', color: '#2f6fdb' },
+    ]
     game.gameStarted = true
     game.period = 1
     game.players = [
@@ -44,11 +52,22 @@ describe('match viewer page', () => {
       { id: 'p2', name: 'Noor', teamId: 'home', jerseyNumber: '9', isOnCourt: false },
     ]
     const match: ViewerMatch = {
-      ownerId: 'owner', sourceId: 'scorer', scorerId: 'scorer', finishedAt: null, state: buildLiveState(game),
-      events: [{
-        id: 'e1', trackerId: 'scorer', trackerName: 'Coach Piet', actionId: 'a1', type: 'action_added', sequence: 1,
-        action: { id: 'a1', playerId: 'p1', teamId: 'home', type: 'score', value: 3, createdAt: 1 },
-      }],
+      ownerId: 'owner',
+      sourceId: 'scorer',
+      scorerId: 'scorer',
+      finishedAt: null,
+      state: buildLiveState(game),
+      events: [
+        {
+          id: 'e1',
+          trackerId: 'scorer',
+          trackerName: 'Coach Piet',
+          actionId: 'a1',
+          type: 'action_added',
+          sequence: 1,
+          action: { id: 'a1', playerId: 'p1', teamId: 'home', type: 'score', value: 3, createdAt: 1 },
+        },
+      ],
     }
     publish(match)
     await vi.waitFor(() => expect(document.querySelector('.scoreboard')).not.toBeNull())
@@ -58,7 +77,9 @@ describe('match viewer page', () => {
     expect(document.querySelector('.court-lineup')?.textContent).not.toContain('Noor')
     expect(document.querySelector('.activity-panel')?.textContent).toContain('Sam')
     expect(document.querySelector('.team-stats')).toBeNull()
-    expect(document.querySelector('.start-button, .new-match-button, .activity-undo, .activity-edit, .game-controls')).toBeNull()
+    expect(
+      document.querySelector('.start-button, .new-match-button, .activity-undo, .activity-edit, .game-controls'),
+    ).toBeNull()
     expect(document.querySelector('.team-name')!.textContent).toBe('Zoebas U12')
     await vi.waitFor(() => expect(document.querySelector('.viewer-badge')?.textContent).toContain('Coach Piet'))
 

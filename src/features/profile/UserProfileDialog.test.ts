@@ -14,13 +14,14 @@ describe('profile settings', () => {
   it('shows the current build in settings but not during onboarding', async () => {
     const profile = ref<UserProfile | null>(null)
     app = createApp({
-      render: () => h(UserProfileDialog, {
-        profile: profile.value,
-        teams: [],
-        error: '',
-        connection: 'online',
-        connectionLabel: 'Verbonden met de online database',
-      }),
+      render: () =>
+        h(UserProfileDialog, {
+          profile: profile.value,
+          teams: [],
+          error: '',
+          connection: 'online',
+          connectionLabel: 'Verbonden met de online database',
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     expect(document.querySelector('.profile-build-id')).toBeNull()
@@ -33,10 +34,15 @@ describe('profile settings', () => {
   it('presents expert mode as a radio choice like the other profile preferences', async () => {
     const save = vi.fn()
     app = createApp({
-      render: () => h(UserProfileDialog, {
-        profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-        teams: [], error: '', connection: 'online', connectionLabel: 'Verbonden met de online database', onSave: save,
-      }),
+      render: () =>
+        h(UserProfileDialog, {
+          profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
+          teams: [],
+          error: '',
+          connection: 'online',
+          connectionLabel: 'Verbonden met de online database',
+          onSave: save,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -53,13 +59,14 @@ describe('profile settings', () => {
 
   it('shows the full database connection status in profile settings', () => {
     app = createApp({
-      render: () => h(UserProfileDialog, {
-        profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-        teams: [],
-        error: '',
-        connection: 'offline',
-        connectionLabel: 'Geen verbinding met de online database',
-      }),
+      render: () =>
+        h(UserProfileDialog, {
+          profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
+          teams: [],
+          error: '',
+          connection: 'offline',
+          connectionLabel: 'Geen verbinding met de online database',
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 

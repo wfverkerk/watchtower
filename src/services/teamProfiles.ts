@@ -24,18 +24,7 @@ export type TeamProfile = {
 
 type StringStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-const zoebasPlayers = [
-  'Marley',
-  'Stef',
-  'Mees',
-  'Maciej',
-  'Tim',
-  'Morris',
-  'Noud',
-  'Milan',
-  'Viggo',
-  '',
-]
+const zoebasPlayers = ['Marley', 'Stef', 'Mees', 'Maciej', 'Tim', 'Morris', 'Noud', 'Milan', 'Viggo', '']
 
 const legacyZoebasNames = [
   'Marley van Beek',
@@ -77,21 +66,28 @@ export function createDefaultTeamProfiles(): TeamProfile[] {
 }
 
 export function parseTeamProfiles(value: unknown): TeamProfile[] {
-  if (!Array.isArray(value) || !value.every((profile) =>
-    isRecord(profile)
-      && typeof profile.id === 'string'
-      && typeof profile.name === 'string'
-      && (profile.catalogTeamId === undefined || typeof profile.catalogTeamId === 'string')
-      && Array.isArray(profile.players)
-      && profile.players.every((player) =>
-        isRecord(player)
-          && typeof player.id === 'string'
-          && typeof player.name === 'string'
-          && typeof player.jerseyNumber === 'string'
-          && (player.catalogName === undefined || typeof player.catalogName === 'string')
-          && (player.statisticsPrivate === undefined || typeof player.statisticsPrivate === 'boolean')
-          && (player.isParticipating === undefined || typeof player.isParticipating === 'boolean')
-          && typeof player.isOnCourt === 'boolean'))) {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (profile) =>
+        isRecord(profile) &&
+        typeof profile.id === 'string' &&
+        typeof profile.name === 'string' &&
+        (profile.catalogTeamId === undefined || typeof profile.catalogTeamId === 'string') &&
+        Array.isArray(profile.players) &&
+        profile.players.every(
+          (player) =>
+            isRecord(player) &&
+            typeof player.id === 'string' &&
+            typeof player.name === 'string' &&
+            typeof player.jerseyNumber === 'string' &&
+            (player.catalogName === undefined || typeof player.catalogName === 'string') &&
+            (player.statisticsPrivate === undefined || typeof player.statisticsPrivate === 'boolean') &&
+            (player.isParticipating === undefined || typeof player.isParticipating === 'boolean') &&
+            typeof player.isOnCourt === 'boolean',
+        ),
+    )
+  ) {
     throw new Error('Saved team profiles have an invalid format.')
   }
 
@@ -105,13 +101,14 @@ export function parseTeamProfiles(value: unknown): TeamProfile[] {
     ...(profile.catalogTeamId ? { catalogTeamId: profile.catalogTeamId } : {}),
     players: profile.players.map((player) => {
       const zoebasIndex = Number(player.id.replace('zoebas-player-', '')) - 1
-      const isLegacyZoebasName = profile.id === 'zoebas-x12-1'
-        && Number.isInteger(zoebasIndex)
-        && zoebasIndex >= 0
-        && player.name === legacyZoebasNames[zoebasIndex]
+      const isLegacyZoebasName =
+        profile.id === 'zoebas-x12-1' &&
+        Number.isInteger(zoebasIndex) &&
+        zoebasIndex >= 0 &&
+        player.name === legacyZoebasNames[zoebasIndex]
       return {
         ...player,
-        name: isLegacyZoebasName ? zoebasPlayers[zoebasIndex] ?? player.name : player.name,
+        name: isLegacyZoebasName ? (zoebasPlayers[zoebasIndex] ?? player.name) : player.name,
         isParticipating: player.isParticipating ?? true,
       }
     }),
@@ -142,19 +139,36 @@ export function loadTeamSetupDraft(storage: Pick<Storage, 'getItem'> = window.lo
   const saved = storage.getItem(teamSetupDraftStorageKey)
   if (saved === null) return null
   const value: unknown = JSON.parse(saved)
-  if (!isRecord(value) || typeof value.catalogTeamId !== 'string'
-    || !Array.isArray(value.selectedProfileIds) || value.selectedProfileIds.length !== 2
-    || !value.selectedProfileIds.every((id) => typeof id === 'string')
-    || value.selectedProfileIds[0] === value.selectedProfileIds[1]) {
+  if (
+    !isRecord(value) ||
+    typeof value.catalogTeamId !== 'string' ||
+    !Array.isArray(value.selectedProfileIds) ||
+    value.selectedProfileIds.length !== 2 ||
+    !value.selectedProfileIds.every((id) => typeof id === 'string') ||
+    value.selectedProfileIds[0] === value.selectedProfileIds[1]
+  ) {
     throw new Error('Saved team setup draft has an invalid format.')
   }
   const profiles = parseTeamProfiles(value.profiles)
-  if (value.jerseyBaselines !== undefined && (!isRecord(value.jerseyBaselines)
-    || !Object.values(value.jerseyBaselines).every((numbers) =>
-      Array.isArray(numbers) && numbers.every((number) =>
-        isRecord(number) && typeof number.position === 'number' && Number.isSafeInteger(number.position) && number.position > 0
-        && typeof number.name === 'string' && typeof number.number === 'string' && /^\d{1,2}$/.test(number.number))
-      && new Set(numbers.map((number) => number.position)).size === numbers.length))) {
+  if (
+    value.jerseyBaselines !== undefined &&
+    (!isRecord(value.jerseyBaselines) ||
+      !Object.values(value.jerseyBaselines).every(
+        (numbers) =>
+          Array.isArray(numbers) &&
+          numbers.every(
+            (number) =>
+              isRecord(number) &&
+              typeof number.position === 'number' &&
+              Number.isSafeInteger(number.position) &&
+              number.position > 0 &&
+              typeof number.name === 'string' &&
+              typeof number.number === 'string' &&
+              /^\d{1,2}$/.test(number.number),
+          ) &&
+          new Set(numbers.map((number) => number.position)).size === numbers.length,
+      ))
+  ) {
     throw new Error('Saved team setup draft has invalid jersey baselines.')
   }
   if (!value.selectedProfileIds.every((id) => profiles.some((profile) => profile.id === id))) {
@@ -164,7 +178,9 @@ export function loadTeamSetupDraft(storage: Pick<Storage, 'getItem'> = window.lo
     profiles,
     selectedProfileIds: [value.selectedProfileIds[0], value.selectedProfileIds[1]],
     catalogTeamId: value.catalogTeamId,
-    ...(value.jerseyBaselines === undefined ? {} : { jerseyBaselines: value.jerseyBaselines as Record<string, JerseyNumber[]> }),
+    ...(value.jerseyBaselines === undefined
+      ? {}
+      : { jerseyBaselines: value.jerseyBaselines as Record<string, JerseyNumber[]> }),
   }
 }
 
@@ -180,10 +196,12 @@ export function loadTeamProfileSelection(storage: StringStorage = window.localSt
   const saved = storage.getItem(teamProfileSelectionStorageKey)
   if (saved === null) return null
   const value: unknown = JSON.parse(saved)
-  if (!Array.isArray(value)
-    || value.length !== 2
-    || !value.every((id) => typeof id === 'string')
-    || value[0] === value[1]) {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 2 ||
+    !value.every((id) => typeof id === 'string') ||
+    value[0] === value[1]
+  ) {
     throw new Error('Saved team profile selection has an invalid format.')
   }
   return [value[0], value[1]]

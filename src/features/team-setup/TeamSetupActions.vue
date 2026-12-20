@@ -19,11 +19,9 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useLocale()
-const primaryLabel = computed(() => t(
-  props.rosterEditing || props.step === props.lastStep
-    ? 'teamSetup.saveAndContinue'
-    : 'teamSetup.next',
-))
+const primaryLabel = computed(() =>
+  t(props.rosterEditing || props.step === props.lastStep ? 'teamSetup.saveAndContinue' : 'teamSetup.next'),
+)
 </script>
 
 <template>
@@ -33,18 +31,24 @@ const primaryLabel = computed(() => t(
     type="button"
     :disabled="jerseySaving"
     @click="emit('cancel')"
-  >{{ t('teamSetup.cancel') }}</button>
+  >
+    {{ t('teamSetup.cancel') }}
+  </button>
   <button
     v-else-if="step > 0"
     class="team-setup-secondary min-h-11 rounded-lg border border-line bg-control px-4 text-xs font-bold text-ink"
     type="button"
     :disabled="jerseySaving"
     @click="emit('back')"
-  >{{ t('teamSetup.back') }}</button>
+  >
+    {{ t('teamSetup.back') }}
+  </button>
   <button
     class="team-setup-primary ui-wizard-primary"
     type="button"
     :disabled="!canAdvance || jerseySaving || (rosterEditing && jerseyLoading)"
     @click="rosterEditing ? emit('saveRoster') : emit('advance')"
-  >{{ primaryLabel }}</button>
+  >
+    {{ primaryLabel }}
+  </button>
 </template>
