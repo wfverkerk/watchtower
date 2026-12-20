@@ -101,9 +101,9 @@ function actionIcon(action: GameAction) {
 }
 
 function actionIconClass(action: GameAction) {
-  if (action.type === 'score') return 'text-[#347f4c] bg-[#e8f3eb]'
-  if (action.type === 'missed_shot') return 'text-[#b85b55] bg-[#f8e9e7]'
-  if (action.type === 'assist') return 'text-[#80579b] bg-[#f0e9f5]'
+  if (action.type === 'score') return 'text-[#397f4c] bg-[#e4f3e7]'
+  if (action.type === 'missed_shot') return 'text-[#c65a51] bg-[#fff8f4]'
+  if (action.type === 'assist') return 'text-[#80579b] bg-[#eceef2]'
   return 'text-[#77756f] bg-[#f2f1ed]'
 }
 </script>
@@ -119,7 +119,7 @@ function actionIconClass(action: GameAction) {
         <button v-if="!readOnly" class="text-button activity-undo whitespace-nowrap" :disabled="!canUndo" @click="emit('undo')">
           <span aria-hidden="true">↶</span><span class="activity-undo-label m-0 text-inherit align-baseline">{{ t('app.undo') }}</span>
         </button>
-        <span class="activity-mark grid size-6 place-items-center rounded-full border border-[#eeece7] text-xs text-[#a4a199] dark:border-line" aria-hidden="true">↗</span>
+        <span class="activity-mark grid size-6 place-items-center rounded-full border border-[#eeece7] text-xs text-[#a09e97] dark:border-line" aria-hidden="true">↗</span>
       </div>
     </div>
 
@@ -194,8 +194,8 @@ function actionIconClass(action: GameAction) {
       </div>
       </template>
     </TransitionGroup>
-    <div v-if="!activityItems.length" class="empty-state flex min-h-[176px] flex-col items-center justify-center gap-1.5 text-[#a3a198]">
-      <div class="empty-icon mb-[3px] grid size-[33px] place-items-center rounded-full bg-[#f6f5f2] text-xl text-[#aaa79e]">◎</div>
+    <div v-if="!activityItems.length" class="empty-state flex min-h-[176px] flex-col items-center justify-center gap-1.5 text-[#a09e97]">
+      <div class="empty-icon mb-[3px] grid size-[33px] place-items-center rounded-full bg-[#f7f6f3] text-xl text-[#aaa79f]">◎</div>
       <strong class="text-[10px] font-semibold text-[#77756e]">{{ t('activity.emptyTitle') }}</strong>
       <span class="text-[9px]">{{ t('activity.emptyDescription') }}</span>
     </div>
@@ -203,13 +203,13 @@ function actionIconClass(action: GameAction) {
     <div v-if="!hideStats" class="divider my-[17px] h-px bg-line"></div>
     <div v-if="!hideStats" class="stats-heading flex items-center justify-between">
       <p class="eyebrow m-0">{{ t('activity.stats') }}</p>
-      <span class="text-[8px] font-bold tracking-[0.8px] text-[#78a582]">{{ t('activity.live') }}</span>
+      <span class="text-[8px] font-bold tracking-[0.8px] text-[#78bb8b]">{{ t('activity.live') }}</span>
     </div>
     <div v-if="!hideStats" class="team-stats mt-2.5">
-      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-[34px] items-center justify-between gap-2.5 border-b border-[#f5f3ef] dark:border-[#30343c]">
+      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-[34px] items-center justify-between gap-2.5 border-b border-[#f2f1ed] dark:border-[#30343c]">
         <div class="team-stat-name flex min-w-0 items-center gap-[7px]">
           <span class="team-dot size-[7px] shrink-0 rounded-full bg-[var(--team-color)]" :style="{ '--team-color': team.color }"></span>
-          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] font-semibold text-[#605e58]">{{ displayTeamName(team) }}</strong>
+          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] font-semibold text-[#5c5a54]">{{ displayTeamName(team) }}</strong>
         </div>
         <div class="stat-values flex flex-wrap justify-end gap-x-2.5 gap-y-[5px] text-[7px] tracking-[0.3px] whitespace-nowrap text-[#a09e97]">
           <template v-for="stats in teamStats.filter((item) => item.teamId === team.id)" :key="stats.teamId">
@@ -242,9 +242,9 @@ function actionIconClass(action: GameAction) {
 }
 
 .activity-edit:hover {
-  border-color: #d7d3cb;
+  border-color: #d9d5cd;
   color: var(--orange);
-  background: #fffaf6;
+  background: #fff8f4;
 }
 
 :root[data-theme='dark'] .activity-edit {
@@ -459,7 +459,7 @@ function actionIconClass(action: GameAction) {
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border-radius: 7px;
+  border-radius: 8px;
   color: #2a1f2d !important;
   background: #f6ae2d;
   font-family: 'Barlow', sans-serif;
@@ -536,7 +536,7 @@ function actionIconClass(action: GameAction) {
 .scoring-live .activity-panel .activity-edit {
   width: 64px;
   height: 50px;
-  border-radius: 9px;
+  border-radius: 8px;
   border-color: #f6ca83;
   color: #2a1f2d;
   background: #f6ca83;

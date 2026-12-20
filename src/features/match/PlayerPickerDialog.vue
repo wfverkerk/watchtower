@@ -112,8 +112,8 @@ function actionLabel(action: PendingAction) {
       />
 
       <div v-if="flow.length > 1 && action.type !== 'turnover'" class="scoring-picker-footer mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
-        <button class="picker-cancel min-h-11 w-full rounded-[7px] border border-line bg-[#faf9f7] text-xs font-semibold text-[#66645e]" @click="emit('cancel')">{{ t('picker.cancel') }}</button>
-        <button class="picker-confirm min-h-11 rounded-[7px] border-0 bg-orange text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f]" :disabled="!scorerId" @click="emit('finish')">{{ t('picker.submit') }}</button>
+        <button class="picker-cancel min-h-11 w-full rounded-[8px] border border-line bg-[#faf9f7] text-xs font-semibold text-[#66645e]" @click="emit('cancel')">{{ t('picker.cancel') }}</button>
+        <button class="picker-confirm min-h-11 rounded-[8px] border-0 bg-orange text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f]" :disabled="!scorerId" @click="emit('finish')">{{ t('picker.submit') }}</button>
       </div>
   </BaseDialog>
 </template>

@@ -36,7 +36,7 @@ const {
     @close="emit('cancel')"
   >
       <header v-if="canCancel" class="team-setup-header mb-3.5 flex justify-end max-sm:mb-2.5">
-        <button class="team-setup-close size-8 rounded-full border border-line bg-white text-xl text-[#716f68]" type="button" :disabled="jerseySaving" :aria-label="t('teamSetup.cancel')" @click="emit('cancel')">×</button>
+        <button class="team-setup-close size-8 rounded-full border border-line bg-white text-xl text-[#6f6d67]" type="button" :disabled="jerseySaving" :aria-label="t('teamSetup.cancel')" @click="emit('cancel')">×</button>
       </header>
       <p v-if="error || (!rosterProfile && catalogError) || draftStorageError" class="notice team-setup-notice mb-3 mt-0" role="alert">{{ error || catalogError || t(draftStorageError) }}</p>
       <div v-if="jerseyError" class="notice team-setup-notice mb-3 mt-0" role="alert">
@@ -124,8 +124,8 @@ const {
       </div>
 
       <footer class="team-setup-footer mt-3.5 flex justify-end gap-2">
-        <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[7px] border border-line bg-[#faf9f7] px-[15px] text-xs font-bold text-[#66645e] dark:bg-control dark:text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
-        <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[7px] border border-line bg-[#faf9f7] px-[15px] text-xs font-bold text-[#66645e] dark:bg-control dark:text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
+        <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-[#faf9f7] px-[15px] text-xs font-bold text-[#66645e] dark:bg-control dark:text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
+        <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-[#faf9f7] px-[15px] text-xs font-bold text-[#66645e] dark:bg-control dark:text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
         <button v-if="rosterProfile" class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving || jerseyLoading" @click="saveRoster">{{ t('teamSetup.saveAndContinue') }}</button>
         <button v-else class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving" @click="advance">{{ t(step === steps.length - 1 ? 'teamSetup.saveAndContinue' : 'teamSetup.next') }}</button>
       </footer>

@@ -6,10 +6,22 @@ import { startUsageAnalytics, trackUsage } from './services/usageAnalytics'
 startUsageAnalytics()
 
 const isDevRedirect = new URLSearchParams(window.location.search).get('dev') === '1'
+const styleRedirect = new URLSearchParams(window.location.search).get('style') === '1'
+const normalizedPath = window.location.pathname.replace(/\/+$/, '')
 const isDevComponentPage = import.meta.env.DEV
-  && (isDevRedirect || window.location.pathname.replace(/\/+$/, '').endsWith('/dev'))
+  && (isDevRedirect || normalizedPath.endsWith('/dev'))
+const isStyleGuidePage = import.meta.env.DEV
+  && (styleRedirect || normalizedPath.endsWith('/style'))
 
-if (isDevComponentPage) {
+if (isStyleGuidePage) {
+  if (styleRedirect) {
+    window.history.replaceState(null, '', new URL('style', window.location.href))
+  }
+  document.title = 'Stijlgids · Watchtower'
+  import('./dev/StyleGuidePage.vue').then(({ default: StyleGuidePage }) => {
+    createApp(StyleGuidePage).mount('#app')
+  })
+} else if (isDevComponentPage) {
   if (isDevRedirect) {
     window.history.replaceState(null, '', new URL('dev', window.location.href))
   }

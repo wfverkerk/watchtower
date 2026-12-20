@@ -65,7 +65,7 @@ function moveOpponentSpot(event: KeyboardEvent) {
 <template>
   <section class="shot-location-picker min-w-0" :aria-label="t('picker.shotLocation')">
     <h3 class="mb-1.5 text-[13px] font-bold text-[#6f6d67] dark:text-muted">{{ t('picker.shotLocation') }}</h3>
-    <div class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-[7px] border border-[#9a7958] bg-[#c5aa86]">
+    <div class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-[8px] border border-[#9a7958] bg-[#c5aa86]">
       <button
         class="opponent-court absolute inset-x-0 top-0 bottom-[9%] block w-full touch-manipulation overflow-hidden border-0 bg-transparent p-0"
         type="button"

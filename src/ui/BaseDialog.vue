@@ -47,9 +47,9 @@ const dialogClasses = computed(() => [
   props.dialogClass,
   'panel outline-none',
   props.variant === 'player'
-    ? 'player-picker w-[min(100%,430px)] overflow-x-hidden overflow-y-auto rounded-[14px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:p-[18px_15px_14px]'
+    ? 'player-picker w-[min(100%,430px)] overflow-x-hidden overflow-y-auto rounded-[12px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:p-[18px_15px_14px]'
     : props.variant === 'wizard'
-      ? 'team-setup-dialog flex w-[min(100%,560px)] flex-col overflow-hidden rounded-[14px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:rounded-t-[14px] max-sm:rounded-b-[10px] max-sm:px-[15px] max-sm:pt-[18px] max-sm:pb-[14px]'
+      ? 'team-setup-dialog flex w-[min(100%,560px)] flex-col overflow-hidden rounded-[12px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:rounded-t-[12px] max-sm:rounded-b-[10px] max-sm:px-[15px] max-sm:pt-[18px] max-sm:pb-[14px]'
       : 'overflow-y-auto shadow-[0_18px_60px_rgb(0_0_0/20%)]',
   props.variant === 'standard' || props.variant === 'player'
     ? 'max-h-[calc(100dvh-36px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]'

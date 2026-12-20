@@ -436,7 +436,10 @@ const componentItems = computed<CatalogItem[]>(() => Object.entries(modules)
   .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)))
 
 const query = ref('')
-const selectedName = ref('AppButton')
+const requestedComponent = new URLSearchParams(window.location.search).get('component')
+const selectedName = ref(componentItems.value.some(({ name }) => name === requestedComponent)
+  ? requestedComponent!
+  : 'AppButton')
 const activeSceneIndex = ref(0)
 const dark = ref(document.documentElement.dataset.theme === 'dark')
 const previewError = ref('')
@@ -552,6 +555,9 @@ watch(dark, (value) => {
 
 function selectComponent(name: string) {
   selectedName.value = name
+  const url = new URL(window.location.href)
+  url.searchParams.set('component', name)
+  window.history.replaceState(null, '', url)
 }
 </script>
 
@@ -566,6 +572,7 @@ function selectComponent(name: string) {
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./style">Stijlgids</a>
         <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./">Naar de app</a>
         <button class="rounded-md border border-line bg-page px-3 py-2 text-xs font-bold text-ink" type="button" @click="dark = !dark">
           {{ dark ? 'Licht' : 'Donker' }}

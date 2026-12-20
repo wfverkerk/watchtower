@@ -136,7 +136,7 @@ function finishMatch() {
     <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
     <div class="score-middle flex min-w-0 flex-col items-center gap-[3px]">
       <div class="score-status flex flex-wrap items-center justify-center gap-1">
-        <span class="live-pill inline-flex items-center gap-1.5 rounded-[20px] border border-[#edebe6] px-2 py-[5px] text-[8px] font-bold tracking-[0.8px] text-[#98968f] [&.active]:border-[#f8d7c7] [&.active]:bg-[#fff8f4] [&.active]:text-[#d65b2b] dark:border-line" :class="{ active: gameStarted }">
+        <span class="live-pill inline-flex items-center gap-1.5 rounded-[20px] border border-[#eeece7] px-2 py-[5px] text-[8px] font-bold tracking-[0.8px] text-[#97958e] [&.active]:border-[#f0c4ae] [&.active]:bg-[#fff8f4] [&.active]:text-[#c65a31] dark:border-line" :class="{ active: gameStarted }">
           <span class="size-[5px] rounded-full bg-[#c6c4bd] [.active_&]:bg-orange [.active_&]:shadow-[0_0_0_3px_#f26a3620]"></span>{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
         </span>
       </div>

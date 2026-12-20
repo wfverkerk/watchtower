@@ -457,7 +457,7 @@ watch(locale, (value) => {
   }">
     <header class="topbar flex h-[74px] items-center justify-between max-sm:h-[62px]">
       <a class="brand inline-flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.8px] text-ink no-underline" href="#" :aria-label="t('app.brandHome')" @click.prevent="homeOpen = true; practiceOpen = false; viewerMatchId = null; matchStatistics = null">
-        <span class="brand-mark grid size-[30px] place-items-center rounded-[9px] bg-orange text-[15px] text-white">W</span>
+        <span class="brand-mark grid size-[30px] place-items-center rounded-[8px] bg-orange text-[15px] text-white">W</span>
         <span>watchtower<span class="brand-dot text-orange">.</span></span>
       </a>
       <div class="topbar-right flex items-center gap-[18px] max-xs:gap-2.5">
@@ -467,11 +467,11 @@ watch(locale, (value) => {
         <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('statistics.title')" :title="t('statistics.title')" data-usage-screen="schedule" data-usage-action="statistics_open" @click="openStatistics">
           <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V5h4v15M16 20V9h4v11M2 20h20" /></svg>
         </button>
-        <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#696962] max-xs:text-[10px]">
+        <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#66645e] max-xs:text-[10px]">
           <span class="size-[7px] rounded-full bg-[#56a574]" :class="matchLink || matchSyncStatus !== 'local' ? `sync-dot-${matchSyncStatus}` : ''"></span>
           {{ matchLink || matchSyncStatus !== 'local' ? t(`sync.status.${matchSyncStatus}`) : t('app.savedLocally') }}
         </span>
-        <button class="avatar grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#f4e3d8] text-xs font-bold text-[#78503d] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')" :title="t('app.profile')" @click="userProfileOpen = true">          {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
+        <button class="avatar grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')" :title="t('app.profile')" @click="userProfileOpen = true">          {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
         </button>
       </div>
     </header>
@@ -724,7 +724,7 @@ watch(locale, (value) => {
         :disabled="matchSyncStatus !== 'synced'"
         @click="stopCurrentScoring"
       >{{ t('roles.stopScoring') }}</button>
-      <span class="connection-indicator ml-auto flex items-center gap-2"><span class="connection-label whitespace-nowrap text-[11px] text-[#aaa89f]">{{ connectionLabel }}</span><span class="connection-status size-[0.9em] shrink-0 rounded-full bg-[#aaa89f]" :class="connection === 'online' ? 'is-online !bg-[#3a9d4a]' : connection === 'offline' ? 'is-offline !bg-[#d24a3a]' : ''" role="status" :aria-label="connectionLabel"></span></span>
+      <span class="connection-indicator ml-auto flex items-center gap-2"><span class="connection-label whitespace-nowrap text-[11px] text-[#aaa89f]">{{ connectionLabel }}</span><span class="connection-status size-[0.9em] shrink-0 rounded-full bg-[#aaa89f]" :class="connection === 'online' ? 'is-online !bg-[#3a9d4a]' : connection === 'offline' ? 'is-offline !bg-[#c65a51]' : ''" role="status" :aria-label="connectionLabel"></span></span>
     </footer>
 
     <ThankYouOverlay v-if="thankYou" :teams="thankYou.teams" @done="closeThankYou" />

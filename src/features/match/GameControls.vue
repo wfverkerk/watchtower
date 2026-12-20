@@ -30,7 +30,7 @@ const emit = defineEmits<{
         <p class="eyebrow">{{ t('controls.prepare') }}</p>
         <h2>{{ t('controls.enterPlayers') }}</h2>
       </div>
-      <span class="step-number font-display text-[11px] font-bold text-[#d7d4ce]">01</span>
+      <span class="step-number font-display text-[11px] font-bold text-[#d9d5cd]">01</span>
     </div>
 
     <template v-if="!gameStarted">
@@ -44,12 +44,12 @@ const emit = defineEmits<{
           <span>{{ player.isOnCourt ? t('controls.court') : t('controls.bench') }}</span>
         </li>
       </ul>
-      <p v-else class="roster-empty mb-2.5 rounded-md border border-dashed border-[#e6e3dc] p-3 text-[10px] leading-[1.5] text-[#96938b]">{{ t('controls.addRosterPrompt') }}</p>
+      <p v-else class="roster-empty mb-2.5 rounded-md border border-dashed border-[#e8e6e1] p-3 text-[10px] leading-[1.5] text-[#97958e]">{{ t('controls.addRosterPrompt') }}</p>
       <div class="pregame-roster-actions flex flex-wrap gap-2">
         <button class="team-setup-secondary" type="button" @click="emit('edit-roster')">{{ t('scoreboard.editPlayers') }}</button>
         <button class="team-setup-secondary" type="button" @click="emit('edit-lineup')">{{ t('controls.chooseLineup') }}</button>
       </div>
-      <p class="roster-requirement mt-[9px] text-[9px] leading-[1.5] text-[#929087]">
+      <p class="roster-requirement mt-[9px] text-[9px] leading-[1.5] text-[#97958e]">
         {{ awaitingFirstPeriod ? t('controls.firstPeriodRequirement') : canStart ? t('controls.startReady') : t('controls.startRequirement') }}
       </p>
     </template>
