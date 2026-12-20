@@ -8,6 +8,10 @@
   <body>
     <script>
       const appRoot = new URL('.', window.location.href)
+      const route = window.location.pathname.slice(appRoot.pathname.length).replace(/^\/+/, '/')
+        + window.location.search
+        + window.location.hash
+      appRoot.searchParams.set('route', route || '/')
       window.location.replace(appRoot)
     </script>
   </body>

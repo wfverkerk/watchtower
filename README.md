@@ -111,6 +111,21 @@ De UI gebruikt Tailwind CSS 4 via de Vite-plugin.
 Nieuwe migraties worden niet automatisch op productie uitgevoerd. Pas die eerst
 handmatig toe vóór de bijbehorende apprelease.
 
+### Open wedstrijden beheren
+
+Open `/admin` voor het vergrendelde beheer van vastgelopen wedstrijden. Stel
+het geheime `ADMIN_PASSWORD` in op de Supabase Edge Function
+`admin-matches` en gebruik minimaal 12 tekens. Deploy daarna de function. De
+browser bewaart het wachtwoord niet; het wordt alleen via de beveiligde
+Edge Function gecontroleerd.
+
+Met de Supabase CLI:
+
+```bash
+supabase secrets set ADMIN_PASSWORD='een-lang-onvoorspelbaar-wachtwoord'
+supabase functions deploy admin-matches
+```
+
 ### Copy beheren
 
 Start de lokale ontwikkelserver en open `/copy` om alle appstrings te bekijken en

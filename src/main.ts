@@ -7,9 +7,14 @@ import { loadAppCopyOverrides } from './services/appCopy'
 startUsageAnalytics()
 loadAppCopyOverrides()
 
+const routeRedirect = new URLSearchParams(window.location.search).get('route')
+if (routeRedirect) {
+  window.history.replaceState(null, '', new URL(routeRedirect.replace(/^\/+/, ''), window.location.href))
+}
 const isDevRedirect = new URLSearchParams(window.location.search).get('dev') === '1'
 const styleRedirect = new URLSearchParams(window.location.search).get('style') === '1'
 const normalizedPath = window.location.pathname.replace(/\/+$/, '')
+const isAdminPage = normalizedPath.endsWith('/admin')
 const isDevComponentPage = import.meta.env.DEV
   && (isDevRedirect || normalizedPath.endsWith('/dev'))
 const copyRedirect = new URLSearchParams(window.location.search).get('copy') === '1'
@@ -18,7 +23,12 @@ const isCopyPage = import.meta.env.DEV
 const isStyleGuidePage = import.meta.env.DEV
   && (styleRedirect || normalizedPath.endsWith('/style'))
 
-if (isCopyPage) {
+if (isAdminPage) {
+  document.title = 'Beheer · Watchtower'
+  import('./pages/AdminPage.vue').then(({ default: AdminPage }) => {
+    createApp(AdminPage).mount('#app')
+  })
+} else if (isCopyPage) {
   if (copyRedirect) {
     window.history.replaceState(null, '', new URL('copy', window.location.href))
   }
