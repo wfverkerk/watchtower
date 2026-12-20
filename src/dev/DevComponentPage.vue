@@ -266,7 +266,6 @@ const baseProps: Record<string, Record<string, unknown>> = {
     gameStarted: true, canFinishMatch: true, canStart: true, canStartNewMatch: false,
     period: 2, youth: true, teamFouls: { home: 3, away: 5 }, periodScores: getPeriodScores({ ...game, period: 2 }), mockupLabels: true,
     backLabel: 'Terug naar wedstrijden',
-    settingsLabel: 'Profiel en voorkeuren',
   },
   ScorerRoleDialog: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers', trackedSide: null, busy: false },
   ShotLocationPicker: { location: { area: 'opponent', x: 55, y: 35 } },

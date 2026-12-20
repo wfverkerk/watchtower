@@ -75,6 +75,24 @@ describe('finishing a shared match', () => {
 })
 
 describe('event flows', () => {
+  it('classifies a directly entered rebound as defensive in expert mode', async () => {
+    const game = createInitialGameState()
+    game.gameStarted = true
+    game.period = 1
+    saveGameState(game)
+    let session!: ReturnType<typeof useGameSession>
+    app = createApp({ setup() { session = useGameSession(ref(true)); return () => h('div') } })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(session.game.gameStarted).toBe(true))
+
+    session.addAction('rebound')
+    session.selectPlayer('home-1')
+
+    expect(session.game.actions).toEqual([
+      expect.objectContaining({ type: 'defensive_rebound', playerId: 'home-1', teamId: 'home' }),
+    ])
+  })
+
   it('shares the roster, lineup and period with viewers and again after a substitution', async () => {
     const game = createInitialGameState()
     game.gameStarted = true

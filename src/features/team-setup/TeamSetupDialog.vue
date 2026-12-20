@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import RosterEditor from './RosterEditor.vue'
 import TeamCatalogStep from './TeamCatalogStep.vue'
 import OpponentSetupStep from './OpponentSetupStep.vue'
 import MatchSetupStep from './MatchSetupStep.vue'
 import BaseDialog from '../../ui/BaseDialog.vue'
+import ResponsiveSheet from '../../ui/ResponsiveSheet.vue'
 import { useTeamSetupWizard, type TeamSetupDialogEvents, type TeamSetupDialogProps } from '../../composables/useTeamSetupWizard'
 
 const props = defineProps<TeamSetupDialogProps>()
@@ -23,19 +24,35 @@ const {
   currentStepError, validTeam, canAdvance, saveRoster, canNavigateTo,
   navigateTo, stepCompleted, advance,
 } = useTeamSetupWizard(props, emit, stepContent)
+const setupTitle = computed(() => t(props.rosterProfile
+  ? 'scoreboard.editPlayers'
+  : props.practice ? 'teamSetup.practiceTitle' : 'teamSetup.title'))
+const shellComponent = computed<Component>(() => props.practice ? ResponsiveSheet : BaseDialog)
+const shellProps = computed<Record<string, unknown>>(() => props.practice
+  ? {
+      title: setupTitle.value,
+      closeLabel: props.canCancel ? t('teamSetup.cancel') : '',
+      closeDisabled: jerseySaving.value,
+      closeOnBackdrop: props.canCancel && !jerseySaving.value,
+      closeOnEscape: props.canCancel && !jerseySaving.value,
+    }
+  : {
+      variant: props.home ? 'page' : 'wizard',
+      size: props.home ? 'wide' : 'md',
+      dialogClass: props.home ? 'team-setup-home-card' : '',
+      modal: !props.home,
+      closeOnEscape: props.canCancel && !jerseySaving.value,
+      label: setupTitle.value,
+    })
 </script>
 
 <template>
-  <BaseDialog
-    :variant="home ? 'page' : 'wizard'"
-    :size="home ? 'wide' : 'md'"
-    :dialog-class="home ? 'team-setup-home-card' : ''"
-    :modal="!home"
-    :close-on-escape="canCancel && !jerseySaving"
-    :label="t(rosterProfile ? 'scoreboard.editPlayers' : practice ? 'teamSetup.practiceTitle' : 'teamSetup.title')"
+  <component
+    :is="shellComponent"
+    v-bind="shellProps"
     @close="emit('cancel')"
   >
-      <header v-if="canCancel" class="team-setup-header mb-3.5 flex justify-end max-sm:mb-2.5">
+      <header v-if="canCancel && !practice" class="team-setup-header mb-3.5 flex justify-end max-sm:mb-2.5">
         <button class="team-setup-close size-8 rounded-full border border-line bg-white text-xl text-[#6f6d67]" type="button" :disabled="jerseySaving" :aria-label="t('teamSetup.cancel')" @click="emit('cancel')">×</button>
       </header>
       <p v-if="error || (!rosterProfile && catalogError) || draftStorageError" class="notice team-setup-notice mb-3 mt-0" role="alert">{{ error || catalogError || t(draftStorageError) }}</p>
@@ -123,11 +140,18 @@ const {
         </div>
       </div>
 
-      <footer class="team-setup-footer mt-3.5 flex justify-end gap-2">
+      <footer v-if="!practice" class="team-setup-footer mt-3.5 flex justify-end gap-2">
         <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
         <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
         <button v-if="rosterProfile" class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving || jerseyLoading" @click="saveRoster">{{ t('teamSetup.saveAndContinue') }}</button>
         <button v-else class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving" @click="advance">{{ t(step === steps.length - 1 ? 'teamSetup.saveAndContinue' : 'teamSetup.next') }}</button>
       </footer>
-  </BaseDialog>
+      <template #footer>
+        <template v-if="practice">
+          <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
+          <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
+          <button class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving" @click="advance">{{ t(step === steps.length - 1 ? 'teamSetup.saveAndContinue' : 'teamSetup.next') }}</button>
+        </template>
+      </template>
+  </component>
 </template>

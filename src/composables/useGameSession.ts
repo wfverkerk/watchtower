@@ -595,6 +595,9 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
 
   function commitPlayerAction(action: PendingAction) {
     if (storageErrorKey.value === 'errors.storageFull') return
+    const actionType = expertMode.value && action.type === 'rebound'
+      ? 'defensive_rebound'
+      : action.type
     if (action.type === 'foul') {
       if (editingActionId.value) {
         game.actions = game.actions.map((item) => item.id === editingActionId.value
@@ -633,6 +636,12 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
       return
     }
     if (editingActionId.value) {
+      if (actionType !== action.type) {
+        game.actions = game.actions.map((item) => item.id === editingActionId.value
+          ? { ...item, playerId: pendingScorerId.value, type: actionType }
+          : item)
+        return
+      }
       game.actions = updateActionPlayer(game.actions, editingActionId.value, pendingScorerId.value)
       return
     }
@@ -640,7 +649,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
       id: crypto.randomUUID(),
       playerId: pendingScorerId.value,
       teamId: selectedTeamId.value,
-      type: action.type,
+      type: actionType,
       value: action.value,
       createdAt: Date.now(),
     })
