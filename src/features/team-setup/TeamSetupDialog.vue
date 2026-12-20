@@ -4,6 +4,7 @@ import RosterEditor from './RosterEditor.vue'
 import TeamCatalogStep from './TeamCatalogStep.vue'
 import OpponentSetupStep from './OpponentSetupStep.vue'
 import MatchSetupStep from './MatchSetupStep.vue'
+import TeamSetupActions from './TeamSetupActions.vue'
 import BaseDialog from '../../ui/BaseDialog.vue'
 import ResponsiveSheet from '../../ui/ResponsiveSheet.vue'
 import { useTeamSetupWizard, type TeamSetupDialogEvents, type TeamSetupDialogProps } from '../../composables/useTeamSetupWizard'
@@ -62,20 +63,20 @@ const shellProps = computed<Record<string, unknown>>(() => props.practice
       </div>
 
       <h2 v-if="rosterProfile">{{ t('scoreboard.editPlayers') }}</h2>
-      <div v-else class="team-setup-steps mb-4 grid grid-cols-3 gap-[7px] max-sm:mb-2.5" role="tablist" :aria-label="t('teamSetup.title')">
-        <button
-          v-for="(wizardStep, index) in steps"
-          :key="wizardStep"
-          type="button"
-          :disabled="!canNavigateTo(index)"
-          role="tab"
-          :aria-selected="step === index"
-          :aria-current="step === index ? 'step' : undefined"
-          class="ui-wizard-step"
-          :data-state="step === index ? 'selected' : stepCompleted(index) ? 'completed' : 'default'"
-          @click="navigateTo(index)"
-        ><span class="team-setup-step-number grid size-5 shrink-0 basis-5 place-items-center rounded-full bg-[#e8e6e1] text-[10px] text-[#77756e]" aria-hidden="true">{{ stepCompleted(index) && step !== index ? '✓' : index + 1 }}</span><span class="team-setup-step-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{{ index === 0 && validTeam ? currentProfile?.name : t(`teamSetup.${wizardStep}`) }}</span></button>
-      </div>
+      <nav v-else :aria-label="t('teamSetup.title')">
+        <ol class="team-setup-steps m-0 mb-4 grid list-none grid-cols-3 gap-[7px] p-0 max-sm:mb-2.5">
+          <li v-for="(wizardStep, index) in steps" :key="wizardStep" class="min-w-0">
+            <button
+              type="button"
+              :disabled="!canNavigateTo(index)"
+              :aria-current="step === index ? 'step' : undefined"
+              class="ui-wizard-step w-full"
+              :data-state="step === index ? 'selected' : stepCompleted(index) ? 'completed' : 'default'"
+              @click="navigateTo(index)"
+            ><span class="team-setup-step-number grid size-5 shrink-0 basis-5 place-items-center rounded-full bg-[#e8e6e1] text-[10px] text-[#77756e]" aria-hidden="true">{{ stepCompleted(index) && step !== index ? '✓' : index + 1 }}</span><span class="team-setup-step-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{{ index === 0 && validTeam ? currentProfile?.name : t(`teamSetup.${wizardStep}`) }}</span></button>
+          </li>
+        </ol>
+      </nav>
 
       <div ref="stepContent" class="team-setup-team ui-team-setup-content">
         <template v-if="step === 0">
@@ -141,17 +142,33 @@ const shellProps = computed<Record<string, unknown>>(() => props.practice
       </div>
 
       <footer v-if="!practice" class="team-setup-footer mt-3.5 flex justify-end gap-2">
-        <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
-        <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
-        <button v-if="rosterProfile" class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving || jerseyLoading" @click="saveRoster">{{ t('teamSetup.saveAndContinue') }}</button>
-        <button v-else class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving" @click="advance">{{ t(step === steps.length - 1 ? 'teamSetup.saveAndContinue' : 'teamSetup.next') }}</button>
+        <TeamSetupActions
+          :roster-editing="!!rosterProfile"
+          :step="step"
+          :last-step="steps.length - 1"
+          :can-advance="canAdvance"
+          :jersey-saving="jerseySaving"
+          :jersey-loading="jerseyLoading"
+          @cancel="emit('cancel')"
+          @back="step--"
+          @advance="advance"
+          @save-roster="saveRoster"
+        />
       </footer>
       <template #footer>
-        <template v-if="practice">
-          <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
-          <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
-          <button class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving" @click="advance">{{ t(step === steps.length - 1 ? 'teamSetup.saveAndContinue' : 'teamSetup.next') }}</button>
-        </template>
+        <TeamSetupActions
+          v-if="practice"
+          :roster-editing="!!rosterProfile"
+          :step="step"
+          :last-step="steps.length - 1"
+          :can-advance="canAdvance"
+          :jersey-saving="jerseySaving"
+          :jersey-loading="jerseyLoading"
+          @cancel="emit('cancel')"
+          @back="step--"
+          @advance="advance"
+          @save-roster="saveRoster"
+        />
       </template>
   </component>
 </template>

@@ -80,6 +80,7 @@ describe('scoreboard teams', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     const home = document.querySelector<HTMLElement>('.home-score')!
     const away = document.querySelector<HTMLElement>('.away-score')!
+    expect(away.getAttribute('aria-label')).toBe('B: 3')
     expect(home.querySelector('strong')?.textContent).toBe('2')
     expect(away.querySelector('strong')?.textContent).toBe('3')
     expect(home.querySelector('.team-name-row')?.firstElementChild?.classList.contains('foul-marker')).toBe(true)

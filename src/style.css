@@ -1215,7 +1215,7 @@ h2 { margin-bottom: 0; font-size: 16px; }
 @media (max-width: 700px), (pointer: coarse) {
   #app input:not([type='checkbox']):not([type='radio']),
   #app select,
-  #app textarea { font-size: 16px; }
+  #app textarea { font-size: 16px !important; }
 }
 }
 

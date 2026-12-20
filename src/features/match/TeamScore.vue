@@ -30,6 +30,7 @@ const teamLabel = computed(() => {
     ? ''
     : name
 })
+const accessibleScoreLabel = computed(() => `${teamLabel.value || clubLabel.value || displayTeamName(props.team)}: ${props.points}`)
 
 function chooseColor(teamId: string, color: string) {
   paletteOpen.value = false
@@ -38,7 +39,12 @@ function chooseColor(teamId: string, color: string) {
 </script>
 
 <template>
-  <div class="team-score flex min-w-0 flex-col items-center [--team-name-size:16px] [--team-club-size:calc(var(--team-name-size)*0.85)] max-sm:[--team-name-size:13px] max-xs:[--team-name-size:12px]" :class="`${side}-score`">
+  <div
+    class="team-score flex min-w-0 flex-col items-center [--team-name-size:16px] [--team-club-size:calc(var(--team-name-size)*0.85)] max-sm:[--team-name-size:13px] max-xs:[--team-name-size:12px]"
+    :class="`${side}-score`"
+    role="group"
+    :aria-label="accessibleScoreLabel"
+  >
     <div class="team-main flex max-w-full items-center justify-center gap-3" :class="{ 'flex-row-reverse': side === 'away' }">
       <div class="team-identity flex min-w-0 flex-col items-center">
         <div class="team-club-row flex items-center justify-center gap-1.5">
