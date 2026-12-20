@@ -46,9 +46,10 @@ function chooseColor(teamId: string, color: string) {
           <span v-else class="team-color-button ui-team-color-control" :style="{ background: team.color }" aria-hidden="true"></span>
           <span v-if="clubLabel" class="team-club break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75">{{ clubLabel }}</span>
         </div>
-        <div v-if="teamLabel" class="team-name-row flex max-w-full items-center gap-1.5">
+        <div v-if="teamLabel || fouls >= 5" class="team-name-row flex max-w-full items-center gap-1.5">
           <span v-if="side === 'home' && fouls >= 5" class="foul-marker" role="img" :aria-label="t('scoreboard.teamFoulLimit')" :title="t('scoreboard.teamFoulLimit')"></span>
           <span
+            v-if="teamLabel"
             class="team-name w-auto max-w-full rounded-[5px] border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink"
             :aria-label="t(side === 'home' ? 'scoreboard.homeName' : 'scoreboard.awayName')"
           >{{ teamLabel }}</span>

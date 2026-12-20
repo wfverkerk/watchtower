@@ -55,7 +55,7 @@ describe('scoreboard teams', () => {
         ],
         scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
         scoreNotification: null,
-        gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: {},
+        gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: { away: 5 },
       }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -63,6 +63,7 @@ describe('scoreboard teams', () => {
     const away = document.querySelector<HTMLElement>('.away-score')!
     expect(away.querySelector('.team-club')?.textContent).toBe('Fanatics \'71')
     expect(away.querySelector('.team-name')).toBeNull()
+    expect(away.querySelector('.foul-marker')).not.toBeNull()
   })
 
   it('keeps foul markers and score notifications on their own side', async () => {
