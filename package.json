@@ -11,6 +11,7 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "gh": "node scripts/gh.mjs",
     "test:scenarios": "vitest run src/services/serverScenario.test.ts src/components/UpcomingGamesPage.test.ts src/composables/useGameSession.test.ts"
   },
   "dependencies": {
