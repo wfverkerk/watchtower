@@ -445,21 +445,21 @@ watch(locale, (value) => {
 </script>
 
 <template>
-  <main class="app-shell mx-auto w-[calc(100%-64px)] max-w-[1120px] max-sm:w-[calc(100%-32px)] max-sm:max-w-[480px] max-xs:w-[calc(100%-24px)]!" :class="{
+  <main class="app-shell mx-auto w-[calc(100%-4rem)] max-w-[70rem] max-sm:w-[calc(100%-2rem)] max-sm:max-w-120 max-xs:w-[calc(100%-1.5rem)]!" :class="{
     'game-live': game.gameStarted,
     'has-tab-bar': navigationVisible,
     'scoring-live': game.gameStarted && !homeOpen && !practiceOpen && !statisticsOpen && !viewerMatchId && !matchStatistics && !teamSetupOpen && !rosterEditing && !userProfileOpen,
   }">
-    <header v-if="!scheduleLandingVisible" class="topbar flex h-[56px] items-center justify-end max-sm:h-[46px]">
-      <div class="topbar-right flex items-center gap-[18px] max-xs:gap-2.5">
+    <header v-if="!scheduleLandingVisible" class="topbar flex h-14 items-center justify-end max-sm:h-12">
+      <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
         <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('sessions.practiceMenu')" :title="t('sessions.practiceMenu')" data-usage-screen="schedule" data-usage-action="practice_menu" @click="openPracticePage">
           <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" /></svg>
         </button>
-        <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#66645e] max-xs:text-[10px]">
-          <span class="size-[7px] rounded-full bg-[#56a574]" :class="matchLink || matchSyncStatus !== 'local' ? `sync-dot-${matchSyncStatus}` : ''"></span>
+        <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#66645e] max-xs:text-2xs">
+          <span class="size-2 rounded-full bg-[#56a574]" :class="matchLink || matchSyncStatus !== 'local' ? `sync-dot-${matchSyncStatus}` : ''"></span>
           {{ matchLink || matchSyncStatus !== 'local' ? t(`sync.status.${matchSyncStatus}`) : t('app.savedLocally') }}
         </span>
-        <button class="avatar relative grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="`${userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')}. ${connectionLabel}`" :title="`${t('app.profile')} · ${connectionLabel}`" @click="userProfileOpen = true">
+        <button class="avatar relative grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-7 max-xs:shrink-0 max-xs:basis-7" type="button" :aria-label="`${userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')}. ${connectionLabel}`" :title="`${t('app.profile')} · ${connectionLabel}`" @click="userProfileOpen = true">
           {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
           <span
             class="profile-connection-dot absolute -right-px -top-px size-2 rounded-full bg-[#aaa89f]"

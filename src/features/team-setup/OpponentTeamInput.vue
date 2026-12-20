@@ -41,7 +41,7 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="opponent-input team-setup-field relative flex min-w-0 flex-1 flex-col gap-[5px] text-[10px] font-semibold text-[#77756e]">
+  <div class="opponent-input team-setup-field relative flex min-w-0 flex-1 flex-col gap-1 text-2xs font-semibold text-[#77756e]">
     <label :for="id">{{ label }}</label>
     <div class="opponent-input-control ui-opponent-control">
       <TeamLogo :name="modelValue" :teams="teams" />
@@ -53,7 +53,7 @@ function onKeydown(event: KeyboardEvent) {
         @input="update(($event.target as HTMLInputElement).value)" @focus="open = true" @blur="open = false" @keydown="onKeydown"
       >
     </div>
-    <ul v-if="suggestions.length" :id="`${id}-list`" class="opponent-suggestions absolute inset-x-0 top-full z-5 m-0 mt-1 max-h-[260px] list-none overflow-y-auto rounded-lg border border-line bg-panel p-1 shadow-[0_8px_24px_rgb(0_0_0/14%)]" role="listbox">
+    <ul v-if="suggestions.length" :id="`${id}-list`" class="opponent-suggestions absolute inset-x-0 top-full z-5 m-0 mt-1 max-h-65 list-none overflow-y-auto rounded-lg border border-line bg-panel p-1 shadow-[0_8px_24px_rgb(0_0_0/14%)]" role="listbox">
       <li
         v-for="(team, index) in suggestions" :id="`${id}-option-${index}`" :key="team.id" role="option"
         class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-page"

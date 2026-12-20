@@ -38,7 +38,7 @@ const { t } = useLocale()
         <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
       </select>
     </label>
-    <label v-if="hasSelectedTeam" class="statistics-practice-filter mt-3 flex items-center gap-2 text-[13px]">
+    <label v-if="hasSelectedTeam" class="statistics-practice-filter mt-3 flex items-center gap-2 text-sm">
       <input :checked="includePractice" type="checkbox" @change="emit('update:includePractice', ($event.target as HTMLInputElement).checked)">
       {{ t('statistics.includePractice', { count: practiceCount }) }}
     </label>

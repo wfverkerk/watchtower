@@ -9,7 +9,7 @@ withDefaults(defineProps<{
 <template>
   <button
     type="button"
-    class="min-h-[39px] rounded-[8px] border px-3 py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+    class="min-h-10 rounded-lg border px-3 py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
     :class="variant === 'primary'
       ? 'match-sync-primary border-orange bg-orange text-white'
       : variant === 'danger'

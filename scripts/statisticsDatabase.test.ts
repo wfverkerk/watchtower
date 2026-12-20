@@ -73,7 +73,7 @@ describe('statistics database authorization', () => {
     await db.exec('reset role;')
   })
 
-  it('protects private names and history, preserves revisions and lets match members change the scorer', async () => {
+  it('protects private names, history, and jersey numbers', async () => {
     await db.exec(`insert into auth.users (id, is_anonymous) values ('${coach}', false), ('${viewer}', true), ('${outsider}', false);
       insert into public.statistics_coaches values ('x12-1', '${coach}'), ('x12-1', '${viewer}');`)
     const code = (await db.query<{ access_code: string }>("select access_code from public.statistics_teams where id='x12-1'")).rows[0].access_code
@@ -96,6 +96,18 @@ describe('statistics database authorization', () => {
     await expect(db.query("select public.statistics_roster('x12-1')")).rejects.toThrow('No access')
     await expect(db.query("select public.statistics_history('x12-1')")).rejects.toThrow('No access')
     await expect(db.query("select public.statistics_save_player('x12-1', null, 'Test', '1', false)")).rejects.toThrow('permission denied')
+    const [catalogPlayer] = (await db.query<{ player_name: string }>(
+      "select player_names[1] player_name from public.zoebas_teams where id = 'x12-1'",
+    )).rows
+    const change = [{ position: 1, name: catalogPlayer.player_name, expected: null, number: '7' }]
+    await expect(db.query('select public.save_zoebas_jersey_numbers($1, $2)', ['x12-1', change]))
+      .rejects.toThrow('Coach access required')
+
+    await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub', '${coach}', false);`)
+    await expect(db.query('select public.save_zoebas_jersey_numbers($1, $2)', ['x12-1', change]))
+      .rejects.toThrow('permission denied')
+    await asUser(coach)
+    await db.query('select public.save_zoebas_jersey_numbers($1, $2)', ['x12-1', change])
 
     await asUser(viewer)
     await db.query('select public.statistics_join_team($1)', [code])
@@ -162,13 +174,14 @@ describe('statistics database authorization', () => {
       created.match_id, viewer, localId, privatePlayer.id,
     ])).rejects.toThrow('Team access')
     await db.query('select public.save_match_scorer_snapshot($1, 1, 0, $2)', [created.match_id, snapshot])
-    await db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, outsider])
+    await expect(db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, outsider]))
+      .rejects.toThrow('Only the scorer')
     await expect(db.query("select public.statistics_history('x12-1')")).rejects.toThrow('No access')
     await asUser(viewer)
     const changed = (await db.query<{ history: { trackerId: string }[] }>(
       "select public.statistics_history('x12-1') history",
     )).rows[0].history
-    expect(changed[0].trackerId).toBe(outsider)
+    expect(changed[0].trackerId).toBe(viewer)
   }, 30_000)
 
   it('allows joining a future game and enforces close permissions', async () => {
@@ -452,7 +465,7 @@ describe('statistics database authorization', () => {
     expect(result.rows[0].value.match_id).toBeTruthy()
   })
 
-  it('lets only the scorer register and lets members take the role over while a match is live', async () => {
+  it('lets only the scorer register and prevents active role takeover while a match is live', async () => {
     const gameData = { teams: [{ id: 'home', name: 'X12-1', color: '#000000' }, { id: 'away', name: 'Opponent', color: '#000000' }], players: [], catalogTeamId: 'x12-1' }
     const snapshot = { teams: [{ id: 'home', name: 'X12-1' }, { id: 'away', name: 'Opponent' }], players: [], actions: [], matchDate: null, catalogTeamId: 'x12-1' }
     const create = async () => (await db.query<{ result: { match_id: string } }>(
@@ -475,6 +488,28 @@ describe('statistics database authorization', () => {
     await asUser(coach)
     await expect(db.query('select public.transfer_match_scorer($1)', [shared])).rejects.toThrow('several scorers')
 
+    const legacy = await create()
+    await db.exec(`reset role; update public.shared_matches set live_tracker_id = null where id = '${legacy}';`)
+    await asUser(coach)
+    await db.exec(insertEvent(legacy, coach, 'Coach'))
+    await asUser(viewer)
+    await db.query("select public.join_match_session($1, 'Viewer')", [legacy])
+    await db.exec('reset role;')
+    expect((await db.query<{ count: number }>(
+      'select count(*)::integer count from public.shared_match_members where match_id = $1 and user_id = $2',
+      [legacy, viewer],
+    )).rows[0].count).toBe(1)
+    await asUser(viewer)
+    await expect(db.query('select public.transfer_match_scorer($1)', [legacy])).rejects.toThrow('not possible')
+    await db.query('select public.save_match_scorer_snapshot($1, 1, 0, $2)', [legacy, snapshot])
+    await expect(db.query("select public.statistics_finish_match($1, 'x12-1', $2)", [legacy, viewer]))
+      .rejects.toThrow('Only the scorer')
+    await db.exec(`reset role; update public.shared_matches set finished_at = now() where id = '${legacy}';`)
+    await asUser(viewer)
+    await expect(db.query('select public.match_select_official_scorer($1, $2)', [legacy, viewer]))
+      .rejects.toThrow('Only the scorer')
+
+    await asUser(coach)
     const matchId = await create()
     await asUser(viewer)
     await db.query("select public.join_match_session($1, 'Viewer')", [matchId])
@@ -488,19 +523,18 @@ describe('statistics database authorization', () => {
     await asUser(viewer)
     await expect(db.exec(insertEvent(matchId, viewer, 'Viewer'))).rejects.toThrow('not_scorer')
     await expect(db.query('select public.save_match_scorer_snapshot($1, 1, 0, $2)', [matchId, snapshot])).rejects.toThrow('not_scorer')
-    expect(await scorers(matchId)).toMatchObject({ scorerId: coach, canTakeOver: true })
+    expect(await scorers(matchId)).toMatchObject({ scorerId: coach, canTakeOver: false })
     expect((await scorers(matchId)).lastEventAt).not.toBeNull()
 
-    expect((await transfer(matchId)).previousScorerId).toBe(coach)
-    await db.exec(insertEvent(matchId, viewer, 'Viewer'))
+    await expect(transfer(matchId)).rejects.toThrow('not possible')
     await asUser(coach)
-    await expect(db.exec(insertEvent(matchId, coach, 'Coach'))).rejects.toThrow('not_scorer')
+    await db.exec(insertEvent(matchId, coach, 'Coach'))
     await expect(db.query('select public.set_live_match_tracker($1, $2)', [matchId, coach])).rejects.toThrow('transfer_match_scorer')
     await asUser(viewer)
     await expect(db.query("select public.statistics_finish_match($1, 'x12-1', $2)", [matchId, coach])).rejects.toThrow('Only the scorer')
 
     await db.exec(`reset role; update public.shared_matches set finished_at = now() where id = '${matchId}';`)
-    await asUser(coach)
+    await asUser(viewer)
     await expect(db.query('select public.transfer_match_scorer($1)', [matchId])).rejects.toThrow('not possible')
   })
 
@@ -539,8 +573,6 @@ describe('statistics database authorization', () => {
     await db.query("select public.join_match_session($1, 'Viewer')", [matchId])
     await asUser(outsider)
     await db.query("select public.join_match_session($1, 'Outsider')", [matchId])
-    await asUser(coach)
-    await db.query('select public.transfer_match_scorer($1)', [matchId])
     await asUser(viewer)
     await db.query('select public.transfer_match_scorer($1)', [matchId])
 

@@ -33,17 +33,17 @@ function toggleParticipation(player: TeamProfilePlayer) {
 </script>
 
 <template>
-  <p class="team-setup-team-context mb-2 rounded-lg bg-page px-3 py-2 text-[11px] text-muted">
+  <p class="team-setup-team-context mb-2 rounded-lg bg-page px-3 py-2 text-xs text-muted">
     <span>{{ t('teamSetup.players') }}:</span>
     <strong class="ml-1 text-ink">{{ club && club !== profile.name ? ` ${club} · ` : ' ' }}{{ profile.name }}</strong>
   </p>
   <div class="team-setup-roster-heading mt-4 flex items-center justify-between gap-2">
-    <h3 class="m-0 text-[13px] text-[#6f6d67]">{{ t('teamSetup.players') }}</h3>
-    <span class="text-[10px] text-[#85827b]">{{ t('teamSetup.participantCount', { count: participatingMembersCount }) }}</span>
+    <h3 class="m-0 text-sm text-[#6f6d67]">{{ t('teamSetup.players') }}</h3>
+    <span class="text-2xs text-[#85827b]">{{ t('teamSetup.participantCount', { count: participatingMembersCount }) }}</span>
   </div>
-  <p class="team-setup-hint mt-1 mb-[9px] text-[10px] leading-[1.4] text-[#85827b]">{{ t('teamSetup.participantHint') }}</p>
-  <p v-if="showSharedJerseysHint" class="team-setup-hint mt-1 mb-[9px] text-[10px] leading-[1.4] text-[#85827b]">{{ t('teamSetup.sharedJerseysHint') }}</p>
-  <div class="team-setup-player team-setup-column-heading mb-[5px] grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 text-[10px] font-semibold text-muted max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&>span:first-child]:text-center [&>span:last-child]:text-center" aria-hidden="true">
+  <p class="team-setup-hint mt-1 mb-2 text-2xs leading-[1.4] text-[#85827b]">{{ t('teamSetup.participantHint') }}</p>
+  <p v-if="showSharedJerseysHint" class="team-setup-hint mt-1 mb-2 text-2xs leading-[1.4] text-[#85827b]">{{ t('teamSetup.sharedJerseysHint') }}</p>
+  <div class="team-setup-player team-setup-column-heading mb-1 grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 text-2xs font-semibold text-muted max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&>span:first-child]:text-center [&>span:last-child]:text-center" aria-hidden="true">
     <span>#</span><span>{{ t('teamSetup.name') }}</span><span>{{ t('teamSetup.present') }}</span>
   </div>
   <div class="team-setup-roster grid gap-1.5">
@@ -68,6 +68,6 @@ function toggleParticipation(player: TeamProfilePlayer) {
       ><span aria-hidden="true">{{ t('teamSetup.no') }}</span><span aria-hidden="true">{{ t('teamSetup.yes') }}</span></button>
     </RosterPlayerRow>
   </div>
-  <button class="team-setup-add-player mt-2 min-h-[37px] w-full rounded-md border border-line bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#5c5a54]" type="button" :disabled="disabled" @click="addPlayer">+ {{ t('teamSetup.addPlayer') }}</button>
-  <p v-if="error" class="team-setup-error mt-2 text-[11px] text-[#b9472c]" role="alert">{{ error }}</p>
+  <button class="team-setup-add-player mt-2 min-h-9 w-full rounded-md border border-line bg-white px-2.5 text-xs font-semibold whitespace-nowrap text-[#5c5a54]" type="button" :disabled="disabled" @click="addPlayer">+ {{ t('teamSetup.addPlayer') }}</button>
+  <p v-if="error" class="team-setup-error mt-2 text-xs text-[#b9472c]" role="alert">{{ error }}</p>
 </template>

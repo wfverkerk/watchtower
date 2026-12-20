@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe('game controls', () => {
-  it('keeps steal available in expert mode', () => {
+  it('keeps steal and one generic rebound action available in expert mode', () => {
     const addAction = vi.fn()
     app = createApp({
       render: () => h(GameControls, {
@@ -31,8 +31,11 @@ describe('game controls', () => {
     expect(steal).toBeDefined()
     steal!.click()
     expect(addAction).toHaveBeenCalledWith('steal')
-    expect([...document.querySelectorAll<HTMLButtonElement>('.recovery-actions button')]
-      .filter((button) => button.querySelector('.action-icon')?.textContent === 'REB')).toHaveLength(1)
+    const rebounds = [...document.querySelectorAll<HTMLButtonElement>('.recovery-actions button')]
+      .filter((button) => button.textContent?.includes('REB'))
+    expect(rebounds).toHaveLength(1)
+    rebounds[0].click()
+    expect(addAction).toHaveBeenLastCalledWith('rebound')
   })
 
   it('places an assist action before the turnover action', () => {
@@ -52,8 +55,33 @@ describe('game controls', () => {
 
     const actions = [...document.querySelectorAll<HTMLButtonElement>('.incident-actions button')]
     expect(actions.map((button) => button.querySelector('.action-icon')?.textContent)).toEqual(['A', 'TO', 'FOUL'])
-    expect(actions[0].classList.contains('ui-action-assist')).toBe(true)
+    expect(actions[0].textContent).toContain('Assist')
     actions[0].click()
     expect(addAction).toHaveBeenCalledWith('assist')
+  })
+
+  it('names and emits each opponent-score action distinctly', () => {
+    const opponentScore = vi.fn()
+    app = createApp({
+      render: () => h(GameControls, {
+        teamId: 'home',
+        teamPlayers: [],
+        gameStarted: true,
+        canStart: true,
+        awaitingFirstPeriod: false,
+        expertMode: false,
+        onOpponentScore: opponentScore,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const actions = [...document.querySelectorAll<HTMLButtonElement>('.opponent-actions button')]
+    expect(actions.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Voeg 1 punt toe voor de tegenstander',
+      'Voeg 2 punten toe voor de tegenstander',
+      'Voeg 3 punten toe voor de tegenstander',
+    ])
+    actions[1].click()
+    expect(opponentScore).toHaveBeenCalledWith(2)
   })
 })
