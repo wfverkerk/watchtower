@@ -4,8 +4,7 @@ import { appLocales, localeFlags, localeLabels, type AppLocale } from '../../i18
 import { useLocale } from '../../i18n/useLocale'
 import type { UserProfile } from '../../services/userProfile'
 import type { ZoebasTeam } from '../../services/zoebasTeams'
-import BaseDialog from '../../ui/BaseDialog.vue'
-import DialogHeader from '../../ui/DialogHeader.vue'
+import ResponsiveSheet from '../../ui/ResponsiveSheet.vue'
 import AppButton from '../../ui/AppButton.vue'
 
 const props = defineProps<{
@@ -58,17 +57,15 @@ function save() {
 </script>
 
 <template>
-  <BaseDialog
-    :variant="profile ? 'standard' : 'page'"
-    :size="profile ? 'lg' : 'wide'"
-    :dialog-class="`user-profile-dialog flex flex-col gap-3 overflow-y-auto ${profile ? 'user-profile-modal max-h-[min(700px,calc(100dvh-36px-env(safe-area-inset-top)-env(safe-area-inset-bottom)))]' : 'user-profile-onboarding w-[min(100%,760px)]'}`"
-    :modal="!!profile"
+  <ResponsiveSheet
+    :class="`user-profile-dialog ${profile ? 'user-profile-modal' : 'user-profile-onboarding'}`"
+    :title="t(profile ? 'userProfile.editTitle' : 'userProfile.welcomeTitle')"
+    :close-label="profile ? t('userProfile.cancel') : undefined"
+    :close-on-backdrop="!!profile"
     :close-on-escape="!!profile"
-    labelledby="user-profile-title"
     @close="emit('cancel')"
   >
-      <DialogHeader title-id="user-profile-title" :title="t(profile ? 'userProfile.editTitle' : 'userProfile.welcomeTitle')" :close-label="profile ? t('userProfile.cancel') : undefined" @close="emit('cancel')" />
-      <form class="user-profile-form flex flex-col gap-3 [&_.match-sync-field_small]:text-[11px] [&_.match-sync-field_small]:font-normal [&_.match-sync-field_small]:text-muted [&_.match-sync-field_small]:italic" @submit.prevent="save">
+      <form id="user-profile-form" class="user-profile-form flex flex-col gap-3 [&_.match-sync-field_small]:text-[11px] [&_.match-sync-field_small]:font-normal [&_.match-sync-field_small]:text-muted [&_.match-sync-field_small]:italic" @submit.prevent="save">
         <label class="match-sync-field">
           <span>{{ t('userProfile.name') }}</span>
           <input v-model="name" type="text" maxlength="60" autocomplete="name" :placeholder="t('userProfile.namePlaceholder')">
@@ -145,12 +142,12 @@ function save() {
         <p v-if="error" class="match-sync-error" role="alert">{{ error }}</p>
         <button v-if="profile" class="user-profile-reset self-start border-0 bg-transparent px-0 py-1.5 text-[11px] text-muted underline underline-offset-2" type="button" @click="emit('reset')">{{ t('userProfile.reset') }}</button>
         <p v-if="profile" class="profile-build-id m-0 break-anywhere text-[11px] text-muted">{{ t('userProfile.buildVersion') }}: {{ buildId }}</p>
-        <footer class="user-profile-footer flex justify-end gap-2">
-          <AppButton v-if="profile" @click="emit('cancel')">{{ t('userProfile.cancel') }}</AppButton>
-          <AppButton variant="primary" type="submit" :disabled="!canSave">
-            {{ t(profile ? 'userProfile.save' : 'userProfile.continue') }}
-          </AppButton>
-        </footer>
       </form>
-  </BaseDialog>
+      <template #footer>
+        <AppButton v-if="profile" @click="emit('cancel')">{{ t('userProfile.cancel') }}</AppButton>
+        <AppButton variant="primary" type="submit" form="user-profile-form" :disabled="!canSave">
+          {{ t(profile ? 'userProfile.save' : 'userProfile.continue') }}
+        </AppButton>
+      </template>
+  </ResponsiveSheet>
 </template>

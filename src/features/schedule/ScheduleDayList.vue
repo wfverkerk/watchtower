@@ -14,7 +14,7 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <AppCard :title="title">
+  <AppCard :title="title" class="schedule-list-card">
     <p v-if="!days.length" class="statistics-hint">{{ empty }}</p>
     <details
       v-for="(day, index) in days"

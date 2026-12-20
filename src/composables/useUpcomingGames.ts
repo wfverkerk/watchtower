@@ -114,6 +114,11 @@ export function useUpcomingGames(options: {
     editing.value = true
   }
 
+  function cancelEditing() {
+    draftFavorites.value = []
+    editing.value = false
+  }
+
   function selectMine() {
     mode.value = 'mine'
     if (!favorites.value.length) startEditing()
@@ -198,6 +203,6 @@ export function useUpcomingGames(options: {
     error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections,
     showMine, openGames, upcomingDays, historyGames, historyDays, allDraftSelected,
     sessionForGame, isCurrentGame, canPick, isLiveGame, isReadyGame, isExpandedDay, refresh,
-    selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
+    selectAll, selectMine, startEditing, cancelEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
   }
 }
