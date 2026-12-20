@@ -99,7 +99,12 @@ export type TeamStats = {
   steals: number
   missedShots: number
 }
-export type RecentAction = { action: GameAction; assistName: string; personalFoulNumber?: number }
+export type RecentAction = {
+  action: GameAction
+  assistName: string
+  assistPlayerId?: string
+  personalFoulNumber?: number
+}
 
 const statTypes: StatType[] = [
   'score',
@@ -504,13 +509,10 @@ export function getTeamStats(game: GameState): TeamStats[] {
 
 export function getRecentActions(game: GameState, limit = 8, unknownPlayerName = '—'): RecentAction[] {
   const playerNamesById = new Map(game.players.map((player) => [player.id, player.name]))
-  const assistsByGroup = new Map<string, string>()
+  const assistsByGroup = new Map<string, GameAction>()
   for (const action of game.actions) {
     if (action.type === 'assist' && action.groupId) {
-      assistsByGroup.set(
-        action.groupId,
-        (action.playerId !== null ? playerNamesById.get(action.playerId) : undefined) ?? unknownPlayerName,
-      )
+      assistsByGroup.set(action.groupId, action)
     }
   }
 
@@ -529,7 +531,14 @@ export function getRecentActions(game: GameState, limit = 8, unknownPlayerName =
     .slice(0, limit)
     .map((action) => ({
       action,
-      assistName: action.type === 'score' && action.groupId ? assistsByGroup.get(action.groupId) ?? '' : '',
+      assistName: action.type === 'score' && action.groupId
+        ? assistsByGroup.get(action.groupId)?.playerId
+          ? playerNamesById.get(assistsByGroup.get(action.groupId)!.playerId!) ?? unknownPlayerName
+          : ''
+        : '',
+      ...(action.type === 'score' && action.groupId && assistsByGroup.get(action.groupId)?.playerId
+        ? { assistPlayerId: assistsByGroup.get(action.groupId)!.playerId! }
+        : {}),
       personalFoulNumber: personalNumbers.get(action.id),
     }))
 }

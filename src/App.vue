@@ -322,11 +322,6 @@ function closeThankYou() {
   practiceOpen.value = practice
 }
 
-function updateTeamName(teamId: string, name: string) {
-  const team = game.teams.find((item) => item.id === teamId)
-  if (team) team.name = name
-}
-
 function updateTeamColor(teamId: string, color: string) {
   const team = game.teams.find((item) => item.id === teamId)
   if (!team || team.zoebas) return
@@ -537,6 +532,7 @@ watch(locale, (value) => {
       :key="viewerMatchId"
       :match-id="viewerMatchId"
       @close="viewerMatchId = null"
+      @settings="userProfileOpen = true"
     />
 
     <UpcomingGamesPage
@@ -609,8 +605,9 @@ watch(locale, (value) => {
         :youth="game.youth ?? false"
         :team-fouls="periodTeamFouls"
         :back-label="t('roles.backToGames')"
+        :settings-label="t('userProfile.editTitle')"
         @back="homeOpen = true"
-        @team-name-change="updateTeamName"
+        @settings="userProfileOpen = true"
         @team-color-change="updateTeamColor"
         @toggle-game="toggleGame"
         @new-match="homeOpen = true"

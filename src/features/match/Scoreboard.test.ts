@@ -10,8 +10,9 @@ afterEach(() => {
 })
 
 describe('scoreboard teams', () => {
-  it('offers a back action when a return label is provided', () => {
+  it('offers back and settings actions when their labels are provided', () => {
     const back = vi.fn()
+    const settings = vi.fn()
     app = createApp({
       render: () => h(Scoreboard, {
         teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
@@ -19,7 +20,9 @@ describe('scoreboard teams', () => {
         scoreNotification: null,
         gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: {},
         backLabel: 'Terug naar wedstrijden',
+        settingsLabel: 'Profiel en voorkeuren',
         onBack: back,
+        onSettings: settings,
       }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -27,6 +30,10 @@ describe('scoreboard teams', () => {
     expect(button.getAttribute('aria-label')).toBe('Terug naar wedstrijden')
     button.click()
     expect(back).toHaveBeenCalledOnce()
+    const settingsButton = document.querySelector<HTMLButtonElement>('.scoreboard-settings-button')!
+    expect(settingsButton.getAttribute('aria-label')).toBe('Profiel en voorkeuren')
+    settingsButton.click()
+    expect(settings).toHaveBeenCalledOnce()
   })
 
   it('shows the club above the team name of a typed practice opponent', () => {
@@ -41,12 +48,11 @@ describe('scoreboard teams', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     const away = document.querySelector<HTMLElement>('.away-score')!
     expect(away.querySelector('.team-club')?.textContent).toBe('Onbekende Club')
-    expect(away.querySelector('input')?.value).toBe('M16-1')
+    expect(away.querySelector('.team-name')?.textContent).toBe('M16-1')
     expect(document.querySelector('.home-score .team-club')).toBeNull()
   })
 
-  it('keeps names, foul markers and score notifications on their own side', async () => {
-    const change = vi.fn()
+  it('keeps foul markers and score notifications on their own side', async () => {
     const notification = ref<{ id: number; teamId: string; value: 1 | 2 | 3 } | null>(null)
     app = createApp({
       render: () => h(Scoreboard, {
@@ -54,8 +60,7 @@ describe('scoreboard teams', () => {
         scores: [{ id: 'home', points: 2 }, { id: 'away', points: 3 }],
         scoreNotification: notification.value,
         gameStarted: true, canStart: true, canStartNewMatch: false, youth: false,
-        teamFouls: { home: 5, away: 4 },
-        onTeamNameChange: change,
+        teamFouls: { home: 5, away: 5 },
       }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -63,13 +68,8 @@ describe('scoreboard teams', () => {
     const away = document.querySelector<HTMLElement>('.away-score')!
     expect(home.querySelector('strong')?.textContent).toBe('2')
     expect(away.querySelector('strong')?.textContent).toBe('3')
-    expect(home.querySelector('.foul-marker')).not.toBeNull()
-    expect(away.querySelector('.foul-marker')).toBeNull()
-    const input = away.querySelector('input')!
-    input.value = 'Changed'
-    input.dispatchEvent(new Event('input'))
-    expect(change).toHaveBeenCalledWith('away', 'Changed')
-
+    expect(home.querySelector('.team-name-row')?.firstElementChild?.classList.contains('foul-marker')).toBe(true)
+    expect(away.querySelector('.team-name-row')?.lastElementChild?.classList.contains('foul-marker')).toBe(true)
     notification.value = { id: 1, teamId: 'away', value: 3 }
     await nextTick()
     expect(home.querySelector('.score-increment')).toBeNull()

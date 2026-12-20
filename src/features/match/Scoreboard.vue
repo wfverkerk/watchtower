@@ -26,6 +26,7 @@ const props = defineProps<{
   mockupLabels?: boolean
   periodScores?: PeriodScore[]
   backLabel?: string
+  settingsLabel?: string
 }>()
 
 const periodText = computed(() => {
@@ -33,6 +34,13 @@ const periodText = computed(() => {
   if (period <= 0) return ''
   if (props.mockupLabels) return periodLabel(period)
   return !props.youth || period > regulationPeriods(props.youth) ? formatPeriod(period, props.youth, true) : String(period)
+})
+
+const startLabelLines = computed(() => {
+  const words = t('scoreboard.start').split(/\s+/)
+  if (words.length < 2) return words
+  const splitAt = Math.ceil(words.length / 2)
+  return [words.slice(0, splitAt).join(' '), words.slice(splitAt).join(' ')]
 })
 
 const scoreNotifications = ref<ScoreNotification[]>([])
@@ -80,13 +88,13 @@ onBeforeUnmount(() => {
 })
 
 const emit = defineEmits<{
-  'team-name-change': [teamId: string, name: string]
   'team-color-change': [teamId: string, color: string]
   'toggle-game': []
   'new-match': []
   'next-period': []
   'finish-match': []
   'back': []
+  'settings': []
 }>()
 
 function startNextPeriod() {
@@ -101,7 +109,7 @@ function finishMatch() {
 </script>
 
 <template>
-  <section class="scoreboard panel grid min-h-0 grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] items-center px-6 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] max-sm:px-2.5 max-sm:py-2" :aria-label="t('scoreboard.label')">
+  <section class="scoreboard panel grid min-h-0 grid-cols-[minmax(0,1fr)_180px_minmax(0,1fr)] items-center px-6 py-2.5 max-sm:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] max-sm:px-2.5 max-sm:py-2" :class="{ 'scoreboard-pregame': !gameStarted && !matchFinished && !readOnly }" :aria-label="t('scoreboard.label')">
     <button
       v-if="backLabel"
       class="scoreboard-back-button"
@@ -112,7 +120,20 @@ function finishMatch() {
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
     </button>
-    <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @name-change="(id, name) => emit('team-name-change', id, name)" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
+    <button
+      v-if="settingsLabel"
+      class="scoreboard-settings-button"
+      type="button"
+      :aria-label="settingsLabel"
+      :title="settingsLabel"
+      @click="emit('settings')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9.6 4.2 10 2h4l.4 2.2 1.7 1 2.1-.7 2 3.5-1.7 1.5v2l1.7 1.5-2 3.5-2.1-.7-1.7 1-.4 2.2h-4L9.6 17l-1.7-1-2.1.7-2-3.5 1.7-1.5v-2L3.8 8.2l2-3.5 2.1.7 1.7-1Z" />
+        <circle cx="12" cy="10.5" r="3" />
+      </svg>
+    </button>
+    <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
     <div class="score-middle flex min-w-0 flex-col items-center gap-[3px]">
       <div class="score-status flex flex-wrap items-center justify-center gap-1">
         <span class="live-pill inline-flex items-center gap-1.5 rounded-[20px] border border-[#edebe6] px-2 py-[5px] text-[8px] font-bold tracking-[0.8px] text-[#98968f] [&.active]:border-[#f8d7c7] [&.active]:bg-[#fff8f4] [&.active]:text-[#d65b2b] dark:border-line" :class="{ active: gameStarted }">
@@ -163,12 +184,13 @@ function finishMatch() {
       <template v-if="!readOnly">
         <button
           v-if="!gameStarted && !matchFinished"
-          class="start-button ui-start-button"
+          class="start-button"
           :disabled="!canStart"
           @click="emit('toggle-game')"
         >
-          {{ t('scoreboard.start') }}
-          <span class="text-[9px]" aria-hidden="true">▶</span>
+          <span class="start-button-label">
+            <span v-for="line in startLabelLines" :key="line">{{ line }}</span>
+          </span>
         </button>
         <button v-if="!mockupLabels && period !== 0 && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('next-period')">
           {{ t(period !== undefined && period >= regulationPeriods(youth) ? 'scoreboard.nextOvertime' : 'scoreboard.nextPeriod') }}
@@ -181,6 +203,6 @@ function finishMatch() {
         </button>
       </template>
     </div>
-    <TeamScore :team="teams[1]" side="away" :points="scores[1]?.points ?? 0" :fouls="teamFouls[teams[1].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[1].id)" :read-only="readOnly" @name-change="(id, name) => emit('team-name-change', id, name)" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
+    <TeamScore :team="teams[1]" side="away" :points="scores[1]?.points ?? 0" :fouls="teamFouls[teams[1].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[1].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
   </section>
 </template>

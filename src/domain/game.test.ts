@@ -142,7 +142,7 @@ describe('game domain rules', () => {
     expect(actions[1]).toMatchObject({ type: 'assist', playerId: 'home-2', groupId: 'new-1' })
 
     const game = { ...createInitialGameState(), actions }
-    expect(getRecentActions(game)).toEqual([{ action: actions[0], assistName: 'Speler 2' }])
+    expect(getRecentActions(game)).toEqual([{ action: actions[0], assistName: 'Speler 2', assistPlayerId: 'home-2' }])
     expect(getTeamStats(game)[0].assists).toBe(1)
   })
 

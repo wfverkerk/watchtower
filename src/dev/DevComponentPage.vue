@@ -8,7 +8,8 @@ import {
   watch,
   type Component,
 } from 'vue'
-import { createInitialGameState, getPeriodScores, getScore } from '../domain/game'
+import { createInitialGameState, getPeriodScores, getScore, type GameAction, type RecentAction } from '../domain/game'
+import type { MatchTimelineEvent } from '../domain/matchTimeline'
 import type { ScheduleGame } from '../domain/schedule'
 import type { TeamProfile } from '../services/teamProfiles'
 import type { StatisticsMatch, StatisticsPlayer } from '../services/statistics'
@@ -137,6 +138,47 @@ const teamStats = [
   { teamId: 'away', offensiveRebounds: 3, defensiveRebounds: 7, legacyRebounds: 0, assists: 6, turnovers: 8, fouls: 9, blocks: 1, steals: 3, missedShots: 14 },
 ]
 
+const activityCreatedAt = Date.now() - 5_000
+const activityAction = (id: string, type: GameAction['type'], details: Partial<GameAction> = {}): RecentAction => ({
+  action: {
+    id,
+    playerId: game.players[0]!.id,
+    teamId: 'home',
+    type,
+    value: 1,
+    createdAt: activityCreatedAt,
+    ...details,
+  },
+  assistName: type === 'score' && details.playerId !== null ? 'Sam' : '',
+  assistPlayerId: type === 'score' && details.playerId !== null ? game.players[2]!.id : undefined,
+  ...(type === 'foul' && details.foulType === 'P' ? { personalFoulNumber: 3 } : {}),
+})
+const activityActions: RecentAction[] = [
+  activityAction('preview-score', 'score', { value: 2, groupId: 'score-play' }),
+  activityAction('preview-miss', 'missed_shot', { value: 3, groupId: 'miss-play', playerId: game.players[1]!.id }),
+  activityAction('preview-offensive-rebound', 'offensive_rebound', { playerId: game.players[2]!.id }),
+  activityAction('preview-defensive-rebound', 'defensive_rebound', { playerId: game.players[3]!.id }),
+  activityAction('preview-rebound', 'rebound', { teamId: 'away', playerId: null }),
+  activityAction('preview-assist', 'assist', { playerId: game.players[4]!.id, groupId: 'score-play' }),
+  activityAction('preview-turnover', 'turnover', { turnoverType: 'travel' }),
+  activityAction('preview-foul', 'foul', { foulType: 'P', playerId: game.players[1]!.id }),
+  activityAction('preview-block', 'block', { playerId: game.players[2]!.id }),
+  activityAction('preview-steal', 'steal', { playerId: game.players[3]!.id }),
+  activityAction('preview-opponent-score', 'score', { value: 2, teamId: 'away', playerId: null }),
+]
+const activityTimeline: MatchTimelineEvent[] = [
+  { id: 'preview-period-start', type: 'period_start', period: 2, createdAt: activityCreatedAt - 1_000 },
+  {
+    id: 'preview-substitution',
+    type: 'substitution',
+    period: 2,
+    createdAt: activityCreatedAt - 500,
+    out: [{ id: game.players[1]!.id, name: game.players[1]!.name, jerseyNumber: game.players[1]!.jerseyNumber }],
+    in: [{ id: game.players[3]!.id, name: game.players[3]!.name, jerseyNumber: game.players[3]!.jerseyNumber }],
+  },
+  { id: 'preview-period-end', type: 'period_end', period: 2, createdAt: activityCreatedAt },
+]
+
 const baseProps: Record<string, Record<string, unknown>> = {
   ActivityPanel: {
     teams,
@@ -224,6 +266,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
     gameStarted: true, canFinishMatch: true, canStart: true, canStartNewMatch: false,
     period: 2, youth: true, teamFouls: { home: 3, away: 5 }, periodScores: getPeriodScores({ ...game, period: 2 }), mockupLabels: true,
     backLabel: 'Terug naar wedstrijden',
+    settingsLabel: 'Profiel en voorkeuren',
   },
   ScorerRoleDialog: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers', trackedSide: null, busy: false },
   ShotLocationPicker: { location: { area: 'opponent', x: 55, y: 35 } },
@@ -273,6 +316,23 @@ const slots: Record<string, string> = {
 }
 
 const scenes: Record<string, PreviewScene[]> = {
+  ActivityPanel: [
+    { label: 'Alles', props: { recentActions: activityActions, timeline: activityTimeline } },
+    { label: 'Score', props: { recentActions: [activityActions[0]], timeline: [] } },
+    { label: 'Tegenstanderscore', props: { recentActions: [activityActions[10]], timeline: [] } },
+    { label: 'Gemist', props: { recentActions: [activityActions[1]], timeline: [] } },
+    { label: 'Aanvallende rebound', props: { recentActions: [activityActions[2]], timeline: [] } },
+    { label: 'Verdedigende rebound', props: { recentActions: [activityActions[3]], timeline: [] } },
+    { label: 'Algemene rebound', props: { recentActions: [activityActions[4]], timeline: [] } },
+    { label: 'Assist', props: { recentActions: [activityActions[5]], timeline: [] } },
+    { label: 'Balverlies', props: { recentActions: [activityActions[6]], timeline: [] } },
+    { label: 'Fout', props: { recentActions: [activityActions[7]], timeline: [] } },
+    { label: 'Block', props: { recentActions: [activityActions[8]], timeline: [] } },
+    { label: 'Steal', props: { recentActions: [activityActions[9]], timeline: [] } },
+    { label: 'Periode gestart', props: { recentActions: [], timeline: [activityTimeline[0]] } },
+    { label: 'Wissel', props: { recentActions: [], timeline: [activityTimeline[1]] } },
+    { label: 'Periode beëindigd', props: { recentActions: [], timeline: [activityTimeline[2]] } },
+  ],
   AppButton: [
     { label: 'Primair', props: { variant: 'primary' }, slot: 'Primair' },
     { label: 'Secundair', props: { variant: 'secondary' }, slot: 'Secundair' },
@@ -566,7 +626,7 @@ function selectComponent(name: string) {
             </div>
           </div>
 
-          <div v-if="selectedScenes.length > 1" class="mt-6 flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
+          <div v-if="selectedScenes.length > 1" class="mt-6 flex flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1">
             <span class="px-2 text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Status</span>
             <button
               v-for="(scene, index) in selectedScenes"
