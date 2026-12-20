@@ -1,6 +1,6 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
-  variant?: 'default' | 'scoring' | 'missed' | 'incident' | 'opponent'
+  variant?: 'default' | 'scoring' | 'missed' | 'incident' | 'assist' | 'opponent'
   primary: string
   caption?: string
 }>(), {
@@ -20,6 +20,7 @@ withDefaults(defineProps<{
       'opponent-scoring ui-action-opponent': variant === 'opponent',
       'missed-shot ui-action-missed': variant === 'missed',
       'incident-action ui-action-incident': variant === 'incident',
+      'assist-action ui-action-assist': variant === 'assist',
     }"
   >
     <span

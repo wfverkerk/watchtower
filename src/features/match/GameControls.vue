@@ -73,17 +73,16 @@ const emit = defineEmits<{
       </div>
       <div class="action-group recovery-actions [&+&]:mt-[15px]">
         <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.rebounds') }}</p>
-        <div class="action-grid grid gap-2" :class="expertMode ? 'grid-cols-4' : 'grid-cols-3'">
+        <div class="action-grid grid grid-cols-3 gap-2">
           <GameActionButton primary="STL" :caption="t('controls.steal')" @click="emit('add-action', 'steal')" />
-          <GameActionButton v-if="!expertMode" primary="REB" :caption="mockupLabels ? 'Rebound' : t('controls.rebound')" @click="emit('add-action', 'rebound')" />
-          <GameActionButton v-if="expertMode" primary="REB" :caption="t('controls.offensive')" @click="emit('add-action', 'offensive_rebound')" />
-          <GameActionButton v-if="expertMode" primary="REB" :caption="t('controls.defensive')" @click="emit('add-action', 'defensive_rebound')" />
+          <GameActionButton primary="REB" :caption="mockupLabels ? 'Rebound' : t('controls.rebound')" @click="emit('add-action', 'rebound')" />
           <GameActionButton primary="BLK" :caption="t('controls.block')" @click="emit('add-action', 'block')" />
         </div>
       </div>
       <div class="action-group incident-actions [&+&]:mt-[15px]">
         <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.otherActions') }}</p>
-        <div class="action-grid grid gap-2" :class="mockupLabels ? 'grid-cols-3' : 'grid-cols-2'">
+        <div class="action-grid grid grid-cols-3 gap-2">
+          <GameActionButton primary="A" variant="assist" :caption="t('controls.assist')" @click="emit('add-action', 'assist')" />
           <GameActionButton primary="TO" variant="incident" :caption="mockupLabels ? 'Turnover' : t('controls.turnover')" @click="emit('add-action', 'turnover')" />
           <GameActionButton primary="FOUL" variant="incident" :caption="mockupLabels ? 'Personal' : t('controls.foul')" @click="emit('add-action', 'foul')" />
         </div>

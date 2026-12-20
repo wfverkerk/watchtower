@@ -528,7 +528,6 @@ watch(locale, (value) => {
       :key="viewerMatchId"
       :match-id="viewerMatchId"
       @close="viewerMatchId = null"
-      @settings="userProfileOpen = true"
     />
 
     <UpcomingGamesPage
@@ -606,9 +605,7 @@ watch(locale, (value) => {
         :youth="game.youth ?? false"
         :team-fouls="periodTeamFouls"
         :back-label="t('roles.backToGames')"
-        :settings-label="t('userProfile.editTitle')"
         @back="homeOpen = true"
-        @settings="userProfileOpen = true"
         @team-color-change="updateTeamColor"
         @toggle-game="toggleGame"
         @new-match="homeOpen = true"

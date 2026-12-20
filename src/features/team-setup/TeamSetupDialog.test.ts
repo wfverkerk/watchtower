@@ -164,6 +164,10 @@ describe('shared team roster', () => {
       canCancel: true, error: '', onSave: (...args: unknown[]) => { saved = args },
     }) })
     app.mount(document.body.appendChild(document.createElement('div')))
+    expect(document.querySelector('.responsive-sheet-dialog')).not.toBeNull()
+    expect(document.querySelector('.responsive-sheet-header')?.textContent).toContain('Oefenwedstrijd instellen')
+    expect(document.querySelector('.responsive-sheet-footer .team-setup-primary')).not.toBeNull()
+    expect(document.querySelector('.team-setup-home-card')).toBeNull()
     const fill = (input: HTMLInputElement, value: string) => {
       input.value = value
       input.dispatchEvent(new Event('input', { bubbles: true }))

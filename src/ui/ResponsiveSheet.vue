@@ -4,11 +4,14 @@ import DialogHeader from './DialogHeader.vue'
 
 withDefaults(defineProps<{
   title: string
+  eyebrow?: string
   closeLabel?: string
+  closeDisabled?: boolean
   closeOnBackdrop?: boolean
   closeOnEscape?: boolean
 }>(), {
   closeLabel: '',
+  closeDisabled: false,
   closeOnBackdrop: true,
   closeOnEscape: true,
 })
@@ -31,7 +34,9 @@ const emit = defineEmits<{ close: [] }>()
       <DialogHeader
         class="responsive-sheet-header"
         :title="title"
+        :eyebrow="eyebrow"
         :close-label="closeLabel"
+        :close-disabled="closeDisabled"
         @close="emit('close')"
       />
       <div class="responsive-sheet-body">

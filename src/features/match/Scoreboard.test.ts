@@ -10,9 +10,8 @@ afterEach(() => {
 })
 
 describe('scoreboard teams', () => {
-  it('offers back and settings actions when their labels are provided', () => {
+  it('offers the back action when its label is provided', () => {
     const back = vi.fn()
-    const settings = vi.fn()
     app = createApp({
       render: () => h(Scoreboard, {
         teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
@@ -20,9 +19,7 @@ describe('scoreboard teams', () => {
         scoreNotification: null,
         gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: {},
         backLabel: 'Terug naar wedstrijden',
-        settingsLabel: 'Profiel en voorkeuren',
         onBack: back,
-        onSettings: settings,
       }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -30,10 +27,7 @@ describe('scoreboard teams', () => {
     expect(button.getAttribute('aria-label')).toBe('Terug naar wedstrijden')
     button.click()
     expect(back).toHaveBeenCalledOnce()
-    const settingsButton = document.querySelector<HTMLButtonElement>('.scoreboard-settings-button')!
-    expect(settingsButton.getAttribute('aria-label')).toBe('Profiel en voorkeuren')
-    settingsButton.click()
-    expect(settings).toHaveBeenCalledOnce()
+    expect(document.querySelector('.scoreboard-settings-button')).toBeNull()
   })
 
   it('shows the club above the team name of a typed practice opponent', () => {
@@ -50,6 +44,25 @@ describe('scoreboard teams', () => {
     expect(away.querySelector('.team-club')?.textContent).toBe('Onbekende Club')
     expect(away.querySelector('.team-name')?.textContent).toBe('M16-1')
     expect(document.querySelector('.home-score .team-club')).toBeNull()
+  })
+
+  it('presents a club-only opponent as a club instead of a team name', () => {
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [
+          { id: 'home', name: 'X12-1', color: '#f26a36' },
+          { id: 'away', name: 'Fanatics \'71', club: 'Fanatics \'71', color: '#5d72d9' },
+        ],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        scoreNotification: null,
+        gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: {},
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const away = document.querySelector<HTMLElement>('.away-score')!
+    expect(away.querySelector('.team-club')?.textContent).toBe('Fanatics \'71')
+    expect(away.querySelector('.team-name')).toBeNull()
   })
 
   it('keeps foul markers and score notifications on their own side', async () => {

@@ -26,7 +26,6 @@ const props = defineProps<{
   mockupLabels?: boolean
   periodScores?: PeriodScore[]
   backLabel?: string
-  settingsLabel?: string
 }>()
 
 const periodText = computed(() => {
@@ -94,7 +93,6 @@ const emit = defineEmits<{
   'next-period': []
   'finish-match': []
   'back': []
-  'settings': []
 }>()
 
 function startNextPeriod() {
@@ -119,19 +117,6 @@ function finishMatch() {
       @click="emit('back')"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
-    </button>
-    <button
-      v-if="settingsLabel"
-      class="scoreboard-settings-button"
-      type="button"
-      :aria-label="settingsLabel"
-      :title="settingsLabel"
-      @click="emit('settings')"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9.6 4.2 10 2h4l.4 2.2 1.7 1 2.1-.7 2 3.5-1.7 1.5v2l1.7 1.5-2 3.5-2.1-.7-1.7 1-.4 2.2h-4L9.6 17l-1.7-1-2.1.7-2-3.5 1.7-1.5v-2L3.8 8.2l2-3.5 2.1.7 1.7-1Z" />
-        <circle cx="12" cy="10.5" r="3" />
-      </svg>
     </button>
     <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
     <div class="score-middle flex min-w-0 flex-col items-center gap-[3px]">
