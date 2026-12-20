@@ -29,12 +29,12 @@ begin
         exists (
           select 1
           from public.match_events
-          where match_id = p_match_id and tracker_id = v.live_tracker_id
+          where match_id = p_match_id and tracker_id = coalesce(v.live_tracker_id, v.owner_id)
         )
         or exists (
           select 1
           from public.match_scorer_snapshots
-          where match_id = p_match_id and tracker_id = v.live_tracker_id
+          where match_id = p_match_id and tracker_id = coalesce(v.live_tracker_id, v.owner_id)
         )
       );
   end if;

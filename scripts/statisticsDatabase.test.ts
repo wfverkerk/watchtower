@@ -489,6 +489,8 @@ describe('statistics database authorization', () => {
     await expect(db.query('select public.transfer_match_scorer($1)', [shared])).rejects.toThrow('several scorers')
 
     const legacy = await create()
+    await db.exec(`reset role; update public.shared_matches set live_tracker_id = null where id = '${legacy}';`)
+    await asUser(coach)
     await db.exec(insertEvent(legacy, coach, 'Coach'))
     await asUser(viewer)
     await db.query("select public.join_match_session($1, 'Viewer')", [legacy])
