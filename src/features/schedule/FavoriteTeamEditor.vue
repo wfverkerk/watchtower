@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TeamSelection from '../team-setup/TeamSelectionGrid.vue'
 import AppButton from '../../ui/AppButton.vue'
-import AppCard from '../../ui/AppCard.vue'
+import ResponsiveSheet from '../../ui/ResponsiveSheet.vue'
 import type { TeamGroup } from '../../domain/schedule'
 
 defineProps<{
@@ -12,6 +12,7 @@ defineProps<{
   selectAllLabel: string
   deselectAllLabel: string
   saveLabel: string
+  cancelLabel: string
 }>()
 
 const emit = defineEmits<{
@@ -19,11 +20,17 @@ const emit = defineEmits<{
   selectAll: []
   deselectAll: []
   save: []
+  cancel: []
 }>()
 </script>
 
 <template>
-  <AppCard class="my-teams-editor" :title="title">
+  <ResponsiveSheet
+    class="my-teams-editor"
+    :title="title"
+    :close-label="cancelLabel"
+    @close="emit('cancel')"
+  >
     <div class="session-actions flex flex-wrap gap-2">
       <AppButton :disabled="allSelected" @click="emit('selectAll')">{{ selectAllLabel }}</AppButton>
       <AppButton :disabled="!selected.length" @click="emit('deselectAll')">{{ deselectAllLabel }}</AppButton>
@@ -34,8 +41,8 @@ const emit = defineEmits<{
       :selected="selected"
       @select="emit('select', $event)"
     />
-    <div class="session-actions flex flex-wrap gap-2">
+    <template #footer>
       <AppButton variant="primary" :disabled="!selected.length" @click="emit('save')">{{ saveLabel }}</AppButton>
-    </div>
-  </AppCard>
+    </template>
+  </ResponsiveSheet>
 </template>

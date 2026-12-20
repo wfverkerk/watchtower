@@ -40,7 +40,7 @@ function createEvent(overrides: Partial<MatchEvent> = {}): MatchEvent {
   }
 }
 
-describe('shared match event log', () => {
+describe('legacy localStorage shared match event log', () => {
   it('queues events locally and removes only uploaded event IDs after confirmation', () => {
     const storage = createStorage()
     const first = createEvent()

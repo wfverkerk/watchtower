@@ -10,7 +10,7 @@ function createStorage() {
   }
 }
 
-describe('match snapshots', () => {
+describe('legacy localStorage match snapshots', () => {
   it('omits player names and preserves the latest revision across matches', () => {
     const storage = createStorage()
     const game = createInitialGameState()

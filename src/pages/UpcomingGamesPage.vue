@@ -8,7 +8,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppCard from '../ui/AppCard.vue'
 import AppNotice from '../ui/AppNotice.vue'
 import StatusBadge from '../ui/StatusBadge.vue'
-import { ref, toRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, toRef } from 'vue'
 import type { ScheduleGame } from '../domain/schedule'
 import { useUpcomingGames } from '../composables/useUpcomingGames'
 import { useLocale } from '../i18n/useLocale'
@@ -18,6 +18,7 @@ import { useScheduleSessionActions } from '../composables/useScheduleSessionActi
 import type { MatchSession } from '../services/sharedMatch'
 import { loadScheduleTab, saveScheduleTab } from '../services/scheduleTab'
 import { trackUsage } from '../services/usageAnalytics'
+import type { ConnectionState } from '../composables/useSupabaseConnection'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -25,8 +26,12 @@ const props = defineProps<{
   configured: boolean
   hasCurrentGame: boolean
   displayName: string
+  profileInitial?: string
+  connection?: ConnectionState
+  connectionLabel?: string
   currentMatchId: string | null
   practiceGame?: OpenPracticeGame | null
+  view?: 'upcoming' | 'history'
 }>()
 const emit = defineEmits<{
   resume: []
@@ -34,20 +39,24 @@ const emit = defineEmits<{
   view: [id: string]
   statistics: [game: ScheduleGame, session: MatchSession]
   practice: []
+  settings: []
 }>()
 const { t, locale } = useLocale()
+const profileConnectionLabel = computed(() => props.connectionLabel ?? t('app.connectionChecking'))
 // The game whose role is being chosen. Without a session nobody has started it yet; a viewer then opens the session without a scorer.
 const zoebasClubName = 'Zoebas'
 const serverScenario = activeServerScenario()
 const canSimulateServer = import.meta.env.DEV
 const storedTab = loadScheduleTab()
-const testMode = ref(serverScenario !== null || storedTab === 'test')
+const testMode = ref(canSimulateServer && (serverScenario !== null || storedTab === 'test'))
+const filterMenuOpen = ref(false)
+const filterRoot = ref<HTMLElement | null>(null)
 trackUsage('screen_view', { screen: 'schedule' })
 const {
   error, scheduleError, loading, now, lastRefresh, schedule, allSessions, mode, editing, draftFavorites, favoriteSections, showMine,
   openGames, upcomingDays, historyDays, allDraftSelected,
   sessionForGame, isCurrentGame, canPick, isLiveGame, isReadyGame, isExpandedDay, refresh,
-  selectAll, selectMine, startEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
+  selectAll, selectMine, startEditing, cancelEditing, toggleDraft, pickAllTeams, clearTeams, saveMyTeams,
 } = useUpcomingGames({
   configured: toRef(props, 'configured'),
   hasCurrentGame: toRef(props, 'hasCurrentGame'),
@@ -68,8 +77,8 @@ const {
   isCurrentGame,
   refresh,
 })
-
 function showRealGames(mode: 'mine' | 'all') {
+  filterMenuOpen.value = false
   saveScheduleTab(mode)
   if (serverScenario) {
     const url = new URL(window.location.href)
@@ -83,9 +92,33 @@ function showRealGames(mode: 'mine' | 'all') {
 }
 
 function showTestGames() {
+  if (!canSimulateServer) return
+  filterMenuOpen.value = false
   saveScheduleTab('test')
   testMode.value = true
 }
+
+const activeFilterLabel = computed(() => {
+  if (testMode.value) return t('sessions.testGames')
+  return t(mode.value === 'mine' ? 'sessions.myTeams' : 'sessions.allTeams')
+})
+
+function closeFilterMenu(event: PointerEvent) {
+  if (!filterRoot.value?.contains(event.target as Node)) filterMenuOpen.value = false
+}
+
+function handleFilterMenuKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') filterMenuOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', closeFilterMenu)
+  document.addEventListener('keydown', handleFilterMenuKey)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', closeFilterMenu)
+  document.removeEventListener('keydown', handleFilterMenuKey)
+})
 
 function statusLabel(status: SessionStatus) {
   return t(`sessions.status.${status}`)
@@ -119,10 +152,42 @@ function loggingStartedLabel(game: ScheduleGame) {
 
 <template>
   <section class="sessions-page grid gap-4 pb-8">
-    <div class="landing-toggle inline-flex justify-self-center gap-0.5 rounded-full border border-line p-[3px]" role="group" :aria-label="t('sessions.myTeams')">
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'mine' }" :data-selected="!testMode && mode === 'mine'" :aria-pressed="!testMode && mode === 'mine'" data-usage-screen="schedule" data-usage-action="schedule_tab_mine" @click="showRealGames('mine')">{{ t('sessions.myTeams') }}</button>
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': !testMode && mode === 'all' }" :data-selected="!testMode && mode === 'all'" :aria-pressed="!testMode && mode === 'all'" data-usage-screen="schedule" data-usage-action="schedule_tab_all" @click="showRealGames('all')">{{ t('sessions.allTeams') }}</button>
-      <button type="button" class="ui-segmented-button" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-pressed="testMode" data-usage-screen="schedule" data-usage-action="schedule_tab_test" @click="showTestGames">{{ t('sessions.testGames') }}</button>
+    <div class="schedule-toolbar">
+      <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('sessions.practiceMenu')" :title="t('sessions.practiceMenu')" data-usage-screen="schedule" data-usage-action="practice_menu" @click="emit('practice')">
+        <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" /></svg>
+      </button>
+      <div ref="filterRoot" class="landing-toggle schedule-filter">
+        <button
+          type="button"
+          class="schedule-filter-trigger"
+          :aria-expanded="filterMenuOpen"
+          aria-haspopup="menu"
+          :aria-label="activeFilterLabel"
+          @click="filterMenuOpen = !filterMenuOpen"
+        >
+          <span>{{ activeFilterLabel }}</span>
+          <svg class="schedule-filter-chevron" :class="{ 'is-open': filterMenuOpen }" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+        <div v-show="filterMenuOpen" class="schedule-filter-menu" role="menu" :aria-label="t('sessions.myTeams')">
+          <button type="button" role="menuitemradio" class="schedule-filter-option" :class="{ 'is-active': !testMode && mode === 'mine' }" :data-selected="!testMode && mode === 'mine'" :aria-checked="!testMode && mode === 'mine'" :aria-pressed="!testMode && mode === 'mine'" data-usage-screen="schedule" data-usage-action="schedule_tab_mine" @click="showRealGames('mine')">
+            <span>{{ t('sessions.myTeams') }}</span><span class="schedule-filter-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" /></svg></span>
+          </button>
+          <button type="button" role="menuitemradio" class="schedule-filter-option" :class="{ 'is-active': !testMode && mode === 'all' }" :data-selected="!testMode && mode === 'all'" :aria-checked="!testMode && mode === 'all'" :aria-pressed="!testMode && mode === 'all'" data-usage-screen="schedule" data-usage-action="schedule_tab_all" @click="showRealGames('all')">
+            <span>{{ t('sessions.allTeams') }}</span><span class="schedule-filter-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" /></svg></span>
+          </button>
+          <button v-if="canSimulateServer" type="button" role="menuitemradio" class="schedule-filter-option" :class="{ 'is-active': testMode }" :data-selected="testMode" :aria-checked="testMode" :aria-pressed="testMode" data-usage-screen="schedule" data-usage-action="schedule_tab_test" @click="showTestGames">
+            <span>{{ t('sessions.testGames') }}</span><span class="schedule-filter-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" /></svg></span>
+          </button>
+        </div>
+      </div>
+      <button class="avatar relative grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="`${t('app.profile')}. ${profileConnectionLabel}`" :title="`${t('app.profile')} · ${profileConnectionLabel}`" @click="emit('settings')">
+        {{ profileInitial || '?' }}
+        <span
+          class="profile-connection-dot absolute -right-px -top-px size-2 rounded-full bg-[#aaa89f]"
+          :class="connection === 'online' ? '!bg-[#3a9d4a]' : connection === 'offline' ? '!bg-[#c65a51]' : ''"
+          aria-hidden="true"
+        ></span>
+      </button>
     </div>
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>
     <AppNotice v-if="error" tone="error" role="alert">{{ t('sessions.loadError') }}: {{ error }}</AppNotice>
@@ -140,10 +205,12 @@ function loggingStartedLabel(game: ScheduleGame) {
       :select-all-label="t('sessions.selectAllTeams')"
       :deselect-all-label="t('sessions.deselectAllTeams')"
       :save-label="t('sessions.saveMyTeams')"
+      :cancel-label="t('sessions.cancelPick')"
       @select="toggleDraft"
       @select-all="pickAllTeams"
       @deselect-all="clearTeams"
       @save="saveMyTeams"
+      @cancel="cancelEditing"
     />
     <template v-if="!editing">
     <details v-if="testMode && canSimulateServer" class="server-diagnostics panel p-3 text-[12px]">
@@ -167,7 +234,7 @@ function loggingStartedLabel(game: ScheduleGame) {
         </label>
       </div>
     </details>
-    <AppCard v-if="testMode || (!serverScenario && !testMode)">
+    <AppCard v-if="view !== 'history' && (testMode || (!serverScenario && !testMode))" class="schedule-list-card schedule-open-games">
       <p v-if="!openGames.length && !practiceGame" class="statistics-hint">{{ t('sessions.openEmpty') }}</p>
       <div v-if="!openGames.length && !practiceGame" class="session-actions flex flex-wrap gap-2">
         <AppButton variant="primary" :disabled="hasCurrentGame" @click="emit('practice')">{{ t('sessions.practiceStart') }}</AppButton>
@@ -204,7 +271,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       </ScheduleGameCard>
     </AppCard>
     <ScheduleDayList
-      v-if="!serverScenario || testMode"
+      v-if="view !== 'history' && (!serverScenario || testMode)"
       :title="t('sessions.upcomingTitle')"
       :days="upcomingDays"
       :empty="t('sessions.upcomingEmpty')"
@@ -216,10 +283,12 @@ function loggingStartedLabel(game: ScheduleGame) {
       </template>
     </ScheduleDayList>
     <ScheduleDayList
+      v-if="view !== 'upcoming'"
       :title="t('sessions.historyTitle')"
       :days="historyDays"
       :empty="t('sessions.historyEmpty')"
       :format-day="formatDay"
+      :expanded="(_date, index) => index < 2"
     >
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="history" :time-title="loggingStartedLabel(game)">

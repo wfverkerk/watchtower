@@ -14,13 +14,20 @@ describe('profile settings', () => {
   it('shows the current build in settings but not during onboarding', async () => {
     const profile = ref<UserProfile | null>(null)
     app = createApp({
-      render: () => h(UserProfileDialog, { profile: profile.value, teams: [], error: '', theme: 'light' }),
+      render: () => h(UserProfileDialog, {
+        profile: profile.value,
+        teams: [],
+        error: '',
+        connection: 'online',
+        connectionLabel: 'Verbonden met de online database',
+      }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     expect(document.querySelector('.profile-build-id')).toBeNull()
     profile.value = { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false }
     await nextTick()
     expect(document.querySelector('.profile-build-id')?.textContent).toBe(`Build: ${__BUILD_ID__}`)
+    expect(document.querySelector('input[name="profile-theme"]')).toBeNull()
   })
 
   it('presents expert mode as a radio choice like the other profile preferences', async () => {
@@ -28,7 +35,7 @@ describe('profile settings', () => {
     app = createApp({
       render: () => h(UserProfileDialog, {
         profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-        teams: [], error: '', theme: 'light', onSave: save,
+        teams: [], error: '', connection: 'online', connectionLabel: 'Verbonden met de online database', onSave: save,
       }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -42,5 +49,22 @@ describe('profile settings', () => {
     radios[1].click()
     document.querySelector<HTMLButtonElement>('button[type="submit"]')!.click()
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ expertMode: true }))
+  })
+
+  it('shows the full database connection status in profile settings', () => {
+    app = createApp({
+      render: () => h(UserProfileDialog, {
+        profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
+        teams: [],
+        error: '',
+        connection: 'offline',
+        connectionLabel: 'Geen verbinding met de online database',
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const status = document.querySelector('.profile-connection-status')
+    expect(status?.textContent).toContain('Geen verbinding met de online database')
+    expect(status?.querySelector('[aria-hidden="true"]')?.className).toContain('!bg-[#c65a51]')
   })
 })

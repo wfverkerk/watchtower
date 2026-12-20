@@ -19,7 +19,7 @@ const confetti = Array.from({ length: 22 }, (_, index) => ({
   left: `${(index * 37) % 100}%`,
   delay: `${1.5 + (index % 7) * 0.18}s`,
   fall: `${2.6 + (index % 5) * 0.4}s`,
-  color: ['#f26a36', '#ffd166', '#ffffff', '#2f6fdb'][index % 4],
+  color: ['#f26a36', '#ffd166', '#ffffff', '#5d72d9'][index % 4],
   turn: `${(index % 2 ? 1 : -1) * (180 + index * 23)}deg`,
 }))
 let timer: ReturnType<typeof setTimeout> | undefined

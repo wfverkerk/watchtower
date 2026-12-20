@@ -8,7 +8,8 @@ import {
   watch,
   type Component,
 } from 'vue'
-import { createInitialGameState } from '../domain/game'
+import { createInitialGameState, getPeriodScores, getScore, type GameAction, type RecentAction } from '../domain/game'
+import type { MatchTimelineEvent } from '../domain/matchTimeline'
 import type { ScheduleGame } from '../domain/schedule'
 import type { TeamProfile } from '../services/teamProfiles'
 import type { StatisticsMatch, StatisticsPlayer } from '../services/statistics'
@@ -137,11 +138,59 @@ const teamStats = [
   { teamId: 'away', offensiveRebounds: 3, defensiveRebounds: 7, legacyRebounds: 0, assists: 6, turnovers: 8, fouls: 9, blocks: 1, steals: 3, missedShots: 14 },
 ]
 
+const activityCreatedAt = Date.now() - 5_000
+const activityAction = (id: string, type: GameAction['type'], details: Partial<GameAction> = {}): RecentAction => ({
+  action: {
+    id,
+    playerId: game.players[0]!.id,
+    teamId: 'home',
+    type,
+    value: 1,
+    createdAt: activityCreatedAt,
+    ...details,
+  },
+  assistName: type === 'score' && details.playerId !== null ? 'Sam' : '',
+  assistPlayerId: type === 'score' && details.playerId !== null ? game.players[2]!.id : undefined,
+  ...(type === 'foul' && details.foulType === 'P' ? { personalFoulNumber: 3 } : {}),
+})
+const activityActions: RecentAction[] = [
+  activityAction('preview-score', 'score', { value: 2, groupId: 'score-play' }),
+  activityAction('preview-miss', 'missed_shot', { value: 3, groupId: 'miss-play', playerId: game.players[1]!.id }),
+  activityAction('preview-offensive-rebound', 'offensive_rebound', { playerId: game.players[2]!.id }),
+  activityAction('preview-defensive-rebound', 'defensive_rebound', { playerId: game.players[3]!.id }),
+  activityAction('preview-rebound', 'rebound', { teamId: 'away', playerId: null }),
+  activityAction('preview-assist', 'assist', { playerId: game.players[4]!.id, groupId: 'score-play' }),
+  activityAction('preview-turnover', 'turnover', { turnoverType: 'travel' }),
+  activityAction('preview-foul', 'foul', { foulType: 'P', playerId: game.players[1]!.id }),
+  activityAction('preview-block', 'block', { playerId: game.players[2]!.id }),
+  activityAction('preview-steal', 'steal', { playerId: game.players[3]!.id }),
+  activityAction('preview-opponent-score', 'score', { value: 2, teamId: 'away', playerId: null }),
+]
+const activityTimeline: MatchTimelineEvent[] = [
+  { id: 'preview-period-start', type: 'period_start', period: 2, createdAt: activityCreatedAt - 1_000 },
+  {
+    id: 'preview-substitution',
+    type: 'substitution',
+    period: 2,
+    createdAt: activityCreatedAt - 500,
+    out: [{ id: game.players[1]!.id, name: game.players[1]!.name, jerseyNumber: game.players[1]!.jerseyNumber }],
+    in: [{ id: game.players[3]!.id, name: game.players[3]!.name, jerseyNumber: game.players[3]!.jerseyNumber }],
+  },
+  { id: 'preview-period-end', type: 'period_end', period: 2, createdAt: activityCreatedAt },
+]
+
 const baseProps: Record<string, Record<string, unknown>> = {
   ActivityPanel: {
-    teams, recentActions: [{ action: game.actions[0], assistName: 'Sam' }], timeline: [],
+    teams,
+    recentActions: game.actions.map((action) => ({
+      action,
+      assistName: action.type === 'score' && action.playerId ? 'Sam' : '',
+      ...(action.type === 'foul' && action.foulType === 'P' ? { personalFoulNumber: 1 } : {}),
+    })),
+    timeline: [],
     youth: true, teamStats, playerName: (id: string) => players.find((player) => player.id === id)?.name ?? 'Speler',
-    canUndo: true, playerFouls: { 'home-2': 2 },
+    playerNumber: (id: string) => players.find((player) => player.id === id)?.jerseyNumber ?? '',
+    canUndo: true, playerFouls: { 'home-2': 2 }, mockupLabels: true,
   },
   BaseDialog: { modal: false, variant: 'standard', label: 'Componentvoorbeeld' },
   CurrentMatchCard: {
@@ -155,10 +204,10 @@ const baseProps: Record<string, Record<string, unknown>> = {
     selectAllLabel: 'Alles selecteren', deselectAllLabel: 'Alles wissen', saveLabel: 'Opslaan',
   },
   FoulMarker: { count: 5 },
-  GameActionButton: { icon: '+2', variant: 'scoring' },
+  GameActionButton: { primary: '+2', caption: '2PT Made', variant: 'scoring' },
   GameControls: {
     teamId: 'home', teamPlayers: players.slice(0, 5), gameStarted: true,
-    canStart: true, awaitingFirstPeriod: false, expertMode: false,
+    canStart: true, awaitingFirstPeriod: false, expertMode: false, mockupLabels: true,
   },
   JoinSidePicker: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers' },
   LineupDialog: { teamName: 'Zoebas X12-1', players: players.slice(0, 6), selectedPlayerIds: ['home-1', 'home-2'], periodLabel: '2', error: '', playerFouls: { 'home-2': 5 } },
@@ -213,9 +262,11 @@ const baseProps: Record<string, Record<string, unknown>> = {
   ScheduleGameCard: { game: scheduleGame, mode: 'upcoming', clickable: true },
   ScheduleSide: { team: 'Zoebas X12-1', club: 'Zoebas', position: 2 },
   Scoreboard: {
-    teams, scores: [{ id: 'home', points: 48 }, { id: 'away', points: 42 }], scoreNotification: null,
+    teams, scores: getScore(game), scoreNotification: null,
     gameStarted: true, canFinishMatch: true, canStart: true, canStartNewMatch: false,
-    period: 2, youth: true, teamFouls: { home: 3, away: 5 },
+    period: 2, youth: true, teamFouls: { home: 3, away: 5 }, periodScores: getPeriodScores({ ...game, period: 2 }), mockupLabels: true,
+    backLabel: 'Terug naar wedstrijden',
+    settingsLabel: 'Profiel en voorkeuren',
   },
   ScorerRoleDialog: { homeName: 'Zoebas X12-1', awayName: 'Tigers U12-2', homeClub: 'Zoebas', awayClub: 'BC Tigers', trackedSide: null, busy: false },
   ShotLocationPicker: { location: { area: 'opponent', x: 55, y: 35 } },
@@ -244,7 +295,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   UserProfileDialog: {
     profile: { displayName: 'Milan', locale: 'nl', expertMode: false, keepScreenAwake: true },
     teams: [{ id: 'x12', name: 'Zoebas X12-1', sourceTeamId: 'source-1', playerNames: [] }],
-    error: '', theme: 'light',
+    error: '',
   },
   AppButton: { variant: 'primary' },
   AppCard: { title: 'Kaarttitel' },
@@ -259,13 +310,29 @@ const slots: Record<string, string> = {
   AppNotice: 'Dit is een informatieve melding.',
   BaseDialog: 'Dialooginhoud',
   FormField: 'Teamcode',
-  GameActionButton: '2 punten',
   PageHeader: 'Actie',
   StatusBadge: 'Live',
   TeamLogo: 'Teamlogo',
 }
 
 const scenes: Record<string, PreviewScene[]> = {
+  ActivityPanel: [
+    { label: 'Alles', props: { recentActions: activityActions, timeline: activityTimeline } },
+    { label: 'Score', props: { recentActions: [activityActions[0]], timeline: [] } },
+    { label: 'Tegenstanderscore', props: { recentActions: [activityActions[10]], timeline: [] } },
+    { label: 'Gemist', props: { recentActions: [activityActions[1]], timeline: [] } },
+    { label: 'Aanvallende rebound', props: { recentActions: [activityActions[2]], timeline: [] } },
+    { label: 'Verdedigende rebound', props: { recentActions: [activityActions[3]], timeline: [] } },
+    { label: 'Algemene rebound', props: { recentActions: [activityActions[4]], timeline: [] } },
+    { label: 'Assist', props: { recentActions: [activityActions[5]], timeline: [] } },
+    { label: 'Balverlies', props: { recentActions: [activityActions[6]], timeline: [] } },
+    { label: 'Fout', props: { recentActions: [activityActions[7]], timeline: [] } },
+    { label: 'Block', props: { recentActions: [activityActions[8]], timeline: [] } },
+    { label: 'Steal', props: { recentActions: [activityActions[9]], timeline: [] } },
+    { label: 'Periode gestart', props: { recentActions: [], timeline: [activityTimeline[0]] } },
+    { label: 'Wissel', props: { recentActions: [], timeline: [activityTimeline[1]] } },
+    { label: 'Periode beëindigd', props: { recentActions: [], timeline: [activityTimeline[2]] } },
+  ],
   AppButton: [
     { label: 'Primair', props: { variant: 'primary' }, slot: 'Primair' },
     { label: 'Secundair', props: { variant: 'secondary' }, slot: 'Secundair' },
@@ -285,10 +352,14 @@ const scenes: Record<string, PreviewScene[]> = {
     { label: 'Limiet bereikt', props: { count: 5 } },
   ],
   GameActionButton: [
-    { label: 'Standaard', props: { variant: 'default', icon: '↻' }, slot: 'Rebound' },
-    { label: 'Score', props: { variant: 'scoring', icon: '+3' }, slot: 'Driepunter' },
-    { label: 'Gemist', props: { variant: 'missed', icon: '3' }, slot: 'Gemist' },
-    { label: 'Tegenstander', props: { variant: 'opponent', icon: '+2' }, slot: 'Uit-team' },
+    { label: 'Standaard', props: { variant: 'default', primary: 'REB', caption: 'Rebound' } },
+    { label: 'Score', props: { variant: 'scoring', primary: '+3', caption: 'Driepunter' } },
+    { label: 'Gemist', props: { variant: 'missed', primary: '3', caption: 'Gemist' } },
+    { label: 'Tegenstander', props: { variant: 'opponent', primary: '+2', caption: 'Uit-team' } },
+  ],
+  GameControls: [
+    { label: 'Normaal', props: { expertMode: false } },
+    { label: 'Expert', props: { expertMode: true } },
   ],
   PlayerButton: [
     { label: 'Tegel', props: { variant: 'tile', selected: false } },
@@ -317,6 +388,8 @@ const scenes: Record<string, PreviewScene[]> = {
   ],
   Scoreboard: [
     { label: 'Actief', props: { gameStarted: true, matchFinished: false, period: 2 } },
+    { label: 'Jeugd · 8 periodes', props: { youth: true, gameStarted: true, matchFinished: false, period: 8, periodScores: getPeriodScores({ ...game, period: 8 }) } },
+    { label: 'Senior · 4 kwarten', props: { youth: false, gameStarted: true, matchFinished: false, period: 4, periodScores: getPeriodScores({ ...game, period: 4 }) } },
     { label: 'Nog niet gestart', props: { gameStarted: false, matchFinished: false, period: undefined } },
     { label: 'Afgelopen', props: { gameStarted: false, matchFinished: true, period: 4 } },
     { label: 'Alleen-lezen', props: { readOnly: true, gameStarted: true } },
@@ -363,9 +436,11 @@ const componentItems = computed<CatalogItem[]>(() => Object.entries(modules)
   .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name)))
 
 const query = ref('')
-const selectedName = ref('AppButton')
+const requestedComponent = new URLSearchParams(window.location.search).get('component')
+const selectedName = ref(componentItems.value.some(({ name }) => name === requestedComponent)
+  ? requestedComponent!
+  : 'AppButton')
 const activeSceneIndex = ref(0)
-const dark = ref(document.documentElement.dataset.theme === 'dark')
 const previewError = ref('')
 
 const filteredItems = computed(() => {
@@ -398,6 +473,8 @@ const groups = computed(() => groupOrder.map((name) => ({
   items: filteredItems.value.filter((item) => item.group === name),
 })).filter((group) => group.items.length))
 const selected = computed(() => componentItems.value.find((item) => item.name === selectedName.value) ?? componentItems.value[0]!)
+const scoringPreview = computed(() => ['Scoreboard', 'GameControls', 'ActivityPanel', 'GameActionButton'].includes(selected.value.name))
+const narrowScoringPreview = computed(() => ['GameControls', 'ActivityPanel'].includes(selected.value.name))
 const selectedScenes = computed(() => scenes[selected.value.name] ?? [{ label: 'Standaard' }])
 const activeScene = computed(() => selectedScenes.value[Math.min(activeSceneIndex.value, selectedScenes.value.length - 1)]!)
 const previewProps = computed(() => ({
@@ -471,12 +548,11 @@ watch(selectedName, () => {
 watch(activeSceneIndex, () => {
   previewError.value = ''
 })
-watch(dark, (value) => {
-  document.documentElement.dataset.theme = value ? 'dark' : 'light'
-})
-
 function selectComponent(name: string) {
   selectedName.value = name
+  const url = new URL(window.location.href)
+  url.searchParams.set('component', name)
+  window.history.replaceState(null, '', url)
 }
 </script>
 
@@ -491,10 +567,8 @@ function selectComponent(name: string) {
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./style">Stijlgids</a>
         <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./">Naar de app</a>
-        <button class="rounded-md border border-line bg-page px-3 py-2 text-xs font-bold text-ink" type="button" @click="dark = !dark">
-          {{ dark ? 'Licht' : 'Donker' }}
-        </button>
       </div>
     </header>
 
@@ -520,7 +594,7 @@ function selectComponent(name: string) {
               :key="item.name"
               type="button"
               class="dev-component-link flex w-full items-center justify-between rounded-lg border-0 px-2.5 py-2 text-left text-xs font-semibold text-muted hover:bg-page hover:text-ink"
-              :class="{ 'bg-[#fff1ea] text-[#a84420] dark:bg-[#38251f] dark:text-[#ffad86]': selected.name === item.name }"
+              :class="{ 'bg-[#38251f] text-[#ffad86]': selected.name === item.name }"
               @click="selectComponent(item.name)"
             >
               <span class="truncate">{{ item.name }}</span>
@@ -551,7 +625,7 @@ function selectComponent(name: string) {
             </div>
           </div>
 
-          <div v-if="selectedScenes.length > 1" class="mt-6 flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
+          <div v-if="selectedScenes.length > 1" class="mt-6 flex flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1">
             <span class="px-2 text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Status</span>
             <button
               v-for="(scene, index) in selectedScenes"
@@ -565,13 +639,16 @@ function selectComponent(name: string) {
             </button>
           </div>
 
-          <section class="mt-6 overflow-hidden rounded-xl border border-line bg-[#eeece8] shadow-[0_14px_40px_rgba(28,27,24,0.07)] dark:bg-[#111318]">
+          <section class="mt-6 overflow-hidden rounded-xl border border-line bg-[#111318] shadow-[0_14px_40px_rgba(0,0,0,0.18)]">
             <div class="flex h-10 items-center justify-between border-b border-line bg-panel px-4">
               <span class="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Live preview</span>
               <span class="text-[10px] text-muted">{{ activeScene.label }}</span>
             </div>
-            <div class="dev-preview-stage relative min-h-[440px] overflow-auto p-10" data-theme-preview>
-              <div class="dev-preview-surface relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
+            <div class="dev-preview-stage relative min-h-[440px] overflow-auto p-10">
+              <div
+                class="dev-preview-surface relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
+                :class="{ 'app-shell scoring-live': scoringPreview, 'dev-action-preview': narrowScoringPreview }"
+              >
                 <p v-if="previewError" class="rounded-lg border border-[#f0c5ad] bg-[#fff8f4] p-4 text-xs text-[#a34320]">
                   Previewfout: {{ previewError }}
                 </p>
@@ -606,6 +683,20 @@ function selectComponent(name: string) {
 
 .dev-preview-stage {
   transform: translateZ(0);
+}
+
+.dev-preview-surface.scoring-live {
+  width: 768px;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--page);
+}
+
+.dev-preview-surface.dev-action-preview {
+  width: 738px;
 }
 
 .dev-preview-surface :deep(.thanks-overlay) {

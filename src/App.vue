@@ -11,11 +11,12 @@ import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
 import UserProfileDialog from './features/profile/UserProfileDialog.vue'
 import UpcomingGamesPage from './pages/UpcomingGamesPage.vue'
 import { errorMessage } from './domain/guards'
-import { isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
+import { getPeriodScores, isPracticeGame, parseGameState, type GameAction, type GameState } from './domain/game'
 import type { ScheduleGame } from './domain/schedule'
 import type { TeamProfile } from './services/teamProfiles'
 import { loadUserProfile, saveUserProfile as persistUserProfile, type UserProfile } from './services/userProfile'
 import { resetLocalData } from './services/resetLocalData'
+import { clearDurableStorage } from './services/durableStorage'
 import type { ZoebasMatch } from './services/zoebasMatches'
 import { loadSharedGame } from './services/sharedMatch'
 import { useGameSession } from './composables/useGameSession'
@@ -48,6 +49,7 @@ const statisticsOpen = ref(false)
 const matchStatistics = ref<{ game: ScheduleGame; session: MatchSession } | null>(null)
 const practiceOpen = ref(false)
 const homeOpen = ref(true)
+const scheduleView = ref<'upcoming' | 'history'>('upcoming')
 const practiceSetup = ref(false)
 const sharedInitialGame = ref<GameState | null>(null)
 const sharedInitialError = ref('')
@@ -61,37 +63,6 @@ try {
   console.error('Failed to load user preferences.', error)
   userProfileError.value = t('errors.loadUserProfile')
   userProfileOpen.value = true
-}
-
-type Theme = 'light' | 'dark'
-
-const themeStorageKey = 'watchtower-theme'
-
-function loadTheme(): Theme {
-  try {
-    return window.localStorage.getItem(themeStorageKey) === 'dark' ? 'dark' : 'light'
-  } catch (error) {
-    console.error('Failed to load saved theme.', error)
-    return 'light'
-  }
-}
-
-const theme = ref<Theme>(loadTheme())
-let savedTheme = theme.value
-
-function applyTheme() {
-  document.documentElement.dataset.theme = theme.value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content',
-    theme.value === 'dark' ? '#17191f' : '#f7f6f3',
-  )
-}
-
-applyTheme()
-
-function previewTheme(value: Theme) {
-  theme.value = value
-  applyTheme()
 }
 
 const {
@@ -163,7 +134,6 @@ const {
   cancelLineupEdit,
   markMatchFinished,
   finishLocalMatch,
-  stopScoring,
   joinSharedMatch,
 } = useGameSession(computed(() => userProfile.value?.expertMode ?? false))
 const hasCurrentGame = computed(() => {
@@ -259,6 +229,10 @@ async function updateApp() {
 const homeCourtPlayers = computed(() => game.players.filter((player) =>
   player.teamId === game.teams[0].id && player.isOnCourt,
 ))
+function playerJerseyNumber(playerId: string) {
+  return game.players.find((player) => player.id === playerId)?.jerseyNumber ?? ''
+}
+const periodScores = computed(() => getPeriodScores(game))
 const nextPeriodLabel = computed(() => {
   const period = (game.period ?? 1) + 1
   return formatPeriod(period, game.youth ?? false, true)
@@ -290,14 +264,9 @@ async function joinSession(id: string, side: 'home' | 'away' = 'home', scheduled
   }
 }
 
-function finishCurrentMatch() {
+async function finishCurrentMatch() {
   if (matchLink.value) statisticsOpen.value = true
-  else if (window.confirm(t('sessions.finishLocalConfirm')) && finishLocalMatch()) showThankYou(true)
-}
-
-async function stopCurrentScoring() {
-  if (!window.confirm(t('roles.stopScoringConfirm'))) return
-  if (await stopScoring()) homeOpen.value = true
+  else if (window.confirm(t('sessions.finishLocalConfirm')) && await finishLocalMatch()) showThankYou(true)
 }
 
 // The thank-you screen covers the page the scorer finished on and ends on the games overview.
@@ -316,11 +285,6 @@ function closeThankYou() {
   statisticsOpen.value = false
   homeOpen.value = true
   practiceOpen.value = practice
-}
-
-function updateTeamName(teamId: string, name: string) {
-  const team = game.teams.find((item) => item.id === teamId)
-  if (team) team.name = name
 }
 
 function updateTeamColor(teamId: string, color: string) {
@@ -342,15 +306,26 @@ async function saveTeamSetup(
   manualStart: string,
   opponentClub: string,
 ) {
-  if (!applyTeamSetup(profiles, profileIds, match, manualOpponentName, manualStart, practiceSetup.value, opponentClub)) return
+  if (!await applyTeamSetup(profiles, profileIds, match, manualOpponentName, manualStart, practiceSetup.value, opponentClub)) return
   practiceSetup.value = false
 }
 
 function openStatistics() {
   trackUsage('screen_view', { screen: 'team_statistics' })
+  homeOpen.value = true
   matchStatistics.value = null
   practiceOpen.value = false
+  viewerMatchId.value = null
   statisticsOpen.value = true
+}
+
+function openSchedule(view: 'upcoming' | 'history') {
+  scheduleView.value = view
+  homeOpen.value = true
+  statisticsOpen.value = false
+  matchStatistics.value = null
+  practiceOpen.value = false
+  viewerMatchId.value = null
 }
 
 function openMatchStatistics(game: ScheduleGame, session: MatchSession) {
@@ -394,6 +369,28 @@ watch(homeOpen, (open) => {
   }
 })
 
+const activeNavigationTab = computed<'upcoming' | 'history' | 'statistics'>(() => {
+  if (statisticsOpen.value) return 'statistics'
+  if (matchStatistics.value) return 'history'
+  return scheduleView.value
+})
+const navigationVisible = computed(() =>
+  !!userProfile.value
+  && !userProfileOpen.value
+  && !thankYou.value
+  && !rosterEditing.value
+  && (homeOpen.value || statisticsOpen.value || !!matchStatistics.value),
+)
+const scheduleLandingVisible = computed(() =>
+  homeOpen.value
+  && !!userProfile.value
+  && !userProfileOpen.value
+  && !statisticsOpen.value
+  && !practiceOpen.value
+  && !viewerMatchId.value
+  && !matchStatistics.value,
+)
+
 function openRosterEditor() {
   rosterEditing.value = true
   window.scrollTo(0, 0)
@@ -407,8 +404,6 @@ function saveUserPreferences(profile: UserProfile) {
   try {
     saveLocale(profile.locale)
     persistUserProfile(profile)
-    window.localStorage.setItem(themeStorageKey, theme.value)
-    savedTheme = theme.value
     userProfile.value = profile
     locale.value = profile.locale
     userProfileOpen.value = false
@@ -426,14 +421,14 @@ function previewProfileLocale(value: UserProfile['locale']) {
 function cancelUserProfileEdit() {
   userProfileOpen.value = false
   if (userProfile.value) locale.value = userProfile.value.locale
-  previewTheme(savedTheme)
 }
 
-function resetApp() {
+async function resetApp() {
   if (!window.confirm(t('userProfile.resetConfirm'))) return
   try {
     resetLocalData(window.localStorage)
     resetLocalData(window.sessionStorage)
+    await clearDurableStorage()
     window.location.reload()
   } catch (error) {
     console.error('Failed to reset local app data.', error)
@@ -450,24 +445,27 @@ watch(locale, (value) => {
 </script>
 
 <template>
-  <main class="app-shell mx-auto w-[calc(100%-64px)] max-w-[1120px] max-sm:w-[calc(100%-32px)] max-sm:max-w-[480px] max-xs:w-[calc(100%-24px)]!" :class="{ 'game-live': game.gameStarted }">
-    <header class="topbar flex h-[74px] items-center justify-between max-sm:h-[62px]">
-      <a class="brand inline-flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.8px] text-ink no-underline" href="#" :aria-label="t('app.brandHome')" @click.prevent="homeOpen = true; practiceOpen = false; viewerMatchId = null; matchStatistics = null">
-        <span class="brand-mark grid size-[30px] place-items-center rounded-[9px] bg-orange text-[15px] text-white">W</span>
-        <span>watchtower<span class="brand-dot text-orange">.</span></span>
-      </a>
+  <main class="app-shell mx-auto w-[calc(100%-64px)] max-w-[1120px] max-sm:w-[calc(100%-32px)] max-sm:max-w-[480px] max-xs:w-[calc(100%-24px)]!" :class="{
+    'game-live': game.gameStarted,
+    'has-tab-bar': navigationVisible,
+    'scoring-live': game.gameStarted && !homeOpen && !practiceOpen && !statisticsOpen && !viewerMatchId && !matchStatistics && !teamSetupOpen && !rosterEditing && !userProfileOpen,
+  }">
+    <header v-if="!scheduleLandingVisible" class="topbar flex h-[56px] items-center justify-end max-sm:h-[46px]">
       <div class="topbar-right flex items-center gap-[18px] max-xs:gap-2.5">
         <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('sessions.practiceMenu')" :title="t('sessions.practiceMenu')" data-usage-screen="schedule" data-usage-action="practice_menu" @click="openPracticePage">
           <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" /></svg>
         </button>
-        <button class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page" type="button" :aria-label="t('statistics.title')" :title="t('statistics.title')" data-usage-screen="schedule" data-usage-action="statistics_open" @click="openStatistics">
-          <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V5h4v15M16 20V9h4v11M2 20h20" /></svg>
-        </button>
-        <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#696962] max-xs:text-[10px]">
+        <span v-if="!teamSetupOpen && !homeOpen" class="offline-indicator flex items-center gap-2 text-xs text-[#66645e] max-xs:text-[10px]">
           <span class="size-[7px] rounded-full bg-[#56a574]" :class="matchLink || matchSyncStatus !== 'local' ? `sync-dot-${matchSyncStatus}` : ''"></span>
           {{ matchLink || matchSyncStatus !== 'local' ? t(`sync.status.${matchSyncStatus}`) : t('app.savedLocally') }}
         </span>
-        <button class="avatar grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#f4e3d8] text-xs font-bold text-[#78503d] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')" :title="t('app.profile')" @click="userProfileOpen = true">          {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
+        <button class="avatar relative grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="`${userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')}. ${connectionLabel}`" :title="`${t('app.profile')} · ${connectionLabel}`" @click="userProfileOpen = true">
+          {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
+          <span
+            class="profile-connection-dot absolute -right-px -top-px size-2 rounded-full bg-[#aaa89f]"
+            :class="connection === 'online' ? '!bg-[#3a9d4a]' : connection === 'offline' ? '!bg-[#c65a51]' : ''"
+            aria-hidden="true"
+          ></span>
         </button>
       </div>
     </header>
@@ -490,11 +488,11 @@ watch(locale, (value) => {
       :profile="userProfile"
       :teams="teamCatalog"
       :error="userProfileError"
-      :theme="theme"
+      :connection="connection"
+      :connection-label="connectionLabel"
       @cancel="cancelUserProfileEdit"
       @save="saveUserPreferences"
       @locale-change="previewProfileLocale"
-      @theme-change="previewTheme"
       @reset="resetApp"
     />
 
@@ -530,6 +528,7 @@ watch(locale, (value) => {
       :key="viewerMatchId"
       :match-id="viewerMatchId"
       @close="viewerMatchId = null"
+      @settings="userProfileOpen = true"
     />
 
     <UpcomingGamesPage
@@ -537,17 +536,22 @@ watch(locale, (value) => {
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :practice-game="openPracticeGame"
+      :view="scheduleView"
       :display-name="userProfile.name"
+      :profile-initial="userProfile.name.trim().charAt(0).toLocaleUpperCase() || '?'"
+      :connection="connection"
+      :connection-label="connectionLabel"
       :current-match-id="matchLink?.matchId ?? null"
       @resume="homeOpen = false"
       @join="joinSession"
       @statistics="openMatchStatistics"
       @view="viewerMatchId = $event"
       @practice="openPracticePage"
+      @settings="userProfileOpen = true"
     />
 
     <TeamSetupDialog
-      v-else-if="userProfile && teamSetupOpen && !teamSetupInitializing && !statisticsOpen && !rosterEditing"
+      v-else-if="userProfile && !userProfileOpen && teamSetupOpen && !teamSetupInitializing && !statisticsOpen && !rosterEditing"
       :profiles="teamProfiles"
       :selected-profile-ids="selectedTeamProfileIds"
       :catalog-teams="teamCatalog"
@@ -588,6 +592,7 @@ watch(locale, (value) => {
       <p v-if="matchLink" class="statistics-hint">{{ t('sessions.localScoreNotice') }}</p>
       <div class="game-header" :class="{ 'game-header-sticky': game.gameStarted || (game.period !== undefined && game.period > 0) }">
       <Scoreboard
+        mockup-labels
         :teams="game.teams"
         :scores="scores"
         :score-notification="scoreNotification"
@@ -597,9 +602,13 @@ watch(locale, (value) => {
         :can-start="canStart"
         :can-start-new-match="canStartNewMatch"
         :period="game.period"
+        :period-scores="periodScores"
         :youth="game.youth ?? false"
         :team-fouls="periodTeamFouls"
-        @team-name-change="updateTeamName"
+        :back-label="t('roles.backToGames')"
+        :settings-label="t('userProfile.editTitle')"
+        @back="homeOpen = true"
+        @settings="userProfileOpen = true"
         @team-color-change="updateTeamColor"
         @toggle-game="toggleGame"
         @new-match="homeOpen = true"
@@ -621,6 +630,7 @@ watch(locale, (value) => {
     <div class="content-grid">
       <GameControls
         v-if="!game.localFinishedAt"
+        mockup-labels
         :expert-mode="userProfile?.expertMode ?? false"
         :team-id="selectedTeamId"
         :team-players="teamPlayers"
@@ -633,6 +643,8 @@ watch(locale, (value) => {
         @opponent-score="addOpponentScore"
       />
       <ActivityPanel
+        mockup-labels
+        :player-number="playerJerseyNumber"
         :teams="game.teams"
         :recent-actions="recentActions"
         :timeline="game.timeline ?? []"
@@ -694,25 +706,56 @@ watch(locale, (value) => {
     />
     </template>
 
-    <footer class="app-footer flex items-center justify-between gap-3 pt-[22px] pb-[30px] text-[9px] text-[#aaa89f] max-xs:items-end">
-      <div class="footer-copy flex items-center gap-2 max-xs:flex-wrap max-xs:gap-[5px]"><span class="footer-ball text-[11px] text-orange">◉</span> {{ t('app.footer') }} <span>·</span> Watchtower</div>
+    <nav v-if="navigationVisible" class="app-tab-bar" :aria-label="t('app.primaryNavigation')">
+      <div class="app-tab-bar-glass">
       <button
-        v-if="game.gameStarted && !teamSetupOpen && !userProfileOpen && !rosterEditing && !statisticsOpen"
-        class="new-match-button"
+        class="app-tab-bar-item"
+        :class="{ 'is-active': activeNavigationTab === 'upcoming' }"
         type="button"
-        :disabled="!rosterEditProfile"
-        :title="t('scoreboard.editPlayersHint')"
-        @click="openRosterEditor"
-      >{{ t('scoreboard.editPlayers') }}</button>
+        :aria-current="activeNavigationTab === 'upcoming' ? 'page' : undefined"
+        @click="openSchedule('upcoming')"
+      >
+        <span class="app-tab-bar-icon" aria-hidden="true">
+          <!-- Basketball silhouette paths based on SVG Repo #71163, SVG Repo License. -->
+          <svg class="basketball-tab-mark" viewBox="0 0 31.118 31.119" fill="currentColor" stroke="none">
+            <path d="M11.939,8.819c-0.42-0.06-0.834-0.104-1.239-0.136c-0.914,1.908-1.53,3.981-1.794,6.168 2.799-0.01,7.457,1.146,8.943,8.518 0.731,3.649,2.479,5.508,5.408,5.713 2.418-1.377,4.426-3.386,5.809-5.797C26.671,15.833,20.206,10.006,11.939,8.819z" />
+            <path d="M7.483,16.269c-2.133,0.324-3.621,1.168-4.422,2.504-1.134,1.89-0.675,4.371-0.339,5.58 2.164,3.154,5.462,5.472,9.307,6.363-2.882-3.611-4.57-8.258-4.57-13.457C7.458,16.927,7.469,16.599,7.483,16.269z" />
+            <path d="M9.932,7.334c0.589-1.104,1.269-2.152,2.038-3.134-1.835-0.64-2.397-1.984-2.453-2.979C5.762,2.808,2.754,5.825,1.188,9.595 3.576,8.108,6.31,7.323,9.321,7.323 9.522,7.325,9.728,7.33,9.932,7.334z" />
+            <path d="M7.586,14.941c0.244-2.226,0.833-4.35,1.712-6.316-3.495,0.007-6.413,1.1-8.791,2.99C0.175,12.874,0,14.196,0,15.562c0,1.98,0.37,3.879,1.045,5.625 0.06-1.024,0.309-2.098,0.894-3.08C2.989,16.355,4.891,15.291,7.586,14.941z" />
+            <path d="M12.888,3.112c1.029-1.149,2.184-2.187,3.439-3.087-0.256-0.013-0.513-0.02-0.767-0.02-2.982,0-4.725,0.814-4.725,0.814C10.804,1.003,10.618,2.593,12.888,3.112z" />
+            <path d="M28.184,6.471l-0.027,0.019c-2.914-3.642-7.619-1.747-7.668-1.728-1.279,0.53-3.613,0.456-7.125-0.224-0.751,0.9-1.424,1.869-2.008,2.898 0.254,0.026,0.512,0.056,0.772,0.093 5.934,0.851,11.178,3.966,14.771,8.761 1.25,1.67,2.248,3.474,2.979,5.364 0.8-1.87,1.24-3.932,1.24-6.092C31.115,12.167,30.029,9.027,28.184,6.471z" />
+            <path d="M19.99,3.56c1.086-0.452,2.943-0.836,4.865-0.47-1.889-1.416-4.113-2.403-6.529-2.839-1.447,0.883-2.771,1.944-3.946,3.154C17.811,4.004,19.324,3.835,19.99,3.56z" />
+            <path d="M16.574,23.626c-1.293-6.422-5.12-7.531-7.781-7.479-0.021,0.367-0.031,0.735-0.031,1.106 0,5.353,1.922,10.207,5.259,13.783 0.506,0.047,1.02,0.075,1.541,0.075 2.023,0,3.961-0.387,5.739-1.092C18.85,29.208,17.266,27.07,16.574,23.626z" />
+          </svg>
+        </span>
+        <span>{{ t('app.upcomingGamesTab') }}</span>
+      </button>
       <button
-        v-if="matchLink && !matchLink.finished && !teamSetupOpen && !userProfileOpen && !rosterEditing && !statisticsOpen"
-        class="new-match-button"
+        class="app-tab-bar-item"
+        :class="{ 'is-active': activeNavigationTab === 'history' }"
         type="button"
-        :disabled="matchSyncStatus !== 'synced'"
-        @click="stopCurrentScoring"
-      >{{ t('roles.stopScoring') }}</button>
-      <span class="connection-indicator ml-auto flex items-center gap-2"><span class="connection-label whitespace-nowrap text-[11px] text-[#aaa89f]">{{ connectionLabel }}</span><span class="connection-status size-[0.9em] shrink-0 rounded-full bg-[#aaa89f]" :class="connection === 'online' ? 'is-online !bg-[#3a9d4a]' : connection === 'offline' ? 'is-offline !bg-[#d24a3a]' : ''" role="status" :aria-label="connectionLabel"></span></span>
-    </footer>
+        :aria-current="activeNavigationTab === 'history' ? 'page' : undefined"
+        @click="openSchedule('history')"
+      >
+        <span class="app-tab-bar-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4.9 5.9A9 9 0 1 1 3 12M3 5v4h4M12 7v5l3.2 2" /></svg>
+        </span>
+        <span>{{ t('app.historyTab') }}</span>
+      </button>
+      <button
+        class="app-tab-bar-item"
+        :class="{ 'is-active': activeNavigationTab === 'statistics' }"
+        type="button"
+        :aria-current="activeNavigationTab === 'statistics' ? 'page' : undefined"
+        @click="openStatistics"
+      >
+        <span class="app-tab-bar-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V8" /></svg>
+        </span>
+        <span>{{ t('app.statisticsTab') }}</span>
+      </button>
+      </div>
+    </nav>
 
     <ThankYouOverlay v-if="thankYou" :teams="thankYou.teams" @done="closeThankYou" />
   </main>

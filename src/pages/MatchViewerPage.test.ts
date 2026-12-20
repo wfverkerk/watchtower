@@ -59,10 +59,10 @@ describe('match viewer page', () => {
     expect(document.querySelector('.activity-panel')?.textContent).toContain('Sam')
     expect(document.querySelector('.team-stats')).toBeNull()
     expect(document.querySelector('.start-button, .new-match-button, .activity-undo, .activity-edit, .game-controls')).toBeNull()
-    expect(document.querySelector<HTMLInputElement>('.team-name')!.readOnly).toBe(true)
+    expect(document.querySelector('.team-name')!.textContent).toBe('Zoebas U12')
     await vi.waitFor(() => expect(document.querySelector('.viewer-badge')?.textContent).toContain('Coach Piet'))
 
-    document.querySelector<HTMLButtonElement>('.viewer-bar .text-button')!.click()
+    document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!.click()
     await nextTick()
     expect(close).toHaveBeenCalled()
   })

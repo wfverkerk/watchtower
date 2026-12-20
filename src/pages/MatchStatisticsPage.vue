@@ -11,7 +11,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppNotice from '../ui/AppNotice.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import ShotLocationChart from '../features/statistics/ShotLocationChart.vue'
-import { createPlayerReportPng } from '../services/playerReportImage'
+import { createPlayerReportPngs, type PlayerReportImageInput } from '../services/playerReportImage'
 
 const props = defineProps<{
   game: ScheduleGame
@@ -33,6 +33,13 @@ const selectedTeam = computed(() => teams.value.find((team) => team.id === selec
 const players = computed(() => report.value?.game.players
   .filter((player) => player.teamId === selectedTeam.value?.id)
   .sort((left, right) => jerseyOrder(left.jerseyNumber) - jerseyOrder(right.jerseyNumber)) ?? [])
+const allPlayers = computed(() => {
+  const teamOrder = new Map(teams.value.map((team, index) => [team.id, index]))
+  return [...(report.value?.game.players ?? [])].sort((left, right) =>
+    (teamOrder.get(left.teamId) ?? 0) - (teamOrder.get(right.teamId) ?? 0)
+    || jerseyOrder(left.jerseyNumber) - jerseyOrder(right.jerseyNumber),
+  )
+})
 const playerRows = computed(() => report.value
   ? players.value.map((player) => ({ player, stats: calculatePlayerBoxScore(report.value!.game.actions, player.id) }))
   : [])
@@ -148,63 +155,73 @@ async function loadReport() {
   }
 }
 
-async function sharePlayerImage() {
-  if (!report.value || !selectedPlayer.value || creatingImage.value) return
+function filePart(value: string) {
+  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'speler'
+}
+
+function reportFileName(player: Player) {
+  const date = (matchDate.value || report.value!.finishedAt.slice(0, 10)).replaceAll('-', '')
+  return `${date}_${filePart(playerLabel(player))}_stats.png`
+}
+
+function playerReportInput(player: Player): PlayerReportImageInput {
+  return {
+    game: report.value!.game,
+    player,
+    playerName: playerLabel(player),
+    matchTitle: matchTitle.value,
+    matchDate: matchDate.value ? formatDate(matchDate.value) : new Date(report.value!.finishedAt).toLocaleDateString(locale.value),
+    matchLocation: props.game.venue,
+    finalLabel: t('report.final'),
+    matchBestLabel: t('report.matchBest'),
+    homeLogoUrl: props.game.homeLogoUrl,
+    awayLogoUrl: props.game.awayLogoUrl,
+    statLabels: {
+      points: t('statistics.metric.points'),
+      rebounds: t('statistics.metric.rebounds'),
+      assists: t('statistics.metric.assists'),
+      steals: t('statistics.metric.steals'),
+      fieldGoals: t('report.fieldGoals'),
+      threePointers: t('report.threePointers'),
+      freeThrows: t('report.freeThrows'),
+      turnovers: t('statistics.metric.turnovers'),
+      fouls: t('statistics.metric.fouls'),
+      blocks: t('statistics.metric.blocks'),
+      offensiveRebounds: t('report.offensiveRebounds'),
+      defensiveRebounds: t('report.defensiveRebounds'),
+    },
+    madeLabel: t('report.shotMade'),
+    missedLabel: t('report.shotMissed'),
+    locationLabel: t('report.shotMap'),
+    backcourtLabel: t('report.backcourtShots'),
+    missingLocationLabel: t('report.missingLocations'),
+  }
+}
+
+async function downloadPlayerImages() {
+  if (!report.value || !allPlayers.value.length || creatingImage.value) return
   creatingImage.value = true
   imageMessage.value = ''
   try {
-    const player = selectedPlayer.value
-    const blob = await createPlayerReportPng({
-      game: report.value.game,
-      player,
-      playerName: playerLabel(player),
-      matchTitle: matchTitle.value,
-      matchDate: matchDate.value ? formatDate(matchDate.value) : new Date(report.value.finishedAt).toLocaleDateString(locale.value),
-      matchLocation: props.game.venue,
-      finalLabel: t('report.final'),
-      matchBestLabel: t('report.matchBest'),
-      homeLogoUrl: props.game.homeLogoUrl,
-      awayLogoUrl: props.game.awayLogoUrl,
-      statLabels: {
-        points: t('statistics.metric.points'),
-        rebounds: t('statistics.metric.rebounds'),
-        assists: t('statistics.metric.assists'),
-        steals: t('statistics.metric.steals'),
-        fieldGoals: t('report.fieldGoals'),
-        threePointers: t('report.threePointers'),
-        freeThrows: t('report.freeThrows'),
-        turnovers: t('statistics.metric.turnovers'),
-        fouls: t('statistics.metric.fouls'),
-        blocks: t('statistics.metric.blocks'),
-        offensiveRebounds: t('report.offensiveRebounds'),
-        defensiveRebounds: t('report.defensiveRebounds'),
-      },
-      madeLabel: t('report.shotMade'),
-      missedLabel: t('report.shotMissed'),
-      locationLabel: t('report.shotMap'),
-      backcourtLabel: t('report.backcourtShots'),
-      missingLocationLabel: t('report.missingLocations'),
+    const blobs = await createPlayerReportPngs(allPlayers.value.map(playerReportInput))
+    const files = blobs.map((blob, index) => {
+      const player = allPlayers.value[index]
+      return new File([blob], reportFileName(player), { type: 'image/png' })
     })
-    const cleanName = playerLabel(player).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'speler'
-    const file = new File([blob], `watchtower-${cleanName}.png`, { type: 'image/png' })
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({
-        title: `${playerLabel(player)} · ${matchTitle.value}`,
-        text: t('report.shareText', { player: playerLabel(player), match: matchTitle.value }),
-        files: [file],
-      })
-    } else {
-      const url = URL.createObjectURL(blob)
+    for (const file of files) {
+      const url = URL.createObjectURL(file)
       const link = document.createElement('a')
       link.href = url
       link.download = file.name
+      link.hidden = true
+      document.body.appendChild(link)
       link.click()
+      link.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-      imageMessage.value = t('report.linkCopied')
     }
+    imageMessage.value = t('report.linkCopied')
   } catch (reason) {
-    if (reason instanceof DOMException && reason.name === 'AbortError') return
-    console.error('Failed to create the player PNG.', reason)
+    console.error('Failed to create the player PNG files.', reason)
     imageMessage.value = t('report.shareFailed')
   } finally {
     creatingImage.value = false
@@ -309,7 +326,7 @@ watch(resolvedMatchId, loadReport)
             <p>{{ selectedPlayerTeam ? displayTeamName(selectedPlayerTeam) : '' }}</p>
             <h2>{{ playerLabel(selectedPlayer) }}</h2>
           </div>
-          <AppButton variant="primary" class="report-share" :disabled="creatingImage" data-usage-screen="match_statistics" data-usage-action="player_png_share" @click="sharePlayerImage">
+          <AppButton variant="primary" class="report-share" :disabled="creatingImage" data-usage-screen="match_statistics" data-usage-action="player_png_download_all" @click="downloadPlayerImages">
             {{ creatingImage ? t('report.creating') : t('report.share') }}
           </AppButton>
         </header>

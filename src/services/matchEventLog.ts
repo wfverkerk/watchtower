@@ -1,5 +1,7 @@
-import { isTurnoverType, type GameAction, type ShotLocation } from '../domain/game'
+import { isTurnoverType, type GameAction, type GameState, type ShotLocation } from '../domain/game'
 import { errorMessage, isRecord } from '../domain/guards'
+import { readDurableString, updateDurableStrings, writeDurableStrings } from './durableStorage'
+import { gameStorageKey } from './gameStorage'
 
 export const matchLinkStorageKey = 'watchtower-shared-match-v1'
 export const matchEventsStorageKey = 'watchtower-match-events-v1'
@@ -97,6 +99,7 @@ function recoverInvalidMatchEvents(raw: string, validEvents: MatchEvent[], stora
   return validEvents
 }
 
+// PRELAUNCH_LEGACY_STORAGE: the localStorage API through syncQueuedMatchEvents is migration-only.
 export function loadMatchLink(storage: StringStorage = window.localStorage): MatchLink | null {
   const saved = storage.getItem(matchLinkStorageKey)
   if (saved === null) return null
@@ -182,4 +185,115 @@ export async function syncQueuedMatchEvents(
   if (failures.length) {
     throw new AggregateError(failures, failures.map((error) => errorMessage(error)).join('; '))
   }
+}
+
+async function loadDurableMatchEventsRaw(): Promise<string | null> {
+  return readDurableString(matchEventsStorageKey)
+}
+
+export async function loadDurableMatchLink(): Promise<MatchLink | null> {
+  const saved = await readDurableString(matchLinkStorageKey)
+  if (saved === null) return null
+  const value: unknown = JSON.parse(saved)
+  if (!isRecord(value)
+    || typeof value.matchId !== 'string'
+    || typeof value.trackerId !== 'string'
+    || typeof value.displayName !== 'string'
+    || (value.finished !== undefined && typeof value.finished !== 'boolean')) {
+    throw new Error('Saved shared-match information has an invalid format.')
+  }
+  return {
+    matchId: value.matchId,
+    trackerId: value.trackerId,
+    displayName: value.displayName,
+    ...(value.finished === true ? { finished: true } : {}),
+  }
+}
+
+export async function saveDurableMatchLink(link: MatchLink | null) {
+  await writeDurableStrings({ [matchLinkStorageKey]: link ? JSON.stringify(link) : null })
+}
+
+function parseDurableEvents(raw: string | null): { events: MatchEvent[]; recovered: string | null } {
+  if (raw === null) return { events: [], recovered: null }
+  let decoded: unknown
+  try {
+    decoded = JSON.parse(raw)
+  } catch {
+    return { events: [], recovered: raw }
+  }
+  if (!Array.isArray(decoded)) return { events: [], recovered: raw }
+  const events = decoded.filter(isMatchEvent)
+  if (events.length !== decoded.length) {
+    return { events, recovered: JSON.stringify(decoded.filter((event) => !isMatchEvent(event))) }
+  }
+  return { events, recovered: null }
+}
+
+export async function loadDurableMatchEvents(): Promise<MatchEvent[]> {
+  const raw = await loadDurableMatchEventsRaw()
+  const parsed = parseDurableEvents(raw)
+  if (parsed.recovered === null) return parsed.events
+  await updateDurableStrings([matchEventsStorageKey, invalidMatchEventsStorageKey], (values) => new Map([
+    [matchEventsStorageKey, JSON.stringify(parsed.events)],
+    [invalidMatchEventsStorageKey, JSON.stringify({
+      previous: values.get(invalidMatchEventsStorageKey) ?? null,
+      raw: parsed.recovered,
+    })],
+  ]))
+  console.error(`Invalid match events were preserved in ${invalidMatchEventsStorageKey}; valid events will continue.`)
+  return parsed.events
+}
+
+export async function appendDurableMatchEvents(events: MatchEvent[]) {
+  await updateDurableStrings([matchEventsStorageKey], (values) => {
+    const saved = parseDurableEvents(values.get(matchEventsStorageKey) ?? null).events
+    const byId = new Map(saved.map((event) => [event.id, event]))
+    for (const event of events) byId.set(event.id, event)
+    return new Map([[matchEventsStorageKey, JSON.stringify([...byId.values()])]])
+  })
+}
+
+export async function persistDurableMatchEventsAndGame(events: MatchEvent[], game: GameState) {
+  await updateDurableStrings([matchEventsStorageKey, gameStorageKey], (values) => {
+    const saved = parseDurableEvents(values.get(matchEventsStorageKey) ?? null).events
+    const byId = new Map(saved.map((event) => [event.id, event]))
+    for (const event of events) byId.set(event.id, event)
+    return new Map([
+      [matchEventsStorageKey, JSON.stringify([...byId.values()])],
+      [gameStorageKey, JSON.stringify(game)],
+    ])
+  })
+}
+
+export async function removeDurableMatchEvents(ids: string[]) {
+  const idSet = new Set(ids)
+  await updateDurableStrings([matchEventsStorageKey], (values) => {
+    const saved = parseDurableEvents(values.get(matchEventsStorageKey) ?? null).events
+    return new Map([[matchEventsStorageKey, JSON.stringify(saved.filter((event) => !idSet.has(event.id)))]])
+  })
+}
+
+export async function syncDurableQueuedMatchEvents(
+  trackerId: string,
+  upload: (events: MatchEvent[]) => Promise<void>,
+) {
+  const events = await loadDurableMatchEvents()
+  await removeDurableMatchEvents(events.filter((event) => event.trackerId === trackerId && event.synced).map((event) => event.id))
+
+  const pending = events.filter((event) => event.trackerId === trackerId && !event.synced)
+  const failures: unknown[] = []
+  for (const matchId of new Set(pending.map((event) => event.matchId))) {
+    const batch = pending.filter((event) => event.matchId === matchId)
+    try {
+      await upload(batch)
+      await removeDurableMatchEvents(batch.map((event) => event.id))
+    } catch (error) {
+      failures.push(error)
+    }
+  }
+  if (events.some((event) => event.trackerId !== trackerId && !event.synced)) {
+    failures.push(new Error('Queued events belong to a different tracker. Sign in as that tracker to sync them.'))
+  }
+  if (failures.length) throw new AggregateError(failures, failures.map((error) => errorMessage(error)).join('; '))
 }

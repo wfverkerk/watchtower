@@ -8,7 +8,7 @@ import { errorMessage } from '../domain/guards'
 import { fullTeamName, isPracticeGame } from '../domain/game'
 import { useLocale } from '../i18n/useLocale'
 import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
-import { loadLocalMatches, type LocalMatch } from '../services/localMatches'
+import { loadDurableLocalMatches, type LocalMatch } from '../services/localMatches'
 import { addPracticeMatchToStatistics, submitLocalMatch } from '../services/submitLocalMatch'
 
 const props = defineProps<{ configured: boolean; hasCurrentGame: boolean; displayName: string }>()
@@ -22,9 +22,9 @@ const error = ref('')
 const localError = ref('')
 const statisticsErrors = ref<Record<string, string>>({})
 
-function reloadLocalMatches() {
+async function reloadLocalMatches() {
   try {
-    localMatches.value = loadLocalMatches()
+    localMatches.value = await loadDurableLocalMatches()
     localError.value = ''
   } catch (reason) {
     console.error('Failed to load local matches.', reason)
@@ -58,7 +58,7 @@ async function addToStatistics(match: LocalMatch) {
     console.error('Failed to add the practice game to the statistics.', reason)
     statisticsErrors.value[match.id] = errorMessage(reason)
   }
-  reloadLocalMatches()
+  await reloadLocalMatches()
 }
 
 async function submit(match: LocalMatch) {
@@ -68,13 +68,13 @@ async function submit(match: LocalMatch) {
   try {
     const target = isPracticeGame(match.game) ? 'new' : targets.value[match.id] || 'new'
     await submitLocalMatch(match.id, target === 'new' ? null : target, props.displayName)
-    reloadLocalMatches()
+    await reloadLocalMatches()
     if (isPracticeGame(match.game)) await addToStatistics(match)
     await refreshSessions()
   } catch (reason) {
     console.error('Failed to submit local match.', reason)
     error.value = errorMessage(reason)
-    reloadLocalMatches()
+    await reloadLocalMatches()
   } finally {
     submitting.value = ''
   }
@@ -90,8 +90,8 @@ async function retryStatistics(match: LocalMatch) {
   }
 }
 
-onMounted(() => {
-  reloadLocalMatches()
+onMounted(async () => {
+  await reloadLocalMatches()
   for (const match of localMatches.value) targets.value[match.id] = match.submission?.targetMatchId ?? 'new'
   void refreshSessions()
 })

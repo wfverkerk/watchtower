@@ -44,6 +44,49 @@ npm run build
 - `supabase/migrations/` — databaseschema, policies en functies.
 - `scripts/statisticsDatabase.test.ts` — PGlite-tests voor migraties en RPC's.
 
+## Lokale wedstrijdopslag
+
+Actieve wedstrijden, openstaande events, snapshots en afgeronde lokale
+wedstrijden worden in IndexedDB bewaard. Een wachtende event en de bijbehorende
+wedstrijdstatus worden atomair opgeslagen voordat synchronisatie start; een
+event blijft lokaal staan totdat Supabase de upload heeft bevestigd.
+
+Bij de eerste start migreert de app de bestaande kritieke
+`localStorage`-waarden eenmalig naar IndexedDB en verwijdert daarna de oude
+kopieën. Instellingen, profielkeuzes en niet-kritieke caches blijven in
+`localStorage`. De Storage Manager persistentie-API wordt waar mogelijk om
+bescherming tegen browser-eviction gevraagd; een afgewezen verzoek verhindert
+gebruik van de app niet.
+
+Opschoning gebeurt automatisch bij elke IndexedDB-write en na synchronisatie.
+Daarbij worden alleen reeds bevestigde redundante records verwijderd: gesyncte
+events, afgesplitste snapshots zonder actieve/pending sessie, en afgeronde lokale
+wedstrijden waarvan de volledige serverkopie is bevestigd. Oefenwedstrijden
+blijven lokaal tot ook de teamstatistieken zijn bevestigd. Niet-gesynchroniseerde
+data wordt nooit automatisch verwijderd.
+
+IndexedDB heeft geen vaste byte-limiet per database; de browser kent een quota
+toe per origin. Bij weinig vrije ruimte probeert Watchtower eerst veilig op te
+schonen. Als onbevestigde data daardoor nog niet veilig kan worden opgeslagen,
+wordt de write geblokkeerd en krijgt de gebruiker een expliciete waarschuwing.
+
+### Legacy verwijderen vóór de eerste publieke release
+
+De huidige `localStorage`-compatibiliteit is alleen bedoeld voor pre-launch
+builds. De repository bevat daarom de zoekmarkering
+`PRELAUNCH_LEGACY_STORAGE`. Vóór de eerste publieke deployment:
+
+1. Voer `rg "PRELAUNCH_LEGACY_STORAGE"` uit.
+2. Verwijder de legacy `localStorage`-services en hun injectieparameters uit
+   `gameStorage`, `matchEventLog`, `matchSnapshots`, `localMatches` en
+   `submitLocalMatch`.
+3. Verwijder `migrateDurableStorage` en de bijbehorende eenmalige migratietest.
+4. Verwijder de als `legacy localStorage` benoemde tests; behoud de
+   IndexedDB-/durable tests.
+
+Als er voor die release nog een publieke beta met echte gebruikersdata bestaat,
+moet deze migratie minimaal één volledige beta-release blijven bestaan.
+
 ## Styling
 
 De UI gebruikt Tailwind CSS 4 via de Vite-plugin.
@@ -67,6 +110,32 @@ De UI gebruikt Tailwind CSS 4 via de Vite-plugin.
 
 Nieuwe migraties worden niet automatisch op productie uitgevoerd. Pas die eerst
 handmatig toe vóór de bijbehorende apprelease.
+
+### Open wedstrijden beheren
+
+Open `/admin` voor het vergrendelde beheer van vastgelopen wedstrijden. Stel
+het geheime `ADMIN_PASSWORD` in op de Supabase Edge Function
+`admin-matches` en gebruik minimaal 12 tekens. Deploy daarna de function. De
+browser bewaart het wachtwoord niet; het wordt alleen via de beveiligde
+Edge Function gecontroleerd.
+
+Met de Supabase CLI:
+
+```bash
+supabase secrets set ADMIN_PASSWORD='een-lang-onvoorspelbaar-wachtwoord'
+supabase functions deploy admin-matches
+```
+
+### Copy beheren
+
+Start de lokale ontwikkelserver en open `/copy` om alle appstrings te bekijken en
+te bewerken. Net als `/dev` en `/style` is deze pagina alleen in development
+beschikbaar en wordt hij niet opgenomen in de productie-app. Engels staat als
+brontaal bovenaan, daarna Nederlands en optioneel de overige talen. Bij iedere
+string toont de informatieknop de bronbestanden en regelnummers waar de key wordt
+gebruikt. Elke taal wordt handmatig aangepast en lokaal in deze browser opgeslagen;
+er worden geen wijzigingen naar Supabase of een vertaalservice verstuurd. Met
+“Restore default” herstel je één key en met “Restore all defaults” alle lokale copy.
 
 ## Gedeeld programma
 

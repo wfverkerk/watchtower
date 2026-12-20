@@ -99,7 +99,12 @@ export type TeamStats = {
   steals: number
   missedShots: number
 }
-export type RecentAction = { action: GameAction; assistName: string; personalFoulNumber?: number }
+export type RecentAction = {
+  action: GameAction
+  assistName: string
+  assistPlayerId?: string
+  personalFoulNumber?: number
+}
 
 const statTypes: StatType[] = [
   'score',
@@ -437,6 +442,37 @@ export function getScore(game: GameState) {
   }))
 }
 
+export function getPeriodScores(game: GameState) {
+  const currentPeriod = game.period ?? 0
+  const periodCount = game.actions.reduce(
+    (count, action) => Math.max(count, action.period ?? 0),
+    (game.timeline ?? []).reduce((count, event) => Math.max(count, event.period), Math.max(currentPeriod, 0)),
+  )
+  const periodStarts = [...(game.timeline ?? [])]
+    .filter((event) => event.type === 'period_start')
+    .sort((a, b) => a.createdAt - b.createdAt)
+
+  return Array.from({ length: periodCount }, (_, index) => {
+    const period = index + 1
+    const points = new Map(game.teams.map((team) => [team.id, 0]))
+    for (const action of game.actions) {
+      const inferredPeriod = [...periodStarts]
+        .reverse()
+        .find((event) => event.createdAt <= action.createdAt)?.period ?? currentPeriod
+      if (action.type === 'score' && (action.period ?? inferredPeriod) === period) {
+        points.set(action.teamId, (points.get(action.teamId) ?? 0) + action.value)
+      }
+    }
+    return {
+      period,
+      scores: game.teams.map((team) => ({
+        id: team.id,
+        points: points.get(team.id) ?? 0,
+      })),
+    }
+  })
+}
+
 export function getTeamStats(game: GameState): TeamStats[] {
   const stats = game.teams.map((team) => ({
     teamId: team.id,
@@ -473,13 +509,10 @@ export function getTeamStats(game: GameState): TeamStats[] {
 
 export function getRecentActions(game: GameState, limit = 8, unknownPlayerName = '—'): RecentAction[] {
   const playerNamesById = new Map(game.players.map((player) => [player.id, player.name]))
-  const assistsByGroup = new Map<string, string>()
+  const assistsByGroup = new Map<string, GameAction>()
   for (const action of game.actions) {
     if (action.type === 'assist' && action.groupId) {
-      assistsByGroup.set(
-        action.groupId,
-        (action.playerId !== null ? playerNamesById.get(action.playerId) : undefined) ?? unknownPlayerName,
-      )
+      assistsByGroup.set(action.groupId, action)
     }
   }
 
@@ -498,7 +531,14 @@ export function getRecentActions(game: GameState, limit = 8, unknownPlayerName =
     .slice(0, limit)
     .map((action) => ({
       action,
-      assistName: action.type === 'score' && action.groupId ? assistsByGroup.get(action.groupId) ?? '' : '',
+      assistName: action.type === 'score' && action.groupId
+        ? assistsByGroup.get(action.groupId)?.playerId
+          ? playerNamesById.get(assistsByGroup.get(action.groupId)!.playerId!) ?? unknownPlayerName
+          : ''
+        : '',
+      ...(action.type === 'score' && action.groupId && assistsByGroup.get(action.groupId)?.playerId
+        ? { assistPlayerId: assistsByGroup.get(action.groupId)!.playerId! }
+        : {}),
       personalFoulNumber: personalNumbers.get(action.id),
     }))
 }

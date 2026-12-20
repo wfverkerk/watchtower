@@ -186,7 +186,7 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
 </script>
 
 <template>
-  <section class="statistics-page [&_select]:min-h-[39px] [&_select]:rounded-[7px] [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-[7px] [&_select]:text-ink">
+  <section class="statistics-page [&_select]:min-h-[39px] [&_select]:rounded-[8px] [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-[7px] [&_select]:text-ink">
     <PageHeader :eyebrow="t('statistics.eyebrow')" :title="t('statistics.title')">
       <AppButton @click="emit('close')">{{ t('statistics.back') }}</AppButton>
     </PageHeader>

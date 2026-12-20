@@ -1,0 +1,119 @@
+import { getSupabaseClient } from './supabaseClient'
+
+type AdminTeam = {
+  id: string
+  name: string
+  color: string
+}
+
+export type AdminOpenEvent = {
+  id: string
+  actionId: string
+  actionType: string
+  trackerName: string
+  occurredAt: string
+  teamName: string
+  value: number
+}
+
+export type AdminMatch = {
+  id: string
+  startsAt: string
+  createdAt: string
+  status: 'open' | 'live'
+  startedBy: string
+  teams: AdminTeam[]
+  homeScore: number
+  awayScore: number
+  openEvents: AdminOpenEvent[]
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Onjuiste beheerreactie.')
+  return value as Record<string, unknown>
+}
+
+async function invokeAdminFunction(body: Record<string, unknown>) {
+  const client = getSupabaseClient()
+  if (!client) throw new Error('Supabase is not configured.')
+  const { data, error } = await client.functions.invoke('admin-matches', { body })
+  if (error) {
+    let detail = ''
+    if (error.context instanceof Response) {
+      try {
+        const response = await error.context.json() as { error?: unknown }
+        if (typeof response.error === 'string') detail = response.error
+      } catch {
+        // Keep the SDK error when the edge response has no JSON body.
+      }
+    }
+    throw new Error(detail || error.message)
+  }
+  return data as unknown
+}
+
+export async function loadAdminMatches(password: string): Promise<AdminMatch[]> {
+  const data = await invokeAdminFunction({ action: 'list', password })
+  if (!Array.isArray(data)) throw new Error('Onjuiste lijst met open wedstrijden.')
+  return data.map((value) => {
+    const match = record(value)
+    if (typeof match.id !== 'string'
+      || typeof match.startsAt !== 'string'
+      || !Number.isFinite(Date.parse(match.startsAt))
+      || typeof match.createdAt !== 'string'
+      || !Number.isFinite(Date.parse(match.createdAt))
+      || (match.status !== 'open' && match.status !== 'live')
+      || (match.startedBy !== undefined && typeof match.startedBy !== 'string')
+      || !Array.isArray(match.teams)
+      || match.teams.length !== 2
+      || typeof match.homeScore !== 'number'
+      || typeof match.awayScore !== 'number'
+      || (match.openEvents !== undefined && !Array.isArray(match.openEvents))) {
+      throw new Error('Onjuiste wedstrijd uit de beheerpagina.')
+    }
+    const teams = match.teams.map((value) => {
+      const team = record(value)
+      if (typeof team.id !== 'string' || typeof team.name !== 'string' || typeof team.color !== 'string') {
+        throw new Error('Onjuist team uit de beheerpagina.')
+      }
+      return { id: team.id, name: team.name, color: team.color }
+    })
+    const openEvents = (match.openEvents ?? []).map((value) => {
+      const event = record(value)
+      if (typeof event.id !== 'string'
+        || typeof event.actionId !== 'string'
+        || typeof event.actionType !== 'string'
+        || typeof event.trackerName !== 'string'
+        || typeof event.occurredAt !== 'string'
+        || !Number.isFinite(Date.parse(event.occurredAt))
+        || typeof event.teamName !== 'string'
+        || typeof event.value !== 'number') {
+        throw new Error('Onjuiste actieve registratie uit de beheerpagina.')
+      }
+      return {
+        id: event.id,
+        actionId: event.actionId,
+        actionType: event.actionType,
+        trackerName: event.trackerName,
+        occurredAt: event.occurredAt,
+        teamName: event.teamName,
+        value: event.value,
+      }
+    })
+    return {
+      id: match.id,
+      startsAt: match.startsAt,
+      createdAt: match.createdAt,
+      status: match.status,
+      startedBy: typeof match.startedBy === 'string' ? match.startedBy : 'Onbekend',
+      teams,
+      homeScore: match.homeScore,
+      awayScore: match.awayScore,
+      openEvents,
+    }
+  })
+}
+
+export async function closeAdminMatch(matchId: string, password: string) {
+  await invokeAdminFunction({ action: 'close', matchId, password })
+}

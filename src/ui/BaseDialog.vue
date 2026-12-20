@@ -1,5 +1,7 @@
 <script lang="ts">
 const dialogStack: { id: symbol; modal: boolean }[] = []
+let activeModalCount = 0
+let originalBodyOverflow = ''
 </script>
 
 <script setup lang="ts">
@@ -34,11 +36,12 @@ let previousFocus: HTMLElement | null = null
 
 const backdropClasses = computed(() => [
   props.backdropClass,
+  props.modal ? 'app-modal-backdrop' : '',
   props.variant === 'page'
     ? 'min-h-[calc(100dvh-74px)] grid place-items-start justify-items-center py-7 max-sm:min-h-[calc(100dvh-62px)] max-sm:py-3'
     : 'fixed inset-0 z-25 grid justify-items-center bg-[#24232366] p-[calc(18px+env(safe-area-inset-top))_calc(18px+env(safe-area-inset-right))_calc(18px+env(safe-area-inset-bottom))_calc(18px+env(safe-area-inset-left))]',
   props.variant === 'page' ? '' : props.align === 'bottom' ? 'items-end max-sm:items-end' : 'items-center',
-  props.variant === 'player' ? 'player-picker-backdrop dark:bg-[#08090dcc]' : '',
+  props.variant === 'player' ? 'player-picker-backdrop bg-[#08090dcc]' : '',
   props.variant === 'wizard' ? 'team-setup-backdrop max-sm:items-end max-sm:p-[calc(10px+env(safe-area-inset-top))_calc(10px+env(safe-area-inset-right))_calc(10px+env(safe-area-inset-bottom))_calc(10px+env(safe-area-inset-left))]' : '',
   props.variant === 'standard' ? 'match-dialog-backdrop z-20 bg-black/48' : '',
 ])
@@ -47,9 +50,9 @@ const dialogClasses = computed(() => [
   props.dialogClass,
   'panel outline-none',
   props.variant === 'player'
-    ? 'player-picker w-[min(100%,430px)] overflow-x-hidden overflow-y-auto rounded-[14px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:p-[18px_15px_14px]'
+    ? 'player-picker w-[min(100%,430px)] overflow-x-hidden overflow-y-auto rounded-[12px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:p-[18px_15px_14px]'
     : props.variant === 'wizard'
-      ? 'team-setup-dialog flex w-[min(100%,560px)] flex-col overflow-hidden rounded-[14px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:rounded-t-[14px] max-sm:rounded-b-[10px] max-sm:px-[15px] max-sm:pt-[18px] max-sm:pb-[14px]'
+      ? 'team-setup-dialog flex w-[min(100%,560px)] flex-col overflow-hidden rounded-[12px] p-[22px] shadow-[0_14px_50px_#24232330] max-sm:rounded-t-[12px] max-sm:rounded-b-[10px] max-sm:px-[15px] max-sm:pt-[18px] max-sm:pb-[14px]'
       : 'overflow-y-auto shadow-[0_18px_60px_rgb(0_0_0/20%)]',
   props.variant === 'standard' || props.variant === 'player'
     ? 'max-h-[calc(100dvh-36px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]'
@@ -113,6 +116,11 @@ function handleFocus(event: FocusEvent) {
 }
 
 onMounted(() => {
+  if (props.modal) {
+    if (activeModalCount === 0) originalBodyOverflow = document.body.style.overflow
+    activeModalCount += 1
+    document.body.style.overflow = 'hidden'
+  }
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   dialogStack.push({ id, modal: props.modal })
   window.addEventListener('keydown', handleKeydown, true)
@@ -125,6 +133,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (props.modal) {
+    activeModalCount = Math.max(0, activeModalCount - 1)
+    if (activeModalCount === 0) document.body.style.overflow = originalBodyOverflow
+  }
   const wasTop = isTopDialog()
   const index = dialogStack.findIndex((item) => item.id === id)
   if (index !== -1) dialogStack.splice(index, 1)

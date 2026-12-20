@@ -4,7 +4,7 @@ import { calculatePlayerBoxScore, matchBestBoxScoreKeys, shotPercentage, type Pl
 export const playerReportImageWidth = 1080
 export const playerReportImageHeight = 1920
 
-type PlayerReportImageInput = {
+export type PlayerReportImageInput = {
   game: GameState
   player: Player
   playerName: string
@@ -179,7 +179,11 @@ export async function createPlayerReportPng(input: PlayerReportImageInput): Prom
     logoDataUrl(input.homeLogoUrl),
     logoDataUrl(input.awayLogoUrl),
   ])
-  const svg = buildPlayerReportSvg({ ...input, homeLogoDataUrl, awayLogoDataUrl })
+  return renderPlayerReportPng({ ...input, homeLogoDataUrl, awayLogoDataUrl })
+}
+
+async function renderPlayerReportPng(input: PlayerReportImageInput): Promise<Blob> {
+  const svg = buildPlayerReportSvg(input)
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
   try {
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -200,4 +204,17 @@ export async function createPlayerReportPng(input: PlayerReportImageInput): Prom
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+
+export async function createPlayerReportPngs(inputs: PlayerReportImageInput[]): Promise<Blob[]> {
+  if (!inputs.length) return []
+  const [homeLogoDataUrl, awayLogoDataUrl] = await Promise.all([
+    logoDataUrl(inputs[0].homeLogoUrl),
+    logoDataUrl(inputs[0].awayLogoUrl),
+  ])
+  const images: Blob[] = []
+  for (const input of inputs) {
+    images.push(await renderPlayerReportPng({ ...input, homeLogoDataUrl, awayLogoDataUrl }))
+  }
+  return images
 }

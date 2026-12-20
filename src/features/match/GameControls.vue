@@ -12,6 +12,7 @@ defineProps<{
   canStart: boolean
   awaitingFirstPeriod: boolean
   expertMode: boolean
+  mockupLabels?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,7 +30,7 @@ const emit = defineEmits<{
         <p class="eyebrow">{{ t('controls.prepare') }}</p>
         <h2>{{ t('controls.enterPlayers') }}</h2>
       </div>
-      <span class="step-number font-display text-[11px] font-bold text-[#d7d4ce]">01</span>
+      <span class="step-number font-display text-[11px] font-bold text-[#d9d5cd]">01</span>
     </div>
 
     <template v-if="!gameStarted">
@@ -43,56 +44,62 @@ const emit = defineEmits<{
           <span>{{ player.isOnCourt ? t('controls.court') : t('controls.bench') }}</span>
         </li>
       </ul>
-      <p v-else class="roster-empty mb-2.5 rounded-md border border-dashed border-[#e6e3dc] p-3 text-[10px] leading-[1.5] text-[#96938b]">{{ t('controls.addRosterPrompt') }}</p>
+      <p v-else class="roster-empty mb-2.5 rounded-md border border-dashed border-[#e8e6e1] p-3 text-[10px] leading-[1.5] text-[#97958e]">{{ t('controls.addRosterPrompt') }}</p>
       <div class="pregame-roster-actions flex flex-wrap gap-2">
         <button class="team-setup-secondary" type="button" @click="emit('edit-roster')">{{ t('scoreboard.editPlayers') }}</button>
         <button class="team-setup-secondary" type="button" @click="emit('edit-lineup')">{{ t('controls.chooseLineup') }}</button>
       </div>
-      <p class="roster-requirement mt-[9px] text-[9px] leading-[1.5] text-[#929087]">
+      <p class="roster-requirement mt-[9px] text-[9px] leading-[1.5] text-[#97958e]">
         {{ awaitingFirstPeriod ? t('controls.firstPeriodRequirement') : canStart ? t('controls.startReady') : t('controls.startRequirement') }}
       </p>
     </template>
 
     <template v-else>
-      <div class="action-group [&+&]:mt-[15px]">
+      <div class="action-group scoring-actions [&+&]:mt-[15px]">
         <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.shots') }}</p>
         <div class="action-grid grid grid-cols-3 gap-2">
-          <GameActionButton icon="+FT" variant="scoring" :aria-label="t('controls.freeThrowMade')" @click="emit('add-action', 'score', 1)" />
-          <GameActionButton icon="+2" variant="scoring" :aria-label="t('controls.twoPointMade')" @click="emit('add-action', 'score', 2)" />
-          <GameActionButton icon="+3" variant="scoring" :aria-label="t('controls.threePointMade')" @click="emit('add-action', 'score', 3)" />
-          <GameActionButton icon="FT" variant="missed" :aria-label="t('controls.freeThrowMissed')" @click="emit('add-action', 'missed_shot', 1)" />
-          <GameActionButton icon="2" variant="missed" :aria-label="t('controls.twoPointMissed')" @click="emit('add-action', 'missed_shot', 2)" />
-          <GameActionButton icon="3" variant="missed" :aria-label="t('controls.threePointMissed')" @click="emit('add-action', 'missed_shot', 3)" />
+          <GameActionButton primary="+1" variant="scoring" :caption="mockupLabels ? 'Free Throw' : t('controls.freeThrowMade')" :aria-label="t('controls.freeThrowMade')" @click="emit('add-action', 'score', 1)" />
+          <GameActionButton primary="+2" variant="scoring" :caption="mockupLabels ? '2PT Made' : t('controls.twoPointMade')" :aria-label="t('controls.twoPointMade')" @click="emit('add-action', 'score', 2)" />
+          <GameActionButton primary="+3" variant="scoring" :caption="mockupLabels ? '3PT Made' : t('controls.threePointMade')" :aria-label="t('controls.threePointMade')" @click="emit('add-action', 'score', 3)" />
         </div>
       </div>
-      <div class="action-group [&+&]:mt-[15px]">
+      <div class="action-group missed-actions [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.shots') }}</p>
+        <div class="action-grid grid grid-cols-3 gap-2">
+          <GameActionButton primary="1" variant="missed" :caption="mockupLabels ? 'Gemist' : t('controls.freeThrowMissed')" :aria-label="t('controls.freeThrowMissed')" @click="emit('add-action', 'missed_shot', 1)" />
+          <GameActionButton primary="2" variant="missed" :caption="mockupLabels ? 'Gemist' : t('controls.twoPointMissed')" :aria-label="t('controls.twoPointMissed')" @click="emit('add-action', 'missed_shot', 2)" />
+          <GameActionButton primary="3" variant="missed" :caption="mockupLabels ? 'Gemist' : t('controls.threePointMissed')" :aria-label="t('controls.threePointMissed')" @click="emit('add-action', 'missed_shot', 3)" />
+        </div>
+      </div>
+      <div class="action-group recovery-actions [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.rebounds') }}</p>
+        <div class="action-grid grid gap-2" :class="expertMode ? 'grid-cols-4' : 'grid-cols-3'">
+          <GameActionButton primary="STL" :caption="t('controls.steal')" @click="emit('add-action', 'steal')" />
+          <GameActionButton v-if="!expertMode" primary="REB" :caption="mockupLabels ? 'Rebound' : t('controls.rebound')" @click="emit('add-action', 'rebound')" />
+          <GameActionButton v-if="expertMode" primary="REB" :caption="t('controls.offensive')" @click="emit('add-action', 'offensive_rebound')" />
+          <GameActionButton v-if="expertMode" primary="REB" :caption="t('controls.defensive')" @click="emit('add-action', 'defensive_rebound')" />
+          <GameActionButton primary="BLK" :caption="t('controls.block')" @click="emit('add-action', 'block')" />
+        </div>
+      </div>
+      <div class="action-group incident-actions [&+&]:mt-[15px]">
+        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.otherActions') }}</p>
+        <div class="action-grid grid gap-2" :class="mockupLabels ? 'grid-cols-3' : 'grid-cols-2'">
+          <GameActionButton primary="TO" variant="incident" :caption="mockupLabels ? 'Turnover' : t('controls.turnover')" @click="emit('add-action', 'turnover')" />
+          <GameActionButton primary="FOUL" variant="incident" :caption="mockupLabels ? 'Personal' : t('controls.foul')" @click="emit('add-action', 'foul')" />
+        </div>
+      </div>
+      <div class="action-group opponent-actions [&+&]:mt-[15px]">
         <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('scoreboard.opponentScore') }}</p>
         <div class="action-grid grid grid-cols-3 gap-2" role="group" :aria-label="t('scoreboard.opponentScore')">
           <GameActionButton
             v-for="value in ([1, 2, 3] as const)"
             :key="value"
-            :icon="`+${value}`"
+            :primary="`+${value}`"
             variant="opponent"
+            :caption="mockupLabels ? 'Opponent' : t('scoreboard.opponentScore')"
             :aria-label="t(value === 1 ? 'scoreboard.addOpponentPoint' : 'scoreboard.addOpponentPoints', { count: value })"
             @click="emit('opponent-score', value)"
           />
-        </div>
-      </div>
-      <div class="action-group [&+&]:mt-[15px]">
-        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.rebounds') }}</p>
-        <div class="action-grid grid gap-2" :class="expertMode ? 'action-grid-two grid-cols-2' : 'grid-cols-3'">
-          <GameActionButton v-if="!expertMode" icon="↕" @click="emit('add-action', 'rebound')">{{ t('controls.rebound') }}</GameActionButton>
-          <GameActionButton v-if="expertMode" icon="↗" @click="emit('add-action', 'offensive_rebound')">{{ t('controls.offensive') }}</GameActionButton>
-          <GameActionButton v-if="expertMode" icon="↙" @click="emit('add-action', 'defensive_rebound')">{{ t('controls.defensive') }}</GameActionButton>
-        </div>
-      </div>
-      <div class="action-group [&+&]:mt-[15px]">
-        <p class="field-label action-label mb-[9px] block text-[10px] font-semibold text-[#6f6d67]">{{ t('controls.otherActions') }}</p>
-        <div class="action-grid grid grid-cols-3 gap-2">
-          <GameActionButton icon="↻" @click="emit('add-action', 'turnover')">{{ t('controls.turnover') }}</GameActionButton>
-          <GameActionButton icon="!" @click="emit('add-action', 'foul')">{{ t('controls.foul') }}</GameActionButton>
-          <GameActionButton icon="▰" @click="emit('add-action', 'block')">{{ t('controls.block') }}</GameActionButton>
-          <GameActionButton icon="↗" @click="emit('add-action', 'steal')">{{ t('controls.steal') }}</GameActionButton>
         </div>
       </div>
     </template>

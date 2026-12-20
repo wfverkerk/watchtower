@@ -6,6 +6,7 @@ import {
   getRecentActions,
   getScore,
   getPlayerFouls,
+  getPeriodScores,
   getPeriodTeamFouls,
   getTeamStats,
   parseGameState,
@@ -29,6 +30,31 @@ function makeAction(overrides: Partial<GameAction> & Pick<GameAction, 'type' | '
 }
 
 describe('game domain rules', () => {
+  it('breaks scores down by period and assigns legacy actions to the current period', () => {
+    const game = createInitialGameState()
+    game.period = 3
+    game.timeline = [
+      { id: 'q1', type: 'period_start', period: 1, createdAt: 1 },
+      { id: 'q2', type: 'period_start', period: 2, createdAt: 2 },
+      { id: 'q3', type: 'period_start', period: 3, createdAt: 3 },
+    ]
+    game.actions = [
+      makeAction({ id: 'q1-home', type: 'score', teamId: 'home', playerId: 'home-1', value: 2, period: 1 }),
+      makeAction({ id: 'q1-away', type: 'score', teamId: 'away', playerId: null, value: 3, period: 1 }),
+      makeAction({ id: 'q2-away', type: 'score', teamId: 'away', playerId: null, value: 2, period: 2 }),
+      makeAction({ id: 'q3-home', type: 'score', teamId: 'home', playerId: 'home-1', value: 1 }),
+    ]
+
+    expect(getPeriodScores(game).map((entry) => ({
+      period: entry.period,
+      points: entry.scores.map((score) => score.points),
+    }))).toEqual([
+      { period: 1, points: [2, 3] },
+      { period: 2, points: [0, 2] },
+      { period: 3, points: [1, 0] },
+    ])
+  })
+
   it('stores unattributed opponent scores without inventing a player', () => {
     const game = createInitialGameState()
     game.actions = [1, 2, 3].map((value) => makeAction({
@@ -116,7 +142,7 @@ describe('game domain rules', () => {
     expect(actions[1]).toMatchObject({ type: 'assist', playerId: 'home-2', groupId: 'new-1' })
 
     const game = { ...createInitialGameState(), actions }
-    expect(getRecentActions(game)).toEqual([{ action: actions[0], assistName: 'Speler 2' }])
+    expect(getRecentActions(game)).toEqual([{ action: actions[0], assistName: 'Speler 2', assistPlayerId: 'home-2' }])
     expect(getTeamStats(game)[0].assists).toBe(1)
   })
 

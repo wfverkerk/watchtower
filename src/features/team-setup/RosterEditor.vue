@@ -68,6 +68,6 @@ function toggleParticipation(player: TeamProfilePlayer) {
       ><span aria-hidden="true">{{ t('teamSetup.no') }}</span><span aria-hidden="true">{{ t('teamSetup.yes') }}</span></button>
     </RosterPlayerRow>
   </div>
-  <button class="team-setup-add-player mt-2 min-h-[37px] w-full rounded-md border border-line bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#5f5d57]" type="button" :disabled="disabled" @click="addPlayer">+ {{ t('teamSetup.addPlayer') }}</button>
+  <button class="team-setup-add-player mt-2 min-h-[37px] w-full rounded-md border border-line bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#5c5a54]" type="button" :disabled="disabled" @click="addPlayer">+ {{ t('teamSetup.addPlayer') }}</button>
   <p v-if="error" class="team-setup-error mt-2 text-[11px] text-[#b9472c]" role="alert">{{ error }}</p>
 </template>

@@ -10,6 +10,32 @@ afterEach(() => {
 })
 
 describe('scoreboard teams', () => {
+  it('offers back and settings actions when their labels are provided', () => {
+    const back = vi.fn()
+    const settings = vi.fn()
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        scoreNotification: null,
+        gameStarted: false, canStart: true, canStartNewMatch: false, youth: false, teamFouls: {},
+        backLabel: 'Terug naar wedstrijden',
+        settingsLabel: 'Profiel en voorkeuren',
+        onBack: back,
+        onSettings: settings,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    const button = document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!
+    expect(button.getAttribute('aria-label')).toBe('Terug naar wedstrijden')
+    button.click()
+    expect(back).toHaveBeenCalledOnce()
+    const settingsButton = document.querySelector<HTMLButtonElement>('.scoreboard-settings-button')!
+    expect(settingsButton.getAttribute('aria-label')).toBe('Profiel en voorkeuren')
+    settingsButton.click()
+    expect(settings).toHaveBeenCalledOnce()
+  })
+
   it('shows the club above the team name of a typed practice opponent', () => {
     app = createApp({
       render: () => h(Scoreboard, {
@@ -22,12 +48,11 @@ describe('scoreboard teams', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     const away = document.querySelector<HTMLElement>('.away-score')!
     expect(away.querySelector('.team-club')?.textContent).toBe('Onbekende Club')
-    expect(away.querySelector('input')?.value).toBe('M16-1')
+    expect(away.querySelector('.team-name')?.textContent).toBe('M16-1')
     expect(document.querySelector('.home-score .team-club')).toBeNull()
   })
 
-  it('keeps names, foul markers and score notifications on their own side', async () => {
-    const change = vi.fn()
+  it('keeps foul markers and score notifications on their own side', async () => {
     const notification = ref<{ id: number; teamId: string; value: 1 | 2 | 3 } | null>(null)
     app = createApp({
       render: () => h(Scoreboard, {
@@ -35,8 +60,7 @@ describe('scoreboard teams', () => {
         scores: [{ id: 'home', points: 2 }, { id: 'away', points: 3 }],
         scoreNotification: notification.value,
         gameStarted: true, canStart: true, canStartNewMatch: false, youth: false,
-        teamFouls: { home: 5, away: 4 },
-        onTeamNameChange: change,
+        teamFouls: { home: 5, away: 5 },
       }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -44,13 +68,8 @@ describe('scoreboard teams', () => {
     const away = document.querySelector<HTMLElement>('.away-score')!
     expect(home.querySelector('strong')?.textContent).toBe('2')
     expect(away.querySelector('strong')?.textContent).toBe('3')
-    expect(home.querySelector('.foul-marker')).not.toBeNull()
-    expect(away.querySelector('.foul-marker')).toBeNull()
-    const input = away.querySelector('input')!
-    input.value = 'Changed'
-    input.dispatchEvent(new Event('input'))
-    expect(change).toHaveBeenCalledWith('away', 'Changed')
-
+    expect(home.querySelector('.team-name-row')?.firstElementChild?.classList.contains('foul-marker')).toBe(true)
+    expect(away.querySelector('.team-name-row')?.lastElementChild?.classList.contains('foul-marker')).toBe(true)
     notification.value = { id: 1, teamId: 'away', value: 3 }
     await nextTick()
     expect(home.querySelector('.score-increment')).toBeNull()
@@ -76,6 +95,70 @@ describe('scoreboard teams', () => {
     }
     expect(render(false, 2)).toBe('Q2')
     expect(render(true, 3)).toBe('3')
+  })
+
+  it('pads the period like the mockup in the scoring layout', () => {
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        scoreNotification: null, gameStarted: true, canStart: true, canStartNewMatch: false,
+        youth: false, period: 4, teamFouls: {}, mockupLabels: true,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    expect(document.querySelector('.score-period')?.textContent).toBe('Q4')
+  })
+
+  it('uses eight period labels and rows for youth games', async () => {
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'A', color: '#f26a36' }, { id: 'away', name: 'B', color: '#5d72d9' }],
+        scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        periodScores: Array.from({ length: 8 }, (_, index) => ({
+          period: index + 1,
+          scores: [{ id: 'home', points: 0 }, { id: 'away', points: 0 }],
+        })),
+        scoreNotification: null, gameStarted: true, canStart: true, canStartNewMatch: false,
+        youth: true, period: 8, teamFouls: {}, mockupLabels: true,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    expect(document.querySelector('.score-period')?.textContent).toBe('P8')
+    document.querySelector<HTMLButtonElement>('.score-period')!.click()
+    await nextTick()
+    expect(document.querySelectorAll('.period-score-row')).toHaveLength(8)
+  })
+
+  it('opens period scores and exposes next-period and finish actions', async () => {
+    const nextPeriod = vi.fn()
+    const finishMatch = vi.fn()
+    app = createApp({
+      render: () => h(Scoreboard, {
+        teams: [{ id: 'home', name: 'X12-2', club: 'Zoebas', color: '#f6ae2d' }, { id: 'away', name: 'X12-1', club: 'BC Tigers', color: '#5cc8ff' }],
+        scores: [{ id: 'home', points: 18 }, { id: 'away', points: 16 }],
+        periodScores: [
+          { period: 1, scores: [{ id: 'home', points: 10 }, { id: 'away', points: 8 }] },
+          { period: 2, scores: [{ id: 'home', points: 8 }, { id: 'away', points: 8 }] },
+        ],
+        scoreNotification: null, gameStarted: true, canFinishMatch: true, canStart: true,
+        canStartNewMatch: false, youth: false, period: 2, teamFouls: {}, mockupLabels: true,
+        onNextPeriod: nextPeriod, onFinishMatch: finishMatch,
+      }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    document.querySelector<HTMLButtonElement>('.score-period')!.click()
+    await nextTick()
+    expect(document.querySelectorAll('.period-score-row')).toHaveLength(2)
+    expect(document.querySelector('.period-score-row')?.textContent).toContain('Q1')
+    document.querySelector<HTMLButtonElement>('.period-popover-primary')!.click()
+    expect(nextPeriod).toHaveBeenCalledOnce()
+
+    document.querySelector<HTMLButtonElement>('.score-period')!.click()
+    await nextTick()
+    document.querySelector<HTMLButtonElement>('.period-popover-finish')!.click()
+    expect(finishMatch).toHaveBeenCalledOnce()
   })
 
   it('emits the chosen team color for that team', async () => {

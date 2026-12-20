@@ -1,9 +1,11 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
-  variant?: 'default' | 'scoring' | 'missed' | 'opponent'
-  icon: string
+  variant?: 'default' | 'scoring' | 'missed' | 'incident' | 'opponent'
+  primary: string
+  caption?: string
 }>(), {
   variant: 'default',
+  caption: '',
 })
 </script>
 
@@ -17,9 +19,13 @@ withDefaults(defineProps<{
       'scoring ui-action-scoring': variant === 'scoring',
       'opponent-scoring ui-action-opponent': variant === 'opponent',
       'missed-shot ui-action-missed': variant === 'missed',
+      'incident-action ui-action-incident': variant === 'incident',
     }"
   >
-    <span class="action-icon font-display text-[15px] font-bold" :class="variant === 'default' ? 'text-[#77756f] dark:text-muted' : 'text-white'">{{ icon }}</span>
-    <slot />
+    <span
+      class="action-icon font-display text-[15px] font-bold"
+      :class="variant === 'default' || variant === 'missed' ? 'text-white' : 'text-[var(--page)]'"
+    >{{ primary }}</span>
+    <span v-if="caption" class="action-caption">{{ caption }}</span>
   </button>
 </template>

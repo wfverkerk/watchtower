@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadAdminMatches } from './admin'
+
+const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
+
+vi.mock('./supabaseClient', () => ({
+  getSupabaseClient: () => ({ functions: { invoke } }),
+}))
+
+afterEach(() => vi.clearAllMocks())
+
+describe('admin match responses', () => {
+  it('accepts the response from an older edge function deployment', async () => {
+    invoke.mockResolvedValue({
+      data: [{
+        id: 'match',
+        startsAt: '2026-12-20T17:00:00.000Z',
+        createdAt: '2026-12-20T16:45:00.000Z',
+        status: 'live',
+        teams: [
+          { id: 'home', name: 'Thuis', color: '#000' },
+          { id: 'away', name: 'Uit', color: '#fff' },
+        ],
+        homeScore: 10,
+        awayScore: 8,
+      }],
+      error: null,
+    })
+
+    await expect(loadAdminMatches('secret')).resolves.toEqual([
+      expect.objectContaining({
+        id: 'match',
+        startedBy: 'Onbekend',
+        openEvents: [],
+      }),
+    ])
+  })
+})

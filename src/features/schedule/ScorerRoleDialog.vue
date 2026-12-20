@@ -43,7 +43,7 @@ const step = ref<'choose' | 'scorer'>('choose')
       </div>
 
       <template v-if="step === 'choose'">
-        <p class="role-notice m-0 rounded-lg bg-[#f26a3618] px-2.5 py-2 text-[13px] font-semibold text-ink" role="status">{{ t('roles.noScorer') }}</p>
+        <p class="role-notice m-0 rounded-lg bg-[#f26a3620] px-2.5 py-2 text-[13px] font-semibold text-ink" role="status">{{ t('roles.noScorer') }}</p>
         <div class="role-options grid gap-2.5">
           <button type="button" class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55" :disabled="busy" @click="step = 'scorer'">
             <strong class="text-base">{{ t('roles.scorerTitle') }}</strong>

@@ -14,7 +14,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'name-change': [teamId: string, name: string]
   'color-change': [teamId: string, color: string]
   'notification-end': [id: number]
 }>()
@@ -41,15 +40,14 @@ function chooseColor(teamId: string, color: string) {
           <span v-else class="team-color-button ui-team-color-control" :style="{ background: team.color }" aria-hidden="true"></span>
           <span v-if="clubLabel" class="team-club break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75">{{ clubLabel }}</span>
         </div>
-        <input
-          class="team-name mt-0.5 w-auto max-w-full rounded-[5px] border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink hover:border-line focus:border-line"
-          :size="Math.max(displayTeamName(team).length, 4)"
-          :value="displayTeamName(team)"
-          :readonly="readOnly"
-          :aria-label="t(side === 'home' ? 'scoreboard.homeName' : 'scoreboard.awayName')"
-          @input="emit('name-change', team.id, ($event.target as HTMLInputElement).value)"
-        >
-        <span v-if="fouls >= 5" class="foul-marker mt-[3px]" role="img" :aria-label="t('scoreboard.teamFoulLimit')" :title="t('scoreboard.teamFoulLimit')"></span>
+        <div class="team-name-row flex max-w-full items-center gap-1.5">
+          <span v-if="side === 'home' && fouls >= 5" class="foul-marker" role="img" :aria-label="t('scoreboard.teamFoulLimit')" :title="t('scoreboard.teamFoulLimit')"></span>
+          <span
+            class="team-name w-auto max-w-full rounded-[5px] border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink"
+            :aria-label="t(side === 'home' ? 'scoreboard.homeName' : 'scoreboard.awayName')"
+          >{{ displayTeamName(team) }}</span>
+          <span v-if="side === 'away' && fouls >= 5" class="foul-marker" role="img" :aria-label="t('scoreboard.teamFoulLimit')" :title="t('scoreboard.teamFoulLimit')"></span>
+        </div>
       </div>
       <div class="score-row flex max-w-full items-center justify-center gap-2.5 max-sm:gap-1.5">
         <div class="score-value relative mt-px font-display text-[64px] leading-none max-sm:text-[clamp(42px,12vw,58px)]">

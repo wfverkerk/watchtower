@@ -29,8 +29,8 @@ import { isYouthTeam, newPeriodClock, pauseClock, reconcileClock } from '../doma
 import { lineupChanges } from '../domain/matchTimeline'
 import { getEventFlow } from '../domain/eventFlow'
 import { localDateKey } from '../domain/schedule'
-import { loadGameState, saveGameState } from '../services/gameStorage'
-import { saveLocalMatch } from '../services/localMatches'
+import { loadDurableGameState, saveDurableGameState } from '../services/gameStorage'
+import { saveDurableLocalMatch } from '../services/localMatches'
 import { applyGameRoster, createGameRosterDraft } from '../services/gameRoster'
 import {
   createDefaultTeamProfiles,
@@ -43,11 +43,12 @@ import {
   type TeamProfile,
 } from '../services/teamProfiles'
 import {
-  appendMatchEvents,
-  loadMatchEvents,
-  loadMatchLink,
-  saveMatchLink,
-  syncQueuedMatchEvents,
+  appendDurableMatchEvents,
+  loadDurableMatchEvents,
+  loadDurableMatchLink,
+  saveDurableMatchLink,
+  syncDurableQueuedMatchEvents,
+  persistDurableMatchEventsAndGame,
   type MatchEvent,
   type MatchEventType,
   type MatchLink,
@@ -55,7 +56,12 @@ import {
 import {
   joinMatchSession, releaseMatchScorer, uploadMatchEvents, uploadMatchSnapshot,
 } from '../services/sharedMatch'
-import { loadPendingMatchSnapshots, queueMatchSnapshot, setMatchSnapshotBase, syncQueuedMatchSnapshots } from '../services/matchSnapshots'
+import {
+  loadDurablePendingMatchSnapshots,
+  queueDurableMatchSnapshot,
+  setDurableMatchSnapshotBase,
+  syncDurableQueuedMatchSnapshots,
+} from '../services/matchSnapshots'
 import { ensureAnonymousUser, isSupabaseConfigured } from '../services/supabaseClient'
 import { loadCachedZoebasTeams, loadZoebasTeams, saveCachedZoebasTeams, type ZoebasTeam } from '../services/zoebasTeams'
 import { loadMatchScorers, restoreMyMatchSnapshot } from '../services/statistics'
@@ -66,6 +72,13 @@ import { isAppLocale, useLocale } from '../i18n/useLocale'
 import { errorMessage } from '../domain/guards'
 import { isZoebasName, withStartingColors } from './teamColors'
 import { trackUsage } from '../services/usageAnalytics'
+import {
+  compactDurableStorage,
+  DurableStorageQuotaError,
+  flushDurableStorage,
+  initializeDurableStorage,
+  requestPersistentStorage,
+} from '../services/durableStorage'
 
 type PendingAction = { type: StatType; value: number }
 
@@ -110,6 +123,8 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   const matchSyncConfigured = isSupabaseConfigured()
   let initializing = true
   let previousActions: GameAction[] = []
+  let eventWriteTail = Promise.resolve()
+  let pendingEventWrites: MatchEvent[] = []
   let syncScheduled = false
   let syncInProgress = false
   let syncRequested = false
@@ -202,6 +217,28 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     }, 250)
   }
 
+  function persistMatchEvents(events: MatchEvent[], gameState: GameState) {
+    pendingEventWrites.push(...events)
+    const batch = [...pendingEventWrites]
+    const state = parseGameState(JSON.parse(JSON.stringify(gameState)))
+    const batchIds = new Set(batch.map((event) => event.id))
+    eventWriteTail = eventWriteTail
+      .catch(() => undefined)
+      .then(async () => {
+        await persistDurableMatchEventsAndGame(batch, state)
+        pendingEventWrites = pendingEventWrites.filter((event) => !batchIds.has(event.id))
+        matchSyncStatus.value = navigator.onLine ? 'syncing' : 'offline'
+        scheduleMatchSync()
+      })
+    void eventWriteTail.catch((error) => {
+      console.error('Failed to store match events locally.', error)
+      storageErrorKey.value = error instanceof DurableStorageQuotaError
+        ? 'errors.storageFull'
+        : 'errors.saveMatchEvents'
+      matchSyncStatus.value = 'error'
+    })
+  }
+
   // Viewers follow the lineup, period and substitutions through this small shared state; only the scorer can write it.
   const liveState = computed(() => JSON.stringify(buildLiveState(game)))
 
@@ -235,8 +272,13 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     if (!matchSyncConfigured) return
     syncInProgress = true
     try {
-      const queuedEvents = loadMatchEvents()
-      const queuedSnapshots = loadPendingMatchSnapshots()
+      await eventWriteTail.catch(() => undefined)
+      if (pendingEventWrites.length) throw new Error('Local match events could not be saved.')
+      await flushDurableStorage()
+      const [queuedEvents, queuedSnapshots] = await Promise.all([
+        loadDurableMatchEvents(),
+        loadDurablePendingMatchSnapshots(),
+      ])
       if (!link && !queuedEvents.length && !queuedSnapshots.length) {
         matchSyncStatus.value = 'local'
         matchSyncError.value = ''
@@ -253,13 +295,18 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
 
       if (queuedEvents.length || queuedSnapshots.length) matchSyncStatus.value = 'syncing'
       matchSyncError.value = ''
-      await syncQueuedMatchEvents(currentTrackerId, uploadMatchEvents)
-      await syncQueuedMatchSnapshots(currentTrackerId, uploadMatchSnapshot)
+      await syncDurableQueuedMatchEvents(currentTrackerId, uploadMatchEvents)
+      await syncDurableQueuedMatchSnapshots(currentTrackerId, uploadMatchSnapshot)
+      await compactDurableStorage()
       if (link && !link.finished && matchLink.value?.matchId === link.matchId) {
         const status = await loadMatchScorers(link.matchId)
         if (status.finishedAt && matchLink.value?.matchId === link.matchId) markMatchFinished()
       }
-      const hasPending = loadMatchEvents().some((event) => !event.synced) || loadPendingMatchSnapshots().length > 0
+      const [remainingEvents, remainingSnapshots] = await Promise.all([
+        loadDurableMatchEvents(),
+        loadDurablePendingMatchSnapshots(),
+      ])
+      const hasPending = remainingEvents.some((event) => !event.synced) || remainingSnapshots.length > 0
       matchSyncStatus.value = hasPending ? 'syncing' : matchLink.value ? 'synced' : 'local'
       if (hasPending) syncRequested = true
     } catch (error) {
@@ -285,7 +332,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
       }
       const joined = await joinMatchSession(matchId, displayName)
       const initialGame = parseGameState(joined.gameData, currentLocale.value)
-      if (loadMatchEvents().some((event) => event.matchId === joined.link.matchId && !event.synced)) {
+      if ((await loadDurableMatchEvents()).some((event) => event.matchId === joined.link.matchId && !event.synced)) {
         throw new Error('Pending actions must be synchronized before rejoining this match.')
       }
       const sessionTeams = initialGame.teams.map((team) => ({ ...team }))
@@ -308,7 +355,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
         restored.game.catalogTeamId = undefined
       }
       const scorerStatus = await loadMatchScorers(joined.link.matchId)
-      setMatchSnapshotBase(joined.link.matchId, joined.link.trackerId, restored.revision)
+      await setDurableMatchSnapshotBase(joined.link.matchId, joined.link.trackerId, restored.revision)
       const sharedGame = restored.game
       if (scorerStatus.finishedAt) {
         joined.link.finished = true
@@ -331,17 +378,17 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
       teamSetupOpen.value = false
       teamSetupComplete.value = true
       initializeClock()
-      saveMatchLink(joined.link)
+      await saveDurableMatchLink(joined.link)
       matchLink.value = joined.link
       if (restored.revision === 0 && game.actions.length) {
-        appendMatchEvents(game.actions.map((action) => makeMatchEvent(action, 'action_added', joined.link)))
+        await appendDurableMatchEvents(game.actions.map((action) => makeMatchEvent(action, 'action_added', joined.link)))
       }
       selectedTeamId.value = game.teams[0].id
       previousActions = JSON.parse(JSON.stringify(game.actions)) as GameAction[]
       initializing = false
       if (matchLink.value) {
         try {
-          queueMatchSnapshot(matchLink.value.matchId, matchLink.value.trackerId, game)
+          await queueDurableMatchSnapshot(matchLink.value.matchId, matchLink.value.trackerId, game)
         } catch (error) {
           console.error('Failed to store a match snapshot locally.', error)
           storageErrorKey.value = 'errors.saveMatchEvents'
@@ -390,6 +437,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function addAction(type: StatType, value = 1) {
+    if (storageErrorKey.value === 'errors.storageFull') return
     if (!game.gameStarted && !matchLink.value?.finished) return
     selectedTeamId.value = game.teams[0].id
     editingActionId.value = null
@@ -409,6 +457,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function addOpponentScore(value: 1 | 2 | 3) {
+    if (storageErrorKey.value === 'errors.storageFull') return
     if (!game.gameStarted && !matchLink.value?.finished) return
     game.actions.push({
       id: crypto.randomUUID(),
@@ -423,6 +472,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function removeOpponentScore(action: GameAction) {
+    if (storageErrorKey.value === 'errors.storageFull') return
     if (action.type !== 'score' || action.teamId !== game.teams[1].id || action.playerId !== null) return
     game.actions = game.actions.filter((item) => item.id !== action.id)
   }
@@ -544,6 +594,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function commitPlayerAction(action: PendingAction) {
+    if (storageErrorKey.value === 'errors.storageFull') return
     if (action.type === 'foul') {
       if (editingActionId.value) {
         game.actions = game.actions.map((item) => item.id === editingActionId.value
@@ -596,6 +647,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function editAction(action: GameAction) {
+    if (storageErrorKey.value === 'errors.storageFull') return
     if (action.playerId === null) return
     selectedTeamId.value = action.teamId
     pendingAction.value = { type: action.type, value: action.value }
@@ -622,10 +674,11 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function undoLastAction() {
+    if (storageErrorKey.value === 'errors.storageFull') return
     game.actions = undoActions(game.actions)
   }
 
-  function applyTeamSetup(
+  async function applyTeamSetup(
     profiles: TeamProfile[],
     profileIds: [string, string],
     selectedMatch: ZoebasMatch | null = null,
@@ -712,7 +765,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     try {
       saveTeamProfiles(profiles)
       saveTeamProfileSelection(profileIds)
-      saveMatchLink(null)
+      await saveDurableMatchLink(null)
       clearTeamSetupDraft()
       if (storageErrorKey.value === 'errors.loadTeams' || storageErrorKey.value === 'errors.saveTeams' || storageErrorKey.value === 'errors.invalidTeamSetup') {
         storageErrorKey.value = ''
@@ -732,6 +785,11 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     matchSyncError.value = ''
     Object.assign(game, nextGame, { matchInfo, catalogTeamId: nextGame.catalogTeamId, clock: undefined, localFinishedAt: undefined })
     selectedTeamId.value = 'home'
+    void requestPersistentStorage().then((persisted) => {
+      if (persisted === false) console.info('Persistent local storage was not granted by the browser.')
+    }).catch((error) => {
+      console.warn('Could not request persistent local storage.', error)
+    })
     beginPeriod()
     if (matchSyncConfigured) scheduleMatchSync()
     return true
@@ -780,6 +838,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function saveGameRoster(profile: TeamProfile) {
+    if (storageErrorKey.value === 'errors.storageFull') return false
     const nextPlayers = applyGameRoster(game, profile)
     const homeId = game.teams[0].id
     const onCourt = nextPlayers.filter((player) => player.teamId === homeId && player.isOnCourt)
@@ -818,6 +877,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function toggleGame() {
+    if (storageErrorKey.value === 'errors.storageFull') return
     if (matchLink.value?.finished) return
     if (!game.gameStarted) {
       if (!canStart.value) return
@@ -839,17 +899,15 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   function markMatchFinished() {
     if (!matchLink.value || matchLink.value.finished) return
     const finishedLink = { ...matchLink.value, finished: true }
-    try {
-      saveMatchLink(finishedLink)
-    } catch (error) {
+    void saveDurableMatchLink(finishedLink).catch((error) => {
       console.error('Failed to save match completion locally.', error)
       storageErrorKey.value = 'errors.saveMatchEvents'
-    }
+    })
     if (game.gameStarted) toggleGame()
     matchLink.value = finishedLink
   }
 
-  function finishLocalMatch() {
+  async function finishLocalMatch() {
     if (matchLink.value || game.localFinishedAt) return false
     const finishedAt = new Date().toISOString()
     const id = game.localMatchId ?? crypto.randomUUID()
@@ -861,7 +919,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
       ...(game.clock ? { clock: pauseClock(game.clock, Date.now()) } : {}),
     }, currentLocale.value)
     try {
-      saveLocalMatch({ id, finishedAt, game: finishedGame })
+      await saveDurableLocalMatch({ id, finishedAt, game: finishedGame })
       Object.assign(game, finishedGame)
       storageErrorKey.value = ''
       return true
@@ -875,15 +933,20 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   async function stopScoring() {
     const link = matchLink.value
     if (!link || link.finished) return false
+    await flushDurableStorage()
+    const [pendingEvents, pendingSnapshots] = await Promise.all([
+      loadDurableMatchEvents(),
+      loadDurablePendingMatchSnapshots(),
+    ])
     if (matchSyncStatus.value !== 'synced'
-      || loadMatchEvents().some((event) => !event.synced)
-      || loadPendingMatchSnapshots().length) {
+      || pendingEvents.some((event) => !event.synced)
+      || pendingSnapshots.length) {
       matchSyncError.value = t('roles.stopScoringSyncFirst')
       return false
     }
     try {
       await releaseMatchScorer(link.matchId)
-      saveMatchLink(null)
+      await saveDurableMatchLink(null)
       matchLink.value = null
       initializing = true
       Object.assign(game, createInitialGameState(currentLocale.value))
@@ -910,6 +973,7 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   }
 
   function beginPeriod() {
+    if (storageErrorKey.value === 'errors.storageFull') return
     updateClock()
     selectedTeamId.value = game.teams[0].id
     startingPeriod.value = true
@@ -1009,7 +1073,9 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     let hasSavedSelection = false
     let loadedGame: GameState | null = null
     try {
-      const savedState = loadGameState(currentLocale.value)
+      await initializeDurableStorage()
+      await compactDurableStorage()
+      const savedState = await loadDurableGameState(currentLocale.value)
       if (savedState) {
         loadedGame = savedState
         Object.assign(game, savedState)
@@ -1076,12 +1142,16 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     if (loadedGame) initializeClock()
 
     try {
-      matchLink.value = loadMatchLink()
+      matchLink.value = await loadDurableMatchLink()
       if (matchLink.value?.finished) {
         game.gameStarted = false
         if (game.clock) game.clock = pauseClock(game.clock, Date.now())
       }
-      if (matchLink.value || loadMatchEvents().length || loadPendingMatchSnapshots().length) {
+      const [queuedEvents, queuedSnapshots] = await Promise.all([
+        loadDurableMatchEvents(),
+        loadDurablePendingMatchSnapshots(),
+      ])
+      if (matchLink.value || queuedEvents.length || queuedSnapshots.length) {
         matchSyncStatus.value = !matchSyncConfigured ? 'error' : navigator.onLine ? 'syncing' : 'offline'
         if (!matchSyncConfigured) matchSyncError.value = t('sync.notConfigured')
       }
@@ -1157,17 +1227,8 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
         return
       }
 
-      try {
-        appendMatchEvents(events)
-        // Advance the baseline only once the events are stored, so a failed write is retried on the next change.
-        previousActions = nextActions
-        matchSyncStatus.value = navigator.onLine ? 'syncing' : 'offline'
-        scheduleMatchSync()
-      } catch (error) {
-        console.error('Failed to store match events locally.', error)
-        storageErrorKey.value = 'errors.saveMatchEvents'
-        matchSyncStatus.value = 'error'
-      }
+      previousActions = nextActions
+      persistMatchEvents(events, game)
     },
     { deep: true, flush: 'sync' },
   )
@@ -1175,15 +1236,16 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
   watch(
     game,
     (value) => {
-      try {
-        saveGameState(value)
+      saveDurableGameState(value).then(() => {
         if (storageErrorKey.value === 'errors.saveGame' || storageErrorKey.value === 'errors.loadGame') {
           storageErrorKey.value = ''
         }
-      } catch (error) {
+      }).catch((error) => {
         console.error('Failed to save game state.', error)
-        storageErrorKey.value = 'errors.saveGame'
-      }
+        storageErrorKey.value = error instanceof DurableStorageQuotaError
+          ? 'errors.storageFull'
+          : 'errors.saveGame'
+      })
     },
     { deep: true },
   )
@@ -1193,15 +1255,14 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     () => {
       const link = matchLink.value
       if (initializing || !link) return
-      try {
-        queueMatchSnapshot(link.matchId, link.trackerId, game)
+      queueDurableMatchSnapshot(link.matchId, link.trackerId, game).then(() => {
         matchSyncStatus.value = navigator.onLine ? 'syncing' : 'offline'
         scheduleMatchSync()
-      } catch (error) {
+      }).catch((error) => {
         console.error('Failed to store a match snapshot locally.', error)
         storageErrorKey.value = 'errors.saveMatchEvents'
         matchSyncStatus.value = 'error'
-      }
+      })
     },
     { deep: true, flush: 'sync' },
   )
@@ -1219,12 +1280,22 @@ export function useGameSession(expertMode: Readonly<Ref<boolean>> = ref(false)) 
     }
   }
 
+  function handleBeforeUnload(event: BeforeUnloadEvent) {
+    if (pendingEventWrites.length || storageErrorKey.value === 'errors.saveGame'
+      || storageErrorKey.value === 'errors.saveMatchEvents'
+      || storageErrorKey.value === 'errors.storageFull') {
+      event.preventDefault()
+    }
+  }
+
   onMounted(() => {
     window.addEventListener('online', handleOnline)
+    window.addEventListener('beforeunload', handleBeforeUnload)
     scheduleLiveState()
   })
   onUnmounted(() => {
     window.removeEventListener('online', handleOnline)
+    window.removeEventListener('beforeunload', handleBeforeUnload)
     if (syncTimer !== undefined) window.clearTimeout(syncTimer)
     if (liveStateTimer !== undefined) window.clearTimeout(liveStateTimer)
     if (clockTimer !== undefined) window.clearInterval(clockTimer)

@@ -93,22 +93,45 @@ export async function watchViewerMatch(
   await ensureAnonymousUser()
   let stopped = false
   let current: ViewerMatch | null = null
+  let reloading = false
+  let reloadPending = false
 
   function publish(next: ViewerMatch) {
     current = next
     if (!stopped) onChange(next)
   }
   async function reload() {
+    if (reloading) {
+      reloadPending = true
+      return
+    }
+    reloading = true
     try {
-      const next = await loadViewerMatch(matchId)
-      publish(next)
-      if (!stopped) onError('')
+      do {
+        reloadPending = false
+        const next = await loadViewerMatch(matchId)
+        publish(next)
+        if (!stopped) onError('')
+      } while (reloadPending && !stopped)
+    } finally {
+      reloading = false
+    }
+  }
+  async function safeReload() {
+    try {
+      await reload()
     } catch (error) {
       if (!stopped) {
         console.error('Failed to load the match.', error)
         onError(errorMessage(error))
       }
     }
+  }
+  function refreshWhenActive() {
+    if (!document.hidden) void safeReload()
+  }
+  function refreshWhenVisible() {
+    if (document.visibilityState === 'visible') refreshWhenActive()
   }
 
   const channel = client.channel(`viewer-${matchId}-${crypto.randomUUID()}`)
@@ -117,7 +140,7 @@ export async function watchViewerMatch(
       try {
         publish({ ...current, events: applyViewerEvent(current.events, parseEvent(payload.new)) })
       } catch {
-        void reload()
+        void safeReload()
       }
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'shared_matches', filter: `id=eq.${matchId}` }, (payload) => {
@@ -128,13 +151,21 @@ export async function watchViewerMatch(
     })
     .subscribe((status) => {
       if (stopped) return
-      if (status === 'SUBSCRIBED') void reload()
+      if (status === 'SUBSCRIBED') void safeReload()
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         onError('Live connection interrupted. Waiting to reconnect.')
       }
     })
+  const fallbackRefresh = window.setInterval(refreshWhenActive, 10_000)
+  window.addEventListener('online', refreshWhenActive)
+  window.addEventListener('focus', refreshWhenActive)
+  document.addEventListener('visibilitychange', refreshWhenVisible)
   return () => {
     stopped = true
+    window.clearInterval(fallbackRefresh)
+    window.removeEventListener('online', refreshWhenActive)
+    window.removeEventListener('focus', refreshWhenActive)
+    document.removeEventListener('visibilitychange', refreshWhenVisible)
     void client.removeChannel(channel)
   }
 }

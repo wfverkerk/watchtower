@@ -30,7 +30,7 @@ const { t } = useLocale()
       >
         <span>#{{ player.jerseyNumber || '—' }}</span>
         <select
-          class="min-h-[39px] min-w-0 flex-1 rounded-[7px] border border-line bg-panel p-[7px] text-ink"
+          class="min-h-[39px] min-w-0 flex-1 rounded-[8px] border border-line bg-panel p-[7px] text-ink"
           :value="matchPlayerId(match, player.id, roster) ?? ''"
           :disabled="!match.canEdit || busy"
           :aria-label="t('statistics.linkPlayer', { number: player.jerseyNumber })"
