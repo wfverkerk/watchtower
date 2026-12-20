@@ -14,7 +14,9 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <AppCard :title="title" class="schedule-list-card">
+  <section class="schedule-list-section grid gap-2">
+    <h2 class="text-xl">{{ title }}</h2>
+    <AppCard class="schedule-list-card">
     <p v-if="!days.length" class="statistics-hint">{{ empty }}</p>
     <details
       v-for="(day, index) in days"
@@ -29,5 +31,6 @@ withDefaults(defineProps<{
         <slot name="game" :game="game" :day="day" />
       </template>
     </details>
-  </AppCard>
+    </AppCard>
+  </section>
 </template>

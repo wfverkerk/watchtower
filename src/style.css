@@ -386,22 +386,48 @@ button:disabled { cursor: not-allowed; }
 .app-tab-bar {
   position: fixed;
   z-index: 30;
-  left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.app-tab-bar-glass {
+  position: relative;
   display: grid;
   width: min(430px, calc(100% - 28px));
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 7px;
-  border: 1px solid rgb(255 255 255 / .62);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / .16);
   border-radius: 27px;
-  background: rgb(249 248 246 / .76);
-  box-shadow: 0 18px 45px rgb(31 28 24 / .18), inset 0 1px 0 rgb(255 255 255 / .8);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
-  transform: translateX(-50%);
+  background: rgb(29 27 31 / .9);
+  box-shadow: 0 18px 45px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .1);
+  isolation: isolate;
+  pointer-events: auto;
+}
+
+.app-tab-bar-glass::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .015) 45%, rgb(0 0 0 / .06));
+  content: '';
+  pointer-events: none;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-tab-bar-glass {
+    background: rgb(29 27 31 / .42);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
 }
 
 .app-tab-bar-item {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   min-height: 58px;
   display: flex;
@@ -412,7 +438,7 @@ button:disabled { cursor: not-allowed; }
   padding: 5px 4px 4px;
   border: 0;
   border-radius: 21px;
-  color: #706e68;
+  color: var(--ink-soft);
   background: transparent;
   font-size: 10px;
   font-weight: 700;
@@ -426,9 +452,9 @@ button:disabled { cursor: not-allowed; }
 }
 
 .app-tab-bar-item.is-active {
-  color: var(--orange);
-  background: rgb(255 255 255 / .78);
-  box-shadow: 0 4px 14px rgb(61 50 39 / .08), inset 0 0 0 1px rgb(242 106 54 / .08);
+  color: #2a1f2d;
+  background: linear-gradient(180deg, rgb(255 255 255 / .18), rgb(255 255 255 / .02)), rgb(246 202 131 / .92);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .36), inset 0 -1px 0 rgb(130 83 20 / .12);
 }
 
 .app-tab-bar-icon {
@@ -448,30 +474,57 @@ button:disabled { cursor: not-allowed; }
   stroke-width: 1.7;
 }
 
-.basketball-tab-fill {
+.app-tab-bar-icon .basketball-tab-mark {
   fill: currentColor;
-  opacity: .09;
+  stroke: none;
 }
 
 @media (min-width: 601px) {
-  .app-tab-bar { bottom: 18px; }
+  .app-tab-bar { padding-bottom: 18px; }
+}
+
+@media (max-width: 600px) {
+  .app-tab-bar {
+    padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .app-tab-bar-glass {
+    width: 100%;
+    max-width: 430px;
+    padding: 7px;
+    border: 1px solid rgb(255 255 255 / .16);
+    border-radius: 30px;
+    background: rgb(42 42 44 / .9);
+    box-shadow: 0 12px 34px rgb(0 0 0 / .3), inset 0 1px 0 rgb(255 255 255 / .08);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .app-tab-bar-glass {
+      background: rgb(42 42 44 / .68);
+    }
+  }
+
+  .app-tab-bar-glass::before {
+    background: linear-gradient(180deg, rgb(255 255 255 / .08), rgb(255 255 255 / .015) 45%, transparent);
+  }
+
+  .app-tab-bar-item {
+    min-height: 58px;
+  }
+
+  .app-tab-bar-item.is-active {
+    background: linear-gradient(180deg, rgb(255 255 255 / .18), rgb(255 255 255 / .02)), rgb(246 202 131 / .92);
+    box-shadow: 0 4px 14px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .36), inset 0 -1px 0 rgb(130 83 20 / .12);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-tab-bar-item { transition: none; }
-}
-
-.app-tab-bar {
-  border-color: rgb(255 255 255 / .14);
-  background: rgb(31 33 39 / .78);
-  box-shadow: 0 18px 45px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .08);
-}
-
-.app-tab-bar-item { color: #a9a7a2; }
-.app-tab-bar-item.is-active {
-  color: #ff8a55;
-  background: rgb(255 255 255 / .1);
-  box-shadow: 0 4px 14px rgb(0 0 0 / .18), inset 0 0 0 1px rgb(255 138 85 / .14);
+  .app-tab-bar-glass {
+    background: rgb(29 27 31 / .9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .schedule-filter {
@@ -697,7 +750,7 @@ button:disabled { cursor: not-allowed; }
     background: transparent !important;
   }
 
-  .schedule-list-card > h2 {
+  .schedule-list-section > h2 {
     padding: 0 16px 8px;
   }
 
@@ -1214,7 +1267,7 @@ body:has(.app-shell.scoring-live) {
   grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
   padding: 14px 18px;
   border: 0;
-  border-bottom: 1px solid #f6ca83;
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: var(--panel);
   box-shadow: none;

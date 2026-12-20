@@ -443,7 +443,7 @@ describe('upcoming sessions', () => {
     expect(document.querySelectorAll('.schedule-position')).toHaveLength(1)
   })
 
-  it('groups history per day in collapsed sections and labels games with statistics', async () => {
+  it('groups history per day with the first two sections expanded and labels games with statistics', async () => {
     const result = (id: string, date: string, hasStats: boolean) => ({
       id, kind: 'result' as const, date, startTime: '18:00', homeTeam: 'Team A', awayTeam: 'Team B',
       homeScore: 60, awayScore: 55, status: 'Finished', venue: '', hasStats,
@@ -457,7 +457,7 @@ describe('upcoming sessions', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.querySelectorAll('details.history-day')).toHaveLength(2))
     const days = [...document.querySelectorAll<HTMLDetailsElement>('details.history-day')]
-    expect(days.every((day) => !day.open)).toBe(true)
+    expect(days.map((day) => day.open)).toEqual([true, true])
     expect(days[0].querySelectorAll('article')).toHaveLength(2)
     expect(document.querySelectorAll('.stats-label.has-stats')).toHaveLength(1)
     expect(document.querySelectorAll('.stats-label.no-stats')).toHaveLength(2)

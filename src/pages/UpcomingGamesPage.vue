@@ -288,6 +288,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       :days="historyDays"
       :empty="t('sessions.historyEmpty')"
       :format-day="formatDay"
+      :expanded="(_date, index) => index < 2"
     >
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="history" :time-title="loggingStartedLabel(game)">
