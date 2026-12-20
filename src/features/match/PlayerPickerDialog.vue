@@ -73,19 +73,19 @@ function actionLabel(action: PendingAction) {
     @close="emit('cancel')"
   >
       <div v-if="flow.length > 1" class="event-flow-progress mb-2.5">
-        <div class="event-flow-meta mb-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-muted">
-          <button v-if="stepIndex > 0" type="button" class="event-flow-back border-0 bg-transparent p-0 text-[11px] font-bold text-orange" @click="emit('go-to-step', stepIndex - 1)">{{ t('picker.back') }}</button>
+        <div class="event-flow-meta mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-muted">
+          <button v-if="stepIndex > 0" type="button" class="event-flow-back border-0 bg-transparent p-0 text-xs font-bold text-orange" @click="emit('go-to-step', stepIndex - 1)">{{ t('picker.back') }}</button>
           <span>{{ t('picker.flowStep', { step: stepIndex + 1, total: flow.length }) }}</span>
         </div>
         <div
-          class="event-flow-bar h-1.5 overflow-hidden rounded-[3px] bg-line"
+          class="event-flow-bar h-1.5 overflow-hidden rounded-sm bg-line"
           role="progressbar"
           :aria-label="t('picker.flowProgress')"
           :aria-valuemin="1"
           :aria-valuemax="flow.length"
           :aria-valuenow="stepIndex + 1"
         >
-          <span class="event-flow-fill block h-full rounded-[3px] bg-orange transition-[width] duration-200" :style="{ width: `${progressPercent}%` }" />
+          <span class="event-flow-fill block h-full rounded-sm bg-orange transition-[width] duration-200" :style="{ width: `${progressPercent}%` }" />
         </div>
       </div>
 
@@ -112,8 +112,8 @@ function actionLabel(action: PendingAction) {
       />
 
       <div v-if="flow.length > 1 && action.type !== 'turnover'" class="scoring-picker-footer mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
-        <button class="picker-cancel min-h-11 w-full rounded-[8px] border border-line bg-[#faf9f7] text-xs font-semibold text-[#66645e]" @click="emit('cancel')">{{ t('picker.cancel') }}</button>
-        <button class="picker-confirm min-h-11 rounded-[8px] border-0 bg-orange text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f]" :disabled="!scorerId" @click="emit('finish')">{{ t('picker.submit') }}</button>
+        <button class="picker-cancel min-h-11 w-full rounded-lg border border-line bg-[#faf9f7] text-xs font-semibold text-[#66645e]" @click="emit('cancel')">{{ t('picker.cancel') }}</button>
+        <button class="picker-confirm min-h-11 rounded-lg border-0 bg-orange text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-[#e8e6e1] disabled:text-[#aaa79f]" :disabled="!scorerId" @click="emit('finish')">{{ t('picker.submit') }}</button>
       </div>
   </BaseDialog>
 </template>

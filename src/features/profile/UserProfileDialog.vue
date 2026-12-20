@@ -66,7 +66,7 @@ function save() {
     :close-on-escape="!!profile"
     @close="emit('cancel')"
   >
-      <form id="user-profile-form" class="user-profile-form flex flex-col gap-3 [&_.match-sync-field_small]:text-[11px] [&_.match-sync-field_small]:font-normal [&_.match-sync-field_small]:text-muted [&_.match-sync-field_small]:italic" @submit.prevent="save">
+      <form id="user-profile-form" class="user-profile-form flex flex-col gap-3 [&_.match-sync-field_small]:text-xs [&_.match-sync-field_small]:font-normal [&_.match-sync-field_small]:text-muted [&_.match-sync-field_small]:italic" @submit.prevent="save">
         <label class="match-sync-field">
           <span>{{ t('userProfile.name') }}</span>
           <input v-model="name" type="text" maxlength="60" autocomplete="name" :placeholder="t('userProfile.namePlaceholder')">
@@ -78,7 +78,7 @@ function save() {
         </label>
 
         <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
-          <legend class="mb-1.5 text-[11px] font-semibold text-ink">{{ t('userProfile.language') }}</legend>
+          <legend class="mb-1.5 text-xs font-semibold text-ink">{{ t('userProfile.language') }}</legend>
           <label v-for="language in appLocales" :key="language" class="profile-language-option ui-selection-label">
             <input
               v-model="selectedLocale"
@@ -93,16 +93,16 @@ function save() {
           </label>
         </fieldset>
 
-        <label v-if="profile" class="profile-screen-setting flex items-start gap-2 text-[11px] text-ink [&_input]:mt-px [&_input]:accent-orange">
+        <label v-if="profile" class="profile-screen-setting flex items-start gap-2 text-xs text-ink [&_input]:mt-px [&_input]:accent-orange">
           <input v-model="keepScreenAwake" type="checkbox">
-          <span class="grid gap-[3px] [&_small]:text-[11px] [&_small]:leading-[1.4] [&_small]:text-muted">
+          <span class="grid gap-0.5 [&_small]:text-xs [&_small]:leading-[1.4] [&_small]:text-muted">
             <strong>{{ t('userProfile.keepScreenAwake') }}</strong>
             <small>{{ t('userProfile.keepScreenAwakeHint') }}</small>
           </span>
         </label>
 
         <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
-          <legend class="mb-1.5 text-[11px] font-semibold text-ink">{{ t('userProfile.expertMode') }}</legend>
+          <legend class="mb-1.5 text-xs font-semibold text-ink">{{ t('userProfile.expertMode') }}</legend>
           <label v-for="option in [false, true]" :key="String(option)" class="profile-language-option ui-selection-label">
             <input
               v-model="expertMode"
@@ -113,7 +113,7 @@ function save() {
             >
             <span>{{ t(option ? 'userProfile.expertModeChoice' : 'userProfile.normalMode') }}</span>
           </label>
-          <small class="basis-full text-[11px] leading-[1.4] text-muted">{{ t('userProfile.expertModeHint') }}</small>
+          <small class="basis-full text-xs leading-[1.4] text-muted">{{ t('userProfile.expertModeHint') }}</small>
         </fieldset>
 
         <div v-if="profile" class="profile-connection-status flex items-center gap-2 rounded-lg border border-line bg-page px-3 py-2.5" role="status" aria-live="polite">
@@ -125,11 +125,11 @@ function save() {
           <span class="text-xs text-ink">{{ connectionLabel }}</span>
         </div>
 
-        <p class="profile-install-note m-0 text-[11px] leading-[1.4] text-muted">{{ t('userProfile.installStorageNote') }}</p>
+        <p class="profile-install-note m-0 text-xs leading-[1.4] text-muted">{{ t('userProfile.installStorageNote') }}</p>
 
         <p v-if="error" class="match-sync-error" role="alert">{{ error }}</p>
-        <button v-if="profile" class="user-profile-reset self-start border-0 bg-transparent px-0 py-1.5 text-[11px] text-muted underline underline-offset-2" type="button" @click="emit('reset')">{{ t('userProfile.reset') }}</button>
-        <p v-if="profile" class="profile-build-id m-0 break-anywhere text-[11px] text-muted">{{ t('userProfile.buildVersion') }}: {{ buildId }}</p>
+        <button v-if="profile" class="user-profile-reset self-start border-0 bg-transparent px-0 py-1.5 text-xs text-muted underline underline-offset-2" type="button" @click="emit('reset')">{{ t('userProfile.reset') }}</button>
+        <p v-if="profile" class="profile-build-id m-0 break-anywhere text-xs text-muted">{{ t('userProfile.buildVersion') }}: {{ buildId }}</p>
       </form>
       <template #footer>
         <AppButton v-if="profile" @click="emit('cancel')">{{ t('userProfile.cancel') }}</AppButton>

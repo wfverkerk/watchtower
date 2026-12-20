@@ -64,7 +64,7 @@ const shellProps = computed<Record<string, unknown>>(() => props.practice
 
       <h2 v-if="rosterProfile">{{ t('scoreboard.editPlayers') }}</h2>
       <nav v-else :aria-label="t('teamSetup.title')">
-        <ol class="team-setup-steps m-0 mb-4 grid list-none grid-cols-3 gap-[7px] p-0 max-sm:mb-2.5">
+        <ol class="team-setup-steps m-0 mb-4 grid list-none grid-cols-3 gap-2 p-0 max-sm:mb-2.5">
           <li v-for="(wizardStep, index) in steps" :key="wizardStep" class="min-w-0">
             <button
               type="button"
@@ -73,7 +73,7 @@ const shellProps = computed<Record<string, unknown>>(() => props.practice
               class="ui-wizard-step w-full"
               :data-state="step === index ? 'selected' : stepCompleted(index) ? 'completed' : 'default'"
               @click="navigateTo(index)"
-            ><span class="team-setup-step-number grid size-5 shrink-0 basis-5 place-items-center rounded-full bg-[#e8e6e1] text-[10px] text-[#77756e]" aria-hidden="true">{{ stepCompleted(index) && step !== index ? '✓' : index + 1 }}</span><span class="team-setup-step-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{{ index === 0 && validTeam ? currentProfile?.name : t(`teamSetup.${wizardStep}`) }}</span></button>
+            ><span class="team-setup-step-number grid size-5 shrink-0 basis-5 place-items-center rounded-full bg-[#e8e6e1] text-2xs text-[#77756e]" aria-hidden="true">{{ stepCompleted(index) && step !== index ? '✓' : index + 1 }}</span><span class="team-setup-step-label min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{{ index === 0 && validTeam ? currentProfile?.name : t(`teamSetup.${wizardStep}`) }}</span></button>
           </li>
         </ol>
       </nav>

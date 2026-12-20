@@ -29,14 +29,14 @@ const primaryLabel = computed(() => t(
 <template>
   <button
     v-if="rosterEditing"
-    class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink"
+    class="team-setup-secondary min-h-11 rounded-lg border border-line bg-control px-4 text-xs font-bold text-ink"
     type="button"
     :disabled="jerseySaving"
     @click="emit('cancel')"
   >{{ t('teamSetup.cancel') }}</button>
   <button
     v-else-if="step > 0"
-    class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink"
+    class="team-setup-secondary min-h-11 rounded-lg border border-line bg-control px-4 text-xs font-bold text-ink"
     type="button"
     :disabled="jerseySaving"
     @click="emit('back')"

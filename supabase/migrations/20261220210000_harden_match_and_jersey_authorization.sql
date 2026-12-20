@@ -42,6 +42,54 @@ begin
 end;
 $$;
 
+create or replace function public.match_select_official_scorer(p_match_id uuid, p_tracker_id uuid) returns void
+language plpgsql security definer
+set search_path to ''
+as $$
+declare
+  v_scorer uuid;
+  v_live_scorer uuid;
+begin
+  if not exists (
+    select 1
+    from public.shared_match_members
+    where match_id = p_match_id and user_id = auth.uid()
+  ) then
+    raise exception 'Match membership required';
+  end if;
+  select scorer_id, coalesce(live_tracker_id, owner_id)
+    into v_scorer, v_live_scorer
+    from public.shared_matches where id = p_match_id for update;
+  if not found then raise exception 'Unknown match'; end if;
+  if auth.uid() is null
+     or p_tracker_id <> auth.uid()
+     or coalesce(v_scorer, v_live_scorer) <> auth.uid() then
+    raise exception 'Only the scorer of this match can be the official scorer';
+  end if;
+  if not exists (
+    select 1
+    from public.match_scorer_snapshots
+    where match_id = p_match_id and tracker_id = p_tracker_id
+  ) then
+    raise exception 'Selected scorer has not synchronized a snapshot';
+  end if;
+  if exists (
+    select 1
+    from public.statistics_matches m
+    join public.match_scorer_snapshots s
+      on s.match_id = m.match_id and s.tracker_id = p_tracker_id
+    where m.match_id = p_match_id
+      and s.snapshot->>'catalogTeamId' is not null
+      and s.snapshot->>'catalogTeamId' <> m.team_id
+  ) then
+    raise exception 'The selected scorer recorded a different team';
+  end if;
+  update public.shared_matches set official_tracker_id = p_tracker_id
+    where id = p_match_id and finished_at is not null;
+  if not found then raise exception 'Match has not been finished'; end if;
+end;
+$$;
+
 create or replace function public.save_zoebas_jersey_numbers(p_team_id text, p_changes jsonb) returns void
 language plpgsql security definer
 set search_path to ''
@@ -108,6 +156,7 @@ set search_path to ''
 as $$
 declare
   v_scorer uuid;
+  v_live_scorer uuid;
 begin
   if not public.statistics_can_read(p_team_id) then raise exception 'Team access required'; end if;
   if auth.uid() is null or auth.uid() <> p_tracker_id then
@@ -116,9 +165,11 @@ begin
   if not exists (select 1 from public.shared_match_members where match_id = p_match_id and user_id = auth.uid()) then
     raise exception 'Match membership required';
   end if;
-  select scorer_id into v_scorer from public.shared_matches where id = p_match_id for update;
+  select scorer_id, coalesce(live_tracker_id, owner_id)
+    into v_scorer, v_live_scorer
+    from public.shared_matches where id = p_match_id for update;
   if not found then raise exception 'Unknown match'; end if;
-  if v_scorer is not null and v_scorer <> auth.uid() then
+  if coalesce(v_scorer, v_live_scorer) <> auth.uid() then
     raise exception 'Only the scorer of this match can be the official scorer';
   end if;
   if not exists (select 1 from public.match_scorer_snapshots where match_id = p_match_id and tracker_id = p_tracker_id) then

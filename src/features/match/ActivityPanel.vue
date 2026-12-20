@@ -109,11 +109,11 @@ function actionIconClass(action: GameAction) {
 </script>
 
 <template>
-  <section class="panel activity-panel min-h-[450px] p-[22px_23px] max-sm:min-h-0 max-sm:p-[19px_17px]">
+  <section class="panel activity-panel min-h-112 p-[1.375rem_1.4375rem] max-sm:min-h-0 max-sm:p-[1.1875rem_1.0625rem]">
     <div class="section-title flex items-start justify-between">
       <div>
-        <p class="eyebrow mb-[5px]">{{ t('activity.heading') }}</p>
-        <h2>{{ mockupLabels ? 'Game timeline' : t('activity.recent') }} <span class="count ml-1 inline-grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#f2f1ed] align-[2px] text-[9px] text-[#85827b]">{{ activityItems.length }}</span></h2>
+        <p class="eyebrow mb-1">{{ t('activity.heading') }}</p>
+        <h2>{{ mockupLabels ? 'Game timeline' : t('activity.recent') }} <span class="count ml-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-[#f2f1ed] align-[2px] text-2xs text-[#85827b]">{{ activityItems.length }}</span></h2>
       </div>
       <div class="activity-header-actions flex items-center gap-2.5">
         <button v-if="!readOnly" class="text-button activity-undo whitespace-nowrap" :disabled="!canUndo" @click="emit('undo')">
@@ -123,20 +123,20 @@ function actionIconClass(action: GameAction) {
       </div>
     </div>
 
-    <TransitionGroup v-show="activityItems.length" tag="div" name="activity" class="activity-list mt-[13px] max-h-[400px] min-h-[176px] overflow-y-auto">
+    <TransitionGroup v-show="activityItems.length" tag="div" name="activity" class="activity-list mt-3 max-h-100 min-h-44 overflow-y-auto">
       <template v-for="entry in activityItems" :key="`${entry.kind}-${entry.kind === 'action' ? entry.item.action.id : entry.item.id}`">
       <div v-if="entry.kind === 'action'" class="activity-row flex min-h-11 items-center gap-2 border-b border-[#30343c]" :class="{ 'activity-away': entry.item.action.teamId === teams[1]?.id, 'activity-linked-score': !!entry.item.assistName }" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
         <template v-for="item in [entry.item]" :key="item.action.id">
-        <span class="activity-dot size-[7px] shrink-0 rounded-full bg-[var(--activity-color,var(--muted))]"></span>
-        <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md font-display text-[10px] font-bold" :class="[actionIconClass(item.action), { 'activity-missed-icon': item.action.type === 'missed_shot' }]" aria-hidden="true">{{ actionIcon(item.action) }}</span>
+        <span class="activity-dot size-2 shrink-0 rounded-full bg-[var(--activity-color,var(--muted))]"></span>
+        <span class="activity-action-icon grid size-6 shrink-0 place-items-center rounded-md font-display text-2xs font-bold" :class="[actionIconClass(item.action), { 'activity-missed-icon': item.action.type === 'missed_shot' }]" aria-hidden="true">{{ actionIcon(item.action) }}</span>
         <svg v-if="item.assistName" class="activity-assist-link" viewBox="0 0 30 32" aria-hidden="true">
           <path d="M4 1v14c0 5 3 8 8 8h13m-6-5 6 5-6 5" />
         </svg>
-        <div class="activity-description activity-action-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
-          <strong class="timeline-flow overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-semibold text-[#47453f]">
+        <div class="activity-description activity-action-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-2xs [&_span]:text-[#97958e]">
+          <strong class="timeline-flow overflow-hidden text-ellipsis whitespace-nowrap text-2xs font-semibold text-[#47453f]">
             <span class="timeline-action">{{ actionSummaryLabel(item) }}</span>
             <span class="timeline-chevron" aria-hidden="true">›</span>
-            <span v-if="isCoachAction(item.action)" class="activity-coach-marker mr-1 inline-block min-w-[22px] rounded-[5px] bg-[#fff0e8] px-1 py-[3px] text-center font-display text-[10px] font-bold text-[#c65a31]" :title="t('picker.coach')">C</span>
+            <span v-if="isCoachAction(item.action)" class="activity-coach-marker mr-1 inline-block min-w-6 rounded bg-[#fff0e8] px-1 py-0.5 text-center font-display text-2xs font-bold text-[#c65a31]" :title="t('picker.coach')">C</span>
             <span v-if="timelinePlayerNumber(item.action)" class="timeline-jersey-number">{{ timelinePlayerNumber(item.action) }}</span>
             <span class="timeline-player">{{ timelinePlayer(item.action) }}</span>
             <span v-if="item.personalFoulNumber" class="timeline-chevron" aria-hidden="true">›</span>
@@ -150,7 +150,7 @@ function actionIconClass(action: GameAction) {
             <span class="timeline-player assist-attribution">{{ displayPlayerName(item.assistName) }}</span>
           </div>
         </div>
-        <time class="text-[9px] text-[#aaa8a1]">{{ actionTime(item.action.createdAt) }}</time>
+        <time class="text-2xs text-[#aaa8a1]">{{ actionTime(item.action.createdAt) }}</time>
         <button
           class="activity-edit"
           v-if="!readOnly && item.action.playerId !== null"
@@ -170,10 +170,10 @@ function actionIconClass(action: GameAction) {
 
       </div>
       <div v-else class="activity-row flex min-h-11 items-center gap-2 border-b border-[#30343c]" :class="{ 'activity-period': entry.item.type !== 'substitution' }" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">
-        <span class="activity-dot size-[7px] shrink-0 rounded-full" :class="entry.item.type === 'substitution' ? 'bg-[var(--activity-color)]' : 'bg-orange'"></span>
-        <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md bg-[#f2f1ed] font-display text-[10px] font-bold text-[#77756f]" aria-hidden="true">{{ entry.item.type === 'substitution' ? 'SUB' : '◷' }}</span>
-        <div class="activity-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
-          <strong v-if="entry.item.type !== 'substitution'" class="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] font-semibold text-[#47453f]">{{ t(entry.item.type === 'period_start' ? 'activity.periodStart' : 'activity.periodEnd', { period: formatPeriod(entry.item.period, youth) }) }}</strong>
+        <span class="activity-dot size-2 shrink-0 rounded-full" :class="entry.item.type === 'substitution' ? 'bg-[var(--activity-color)]' : 'bg-orange'"></span>
+        <span class="activity-action-icon grid size-6 shrink-0 place-items-center rounded-md bg-[#f2f1ed] font-display text-2xs font-bold text-[#77756f]" aria-hidden="true">{{ entry.item.type === 'substitution' ? 'SUB' : '◷' }}</span>
+        <div class="activity-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-2xs [&_span]:text-[#97958e]">
+          <strong v-if="entry.item.type !== 'substitution'" class="overflow-hidden text-ellipsis whitespace-nowrap text-2xs font-semibold text-[#47453f]">{{ t(entry.item.type === 'period_start' ? 'activity.periodStart' : 'activity.periodEnd', { period: formatPeriod(entry.item.period, youth) }) }}</strong>
           <div v-else class="timeline-substitution">
             <span v-if="entry.item.out.length" class="timeline-substitution-out">
               <template v-for="player in entry.item.out" :key="`out-${player.id}`">
@@ -190,38 +190,38 @@ function actionIconClass(action: GameAction) {
             </span>
           </div>
         </div>
-        <time class="text-[9px] text-[#aaa8a1]">{{ actionTime(entry.item.createdAt) }}</time>
+        <time class="text-2xs text-[#aaa8a1]">{{ actionTime(entry.item.createdAt) }}</time>
       </div>
       </template>
     </TransitionGroup>
-    <div v-if="!activityItems.length" class="empty-state flex min-h-[176px] flex-col items-center justify-center gap-1.5 text-[#a09e97]">
-      <div class="empty-icon mb-[3px] grid size-[33px] place-items-center rounded-full bg-[#f7f6f3] text-xl text-[#aaa79f]">◎</div>
-      <strong class="text-[10px] font-semibold text-[#77756e]">{{ t('activity.emptyTitle') }}</strong>
-      <span class="text-[9px]">{{ t('activity.emptyDescription') }}</span>
+    <div v-if="!activityItems.length" class="empty-state flex min-h-44 flex-col items-center justify-center gap-1.5 text-[#a09e97]">
+      <div class="empty-icon mb-1 grid size-8 place-items-center rounded-full bg-[#f7f6f3] text-xl text-[#aaa79f]">◎</div>
+      <strong class="text-2xs font-semibold text-[#77756e]">{{ t('activity.emptyTitle') }}</strong>
+      <span class="text-2xs">{{ t('activity.emptyDescription') }}</span>
     </div>
 
-    <div v-if="!hideStats" class="divider my-[17px] h-px bg-line"></div>
+    <div v-if="!hideStats" class="divider my-4 h-px bg-line"></div>
     <div v-if="!hideStats" class="stats-heading flex items-center justify-between">
       <p class="eyebrow m-0">{{ t('activity.stats') }}</p>
-      <span class="text-[8px] font-bold tracking-[0.8px] text-[#78bb8b]">{{ t('activity.live') }}</span>
+      <span class="text-3xs font-bold tracking-[0.8px] text-[#78bb8b]">{{ t('activity.live') }}</span>
     </div>
     <div v-if="!hideStats" class="team-stats mt-2.5">
-      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-[34px] items-center justify-between gap-2.5 border-b border-[#30343c]">
-        <div class="team-stat-name flex min-w-0 items-center gap-[7px]">
-          <span class="team-dot size-[7px] shrink-0 rounded-full bg-[var(--team-color)]" :style="{ '--team-color': team.color }"></span>
-          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] font-semibold text-[#5c5a54]">{{ displayTeamName(team) }}</strong>
+      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-8 items-center justify-between gap-2.5 border-b border-[#30343c]">
+        <div class="team-stat-name flex min-w-0 items-center gap-2">
+          <span class="team-dot size-2 shrink-0 rounded-full bg-[var(--team-color)]" :style="{ '--team-color': team.color }"></span>
+          <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-2xs font-semibold text-[#5c5a54]">{{ displayTeamName(team) }}</strong>
         </div>
-        <div class="stat-values flex flex-wrap justify-end gap-x-2.5 gap-y-[5px] text-[7px] tracking-[0.3px] whitespace-nowrap text-[#a09e97]">
+        <div class="stat-values flex flex-wrap justify-end gap-x-2.5 gap-y-[5px] text-3xs tracking-[0.3px] whitespace-nowrap text-[#a09e97]">
           <template v-for="stats in teamStats.filter((item) => item.teamId === team.id)" :key="stats.teamId">
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.offensiveRebounds }}</b> {{ t('activity.oreb') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.defensiveRebounds }}</b> {{ t('activity.dreb') }}</span>
-            <span v-if="stats.legacyRebounds"><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.legacyRebounds }}</b> {{ t('activity.reb') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.assists }}</b> {{ t('activity.ast') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.turnovers }}</b> {{ t('activity.to') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.fouls }}</b> {{ t('activity.fouls') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.blocks }}</b> {{ t('activity.blk') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.steals }}</b> {{ t('activity.stl') }}</span>
-            <span><b class="mr-0.5 text-[9px] text-[#5c5a54]">{{ stats.missedShots }}</b> {{ t('activity.missed') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.offensiveRebounds }}</b> {{ t('activity.oreb') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.defensiveRebounds }}</b> {{ t('activity.dreb') }}</span>
+            <span v-if="stats.legacyRebounds"><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.legacyRebounds }}</b> {{ t('activity.reb') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.assists }}</b> {{ t('activity.ast') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.turnovers }}</b> {{ t('activity.to') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.fouls }}</b> {{ t('activity.fouls') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.blocks }}</b> {{ t('activity.blk') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.steals }}</b> {{ t('activity.stl') }}</span>
+            <span><b class="mr-0.5 text-2xs text-[#5c5a54]">{{ stats.missedShots }}</b> {{ t('activity.missed') }}</span>
           </template>
         </div>
       </div>
@@ -231,14 +231,14 @@ function actionIconClass(action: GameAction) {
 
 <style>
 .activity-edit {
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   flex-shrink: 0;
   border: 1px solid #eeece7;
   border-radius: 6px;
   color: #77756e;
   background: #ffffff;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .activity-edit:hover {
@@ -276,8 +276,8 @@ function actionIconClass(action: GameAction) {
 
 .scoring-live .activity-panel.panel {
   min-height: 0;
-  width: calc(100% + 30px);
-  margin: 0 -15px;
+  width: calc(100% + 1.875rem);
+  margin: 0 -0.9375rem;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -289,8 +289,8 @@ function actionIconClass(action: GameAction) {
   position: relative;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  padding: 12px 20px;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.25rem;
   border-bottom: 0;
   background: var(--page);
 }
@@ -309,7 +309,7 @@ function actionIconClass(action: GameAction) {
 .scoring-live .activity-panel h2 {
   color: #ffffff;
   font-family: 'Barlow', sans-serif;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -339,9 +339,9 @@ function actionIconClass(action: GameAction) {
 }
 
 .scoring-live .activity-panel .activity-row {
-  min-height: 79px;
-  gap: 14px;
-  padding: 10px 20px;
+  min-height: 4.9375rem;
+  gap: 0.875rem;
+  padding: 0.625rem 1.25rem;
   border: 0;
 }
 
@@ -350,14 +350,14 @@ function actionIconClass(action: GameAction) {
 }
 
 .scoring-live .activity-panel .activity-action-icon {
-  width: 50px;
-  height: 50px;
+  width: 3.125rem;
+  height: 3.125rem;
   border: 0;
   border-radius: 10px;
   color: var(--page) !important;
   background: #f6ae2d;
   font-family: 'Barlow', sans-serif;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 700;
 }
 
@@ -386,20 +386,20 @@ function actionIconClass(action: GameAction) {
 
 .scoring-live .activity-panel .activity-linked-score {
   position: relative;
-  min-height: 104px;
+  min-height: 6.5rem;
   align-items: flex-start;
 }
 
 .scoring-live .activity-panel .activity-linked-score .activity-action-icon {
-  margin-top: 2px;
+  margin-top: 0.125rem;
 }
 
 .scoring-live .activity-panel .activity-assist-link {
   position: absolute;
   top: 61px;
   left: 45px;
-  width: 30px;
-  height: 32px;
+  width: 1.875rem;
+  height: 2rem;
   fill: none;
   stroke: #f6ae2d;
   stroke-linecap: round;
@@ -414,15 +414,15 @@ function actionIconClass(action: GameAction) {
 .scoring-live .activity-panel .activity-linked-score .activity-action-description {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
-  padding-top: 7px;
+  gap: 0.5rem;
+  padding-top: 0.4375rem;
 }
 
 .scoring-live .activity-panel .timeline-substitution {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -432,7 +432,7 @@ function actionIconClass(action: GameAction) {
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
 }
 
 .scoring-live .activity-panel .timeline-substitution-out {
@@ -446,24 +446,24 @@ function actionIconClass(action: GameAction) {
 .scoring-live .activity-panel .timeline-linked-assist {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-left: 30px;
+  gap: 0.625rem;
+  margin-left: 1.875rem;
   color: var(--ink-soft);
   font-family: 'Barlow', sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .scoring-live .activity-panel .activity-assist-icon {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   flex: 0 0 34px;
   place-items: center;
   border-radius: 8px;
   color: var(--page) !important;
   background: #f6ae2d;
   font-family: 'Barlow', sans-serif;
-  font-size: 17px !important;
+  font-size: 1.0625rem !important;
   font-weight: 700;
 }
 
@@ -472,57 +472,57 @@ function actionIconClass(action: GameAction) {
   width: 100%;
   min-width: 0;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
   font-family: 'Barlow', sans-serif;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .scoring-live .activity-panel .timeline-action {
   color: #ffffff !important;
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
   font-weight: 700;
 }
 
 .scoring-live .activity-panel .timeline-chevron {
   flex: 0 0 auto;
   color: #ffffff !important;
-  font-size: 26px !important;
+  font-size: 1.625rem !important;
 }
 
 .scoring-live .activity-panel .timeline-player {
   min-width: 0;
   overflow: hidden;
   color: #ffffff !important;
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
   font-weight: 400;
   text-overflow: ellipsis;
 }
 
 .scoring-live .activity-panel .timeline-jersey-number {
-  margin-right: -7px;
+  margin-right: -0.4375rem;
   color: #f6ae2d !important;
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
   font-weight: 700;
 }
 
 .scoring-live .activity-panel .timeline-flow .assist-attribution {
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
 }
 
 .scoring-live .activity-panel .timeline-foul-number {
   flex: 0 0 auto;
-  padding: 3px 5px;
+  padding: 0.1875rem 0.3125rem;
   border-radius: 4px;
   color: var(--page) !important;
   background: #db5461;
   font-family: 'Barlow', sans-serif;
-  font-size: 14px !important;
+  font-size: 0.875rem !important;
   font-weight: 700;
 }
 
 .scoring-live .activity-panel .activity-description strong {
   color: #ffffff;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
 }
 
@@ -530,17 +530,17 @@ function actionIconClass(action: GameAction) {
 .scoring-live .activity-panel time {
   color: var(--muted);
   font-family: 'Barlow', sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .scoring-live .activity-panel .activity-edit {
-  width: 64px;
-  height: 50px;
+  width: 4rem;
+  height: 3.125rem;
   border-radius: 8px;
   border-color: #f6ca83;
   color: var(--page);
   background: #f6ca83;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -551,7 +551,7 @@ function actionIconClass(action: GameAction) {
 }
 
 .scoring-live .activity-panel .empty-state {
-  min-height: 110px;
+  min-height: 6.875rem;
   color: var(--muted);
   background: var(--page);
 }
@@ -560,18 +560,18 @@ function actionIconClass(action: GameAction) {
   color: var(--ink-soft);
 }
 
-@media (max-width: 700px) {
+@media (max-width: 43.75rem) {
   .game-live .activity-panel {
-    padding: 15px 12px;
+    padding: 0.9375rem 0.75rem;
   }
 
   .scoring-live .activity-panel.panel {
-    width: calc(100% + 18px);
-    margin-inline: -9px;
+    width: calc(100% + 1.125rem);
+    margin-inline: -0.5625rem;
   }
 }
 
-@media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (max-height: 600px) {
+@media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (max-height: 37.5rem) {
   .game-live .activity-panel {
     min-height: 0;
   }

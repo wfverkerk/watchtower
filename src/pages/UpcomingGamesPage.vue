@@ -180,7 +180,7 @@ function loggingStartedLabel(game: ScheduleGame) {
           </button>
         </div>
       </div>
-      <button class="avatar relative grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="`${t('app.profile')}. ${profileConnectionLabel}`" :title="`${t('app.profile')} · ${profileConnectionLabel}`" @click="emit('settings')">
+      <button class="avatar relative grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-7 max-xs:shrink-0 max-xs:basis-7" type="button" :aria-label="`${t('app.profile')}. ${profileConnectionLabel}`" :title="`${t('app.profile')} · ${profileConnectionLabel}`" @click="emit('settings')">
         {{ profileInitial || '?' }}
         <span
           class="profile-connection-dot absolute -right-px -top-px size-2 rounded-full bg-[#aaa89f]"
@@ -213,7 +213,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       @cancel="cancelEditing"
     />
     <template v-if="!editing">
-    <details v-if="testMode && canSimulateServer" class="server-diagnostics panel p-3 text-[12px]">
+    <details v-if="testMode && canSimulateServer" class="server-diagnostics panel p-3 text-xs">
       <summary class="cursor-pointer font-bold">{{ t('diagnostics.title') }}</summary>
       <dl class="mt-3 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
         <dt>{{ t('diagnostics.source') }}</dt><dd>{{ serverScenario ? serverScenarioDescription(serverScenario) : t('diagnostics.liveServer') }}</dd>

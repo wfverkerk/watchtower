@@ -119,23 +119,23 @@ function finishMatch() {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
     </button>
     <TeamScore :team="teams[0]" side="home" :points="scores[0]?.points ?? 0" :fouls="teamFouls[teams[0].id] ?? 0" :notifications="scoreNotifications.filter((item) => item.teamId === teams[0].id)" :read-only="readOnly" @color-change="(id, color) => emit('team-color-change', id, color)" @notification-end="removeNotification" />
-    <div class="score-middle flex min-w-0 flex-col items-center gap-[3px]">
+    <div class="score-middle flex min-w-0 flex-col items-center gap-0.5">
       <div class="score-status flex flex-wrap items-center justify-center gap-1">
-        <span class="live-pill inline-flex items-center gap-1.5 rounded-[20px] border border-line px-2 py-[5px] text-[8px] font-bold tracking-[0.8px] text-muted [&.active]:border-[#9f6048] [&.active]:bg-[#422d28] [&.active]:text-[#ffe3d7]" :class="{ active: gameStarted }">
-          <span class="size-[5px] rounded-full bg-[#c6c4bd] [.active_&]:bg-orange [.active_&]:shadow-[0_0_0_3px_#f26a3620]"></span>{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
+        <span class="live-pill inline-flex items-center gap-1.5 rounded-3xl border border-line px-2 py-1 text-3xs font-bold tracking-[0.8px] text-muted [&.active]:border-[#9f6048] [&.active]:bg-[#422d28] [&.active]:text-[#ffe3d7]" :class="{ active: gameStarted }">
+          <span class="size-1.5 rounded-full bg-[#c6c4bd] [.active_&]:bg-orange [.active_&]:shadow-[0_0_0_3px_#f26a3620]"></span>{{ t(matchFinished ? 'statistics.finished' : gameStarted ? 'scoreboard.live' : 'scoreboard.ready') }}
         </span>
       </div>
       <div v-if="periodText" ref="periodControl" class="period-control">
         <button
           v-if="!readOnly"
           ref="periodToggle"
-          class="score-period font-display text-[34px] leading-none font-bold text-ink"
+          class="score-period font-display text-3xl leading-none font-bold text-ink"
           type="button"
           :aria-expanded="periodPopoverOpen ? 'true' : 'false'"
           aria-controls="period-score-popover"
           @click="periodPopoverOpen = !periodPopoverOpen"
         >{{ periodText }}</button>
-        <span v-else class="score-period font-display text-[34px] leading-none font-bold text-ink">{{ periodText }}</span>
+        <span v-else class="score-period font-display text-3xl leading-none font-bold text-ink">{{ periodText }}</span>
 
         <div
           v-if="periodPopoverOpen"
@@ -177,13 +177,13 @@ function finishMatch() {
             <span v-for="line in startLabelLines" :key="line">{{ line }}</span>
           </span>
         </button>
-        <button v-if="!mockupLabels && period !== 0 && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('next-period')">
+        <button v-if="!mockupLabels && period !== 0 && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('next-period')">
           {{ t(period !== undefined && period >= regulationPeriods(youth) ? 'scoreboard.nextOvertime' : 'scoreboard.nextPeriod') }}
         </button>
-        <button v-if="!mockupLabels && canFinishMatch && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('finish-match')">
+        <button v-if="!mockupLabels && canFinishMatch && !matchFinished" class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('finish-match')">
           {{ t('statistics.finishMatch') }}
         </button>
-        <button v-if="canStartNewMatch" class="new-match-button border-0 bg-transparent p-0 text-[10px] whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('new-match')">
+        <button v-if="canStartNewMatch" class="new-match-button border-0 bg-transparent p-0 text-2xs whitespace-nowrap text-[#77756e] underline decoration-auto underline-offset-2" type="button" @click="emit('new-match')">
           {{ t('teamSetup.newGame') }}
         </button>
       </template>

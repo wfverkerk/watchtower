@@ -174,13 +174,14 @@ describe('statistics database authorization', () => {
       created.match_id, viewer, localId, privatePlayer.id,
     ])).rejects.toThrow('Team access')
     await db.query('select public.save_match_scorer_snapshot($1, 1, 0, $2)', [created.match_id, snapshot])
-    await db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, outsider])
+    await expect(db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, outsider]))
+      .rejects.toThrow('Only the scorer')
     await expect(db.query("select public.statistics_history('x12-1')")).rejects.toThrow('No access')
     await asUser(viewer)
     const changed = (await db.query<{ history: { trackerId: string }[] }>(
       "select public.statistics_history('x12-1') history",
     )).rows[0].history
-    expect(changed[0].trackerId).toBe(outsider)
+    expect(changed[0].trackerId).toBe(viewer)
   }, 30_000)
 
   it('allows joining a future game and enforces close permissions', async () => {
@@ -498,6 +499,13 @@ describe('statistics database authorization', () => {
     )).rows[0].count).toBe(1)
     await asUser(viewer)
     await expect(db.query('select public.transfer_match_scorer($1)', [legacy])).rejects.toThrow('not possible')
+    await db.query('select public.save_match_scorer_snapshot($1, 1, 0, $2)', [legacy, snapshot])
+    await expect(db.query("select public.statistics_finish_match($1, 'x12-1', $2)", [legacy, viewer]))
+      .rejects.toThrow('Only the scorer')
+    await db.exec(`reset role; update public.shared_matches set finished_at = now() where id = '${legacy}';`)
+    await asUser(viewer)
+    await expect(db.query('select public.match_select_official_scorer($1, $2)', [legacy, viewer]))
+      .rejects.toThrow('Only the scorer')
 
     await asUser(coach)
     const matchId = await create()

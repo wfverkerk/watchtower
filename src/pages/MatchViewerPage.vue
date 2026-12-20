@@ -99,7 +99,7 @@ onUnmounted(() => {
 <template>
   <section class="viewer-page grid gap-2.5">
     <div class="viewer-bar flex flex-wrap items-center justify-end gap-2">
-      <span class="viewer-badge rounded-full bg-[#f26a3620] px-2.5 py-1 text-[11px] font-bold text-ink" role="status">
+      <span class="viewer-badge rounded-full bg-[#f26a3620] px-2.5 py-1 text-xs font-bold text-ink" role="status">
         {{ t('roles.viewing') }}<template v-if="match && match.scorerId && scorerName"> · {{ t('roles.scorerIs', { name: scorerName }) }}</template>
       </span>
     </div>

@@ -56,14 +56,14 @@ function chooseColor(teamId: string, color: string) {
           <span v-if="side === 'home' && fouls >= 5" class="foul-marker" role="img" :aria-label="t('scoreboard.teamFoulLimit')" :title="t('scoreboard.teamFoulLimit')"></span>
           <span
             v-if="teamLabel"
-            class="team-name w-auto max-w-full rounded-[5px] border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink"
+            class="team-name w-auto max-w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink"
             :aria-label="t(side === 'home' ? 'scoreboard.homeName' : 'scoreboard.awayName')"
           >{{ teamLabel }}</span>
           <span v-if="side === 'away' && fouls >= 5" class="foul-marker" role="img" :aria-label="t('scoreboard.teamFoulLimit')" :title="t('scoreboard.teamFoulLimit')"></span>
         </div>
       </div>
       <div class="score-row flex max-w-full items-center justify-center gap-2.5 max-sm:gap-1.5">
-        <div class="score-value relative mt-px font-display text-[64px] leading-none max-sm:text-[clamp(42px,12vw,58px)]">
+        <div class="score-value relative mt-px font-display text-6xl leading-none max-sm:text-[clamp(2.625rem,12vw,3.625rem)]">
           <strong>{{ points }}</strong>
           <span v-for="notification in notifications" :key="notification.id" class="score-increment absolute bottom-[60%] left-full z-1 text-base font-bold text-orange" :class="{ '!left-auto !right-full !text-blue': side === 'away' }" aria-hidden="true" @animationend="emit('notification-end', notification.id)">+{{ notification.value }}</span>
         </div>
