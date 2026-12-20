@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 type CountedValue = { value: string; uses: number }
 
@@ -61,6 +61,7 @@ const colorQuery = ref('')
 const frequentlyUsedColors = colors.filter(({ uses }) => uses > 1)
 const purpleHazeColors = new Set([
   '#120b0f99',
+  '#18101a',
   '#211923',
   '#2a1f2d',
   '#34272f',
@@ -147,13 +148,13 @@ const colorGroups = computed(() => {
 })
 
 const tokens = [
-  { name: 'Merk oranje', token: '--orange', light: '#f26a36', dark: '#f27b4f', use: 'Acties, focus en merkaccenten' },
-  { name: 'Merk blauw', token: '--blue', light: '#5d72d9', dark: '#8292f2', use: 'Informatie en secundaire accenten' },
-  { name: 'Tekst', token: '--ink', light: '#242323', dark: '#eceef2', use: 'Koppen, labels en hoofdtekst' },
-  { name: 'Gedempte tekst', token: '--muted', light: '#85827b', dark: '#a0a6b2', use: 'Hulptekst en ondersteunende labels' },
-  { name: 'Lijn', token: '--line', light: '#eeece7', dark: '#343943', use: 'Randen en scheidingen' },
-  { name: 'Paneel', token: '--panel', light: '#ffffff', dark: '#20232b', use: 'Kaarten, velden en dialogen' },
-  { name: 'Pagina', token: '--page', light: '#f7f6f3', dark: '#17191f', use: 'Algemene pagina-achtergrond' },
+  { name: 'Merk oranje', token: '--orange', value: '#f27b4f', use: 'Acties, focus en merkaccenten' },
+  { name: 'Merk blauw', token: '--blue', value: '#5cc8ff', use: 'Informatie en secundaire accenten' },
+  { name: 'Tekst', token: '--ink', value: '#ffffff', use: 'Koppen, labels en hoofdtekst' },
+  { name: 'Gedempte tekst', token: '--muted', value: '#89808e', use: 'Hulptekst en ondersteunende labels' },
+  { name: 'Lijn', token: '--line', value: '#574d68', use: 'Randen en scheidingen' },
+  { name: 'Paneel', token: '--panel', value: '#2a1f2d', use: 'Kaarten, velden en dialogen' },
+  { name: 'Pagina', token: '--page', value: '#18101a', use: 'Purple Haze canvas-achtergrond' },
 ]
 
 const fonts = [
@@ -286,13 +287,8 @@ const navigation = [
 ]
 
 const activeSection = ref('overzicht')
-const dark = ref(document.documentElement.dataset.theme === 'dark')
 const copied = ref('')
 let copiedTimer: ReturnType<typeof setTimeout> | undefined
-
-watch(dark, (value) => {
-  document.documentElement.dataset.theme = value ? 'dark' : 'light'
-})
 
 function selectSection(id: string) {
   activeSection.value = id
@@ -327,9 +323,6 @@ async function copy(value: string) {
       <div class="flex items-center gap-2">
         <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./dev">Componenten</a>
         <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./">Naar de app</a>
-        <button class="rounded-md border border-line bg-page px-3 py-2 text-xs font-bold text-ink" type="button" @click="dark = !dark">
-          {{ dark ? 'Licht' : 'Donker' }}
-        </button>
       </div>
     </header>
 
@@ -342,7 +335,7 @@ async function copy(value: string) {
             :key="item.id"
             type="button"
             class="flex w-full items-center justify-between rounded-lg border-0 px-2.5 py-2.5 text-left text-xs font-semibold text-muted hover:bg-page hover:text-ink"
-            :class="{ 'bg-[#fff1ea] text-[#a84420] dark:bg-[#38251f] dark:text-[#ffad86]': activeSection === item.id }"
+            :class="{ 'bg-[#38251f] text-[#ffad86]': activeSection === item.id }"
             @click="selectSection(item.id)"
           >
             {{ item.label }}
@@ -385,7 +378,7 @@ async function copy(value: string) {
                 <p class="mt-5 mb-0 font-display text-4xl font-bold">48:42</p>
                 <p class="mt-2 mb-0 text-xs text-muted">Groot, direct, scanbaar</p>
               </article>
-              <article class="rounded-xl border border-line bg-[#242323] p-5 text-white dark:bg-[#111318]">
+              <article class="rounded-xl border border-line bg-[#111318] p-5 text-white">
                 <span class="text-[10px] font-bold tracking-[0.1em] text-[#f6a482] uppercase">Contrast</span>
                 <p class="mt-5 mb-0 font-display text-2xl font-bold">Actie vóór decoratie.</p>
                 <p class="mt-2 mb-0 text-xs text-[#c7c8ca]">Warm oranje leidt, blauw informeert.</p>
@@ -400,7 +393,7 @@ async function copy(value: string) {
                 <h2 class="m-0 text-[25px]">Semantisch palet</h2>
               </div>
               <p class="mb-0 max-w-[540px] text-xs leading-5 text-muted">
-                Gebruik CSS-tokens in plaats van losse waarden. Zo blijven licht en donker synchroon.
+                Gebruik de Purple Haze CSS-tokens in plaats van losse waarden.
               </p>
             </div>
 
@@ -412,10 +405,7 @@ async function copy(value: string) {
                 class="style-token-card overflow-hidden rounded-xl border border-line bg-panel p-0 text-left"
                 @click="copy(`var(${token.token})`)"
               >
-                <span class="grid h-20 grid-cols-2">
-                  <span class="grid place-items-center text-[10px] font-bold text-white" :style="{ background: token.light }">Licht</span>
-                  <span class="grid place-items-center text-[10px] font-bold text-white" :style="{ background: token.dark }">Donker</span>
-                </span>
+                <span class="grid h-20 place-items-center text-[10px] font-bold text-white" :style="{ background: token.value }">Purple Haze</span>
                 <span class="block p-4">
                   <span class="flex items-center justify-between gap-2">
                     <strong class="text-xs">{{ token.name }}</strong>
@@ -643,9 +633,9 @@ async function copy(value: string) {
               <article class="rounded-xl border border-line bg-panel p-6">
                 <span class="text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Status</span>
                 <div class="mt-5 flex flex-wrap gap-2">
-                  <span class="rounded-full border border-[#f0c5ad] bg-[#fff8f4] px-2.5 py-1 text-[10px] font-bold text-[#a34320] dark:border-[#684536] dark:bg-[#33251f] dark:text-[#ffb18d]">Open</span>
-                  <span class="rounded-full bg-[#e4f3e7] px-2.5 py-1 text-[10px] font-bold text-[#397f4c] dark:bg-[#34523d] dark:text-[#a9deb4]">Live</span>
-                  <span class="rounded-full bg-[#e9edff] px-2.5 py-1 text-[10px] font-bold text-[#4459b4] dark:bg-[#292f53] dark:text-[#aebaff]">In review</span>
+                  <span class="rounded-full border border-[#684536] bg-[#33251f] px-2.5 py-1 text-[10px] font-bold text-[#ffb18d]">Open</span>
+                  <span class="rounded-full bg-[#34523d] px-2.5 py-1 text-[10px] font-bold text-[#a9deb4]">Live</span>
+                  <span class="rounded-full bg-[#292f53] px-2.5 py-1 text-[10px] font-bold text-[#aebaff]">In review</span>
                   <span class="rounded-full bg-page px-2.5 py-1 text-[10px] font-bold text-muted">Afgelopen</span>
                 </div>
                 <div class="mt-5 flex items-center gap-2 rounded-lg border border-line bg-page p-3 text-xs text-muted">

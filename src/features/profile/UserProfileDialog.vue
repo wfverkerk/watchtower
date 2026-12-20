@@ -4,6 +4,7 @@ import { appLocales, localeFlags, localeLabels, type AppLocale } from '../../i18
 import { useLocale } from '../../i18n/useLocale'
 import type { UserProfile } from '../../services/userProfile'
 import type { ZoebasTeam } from '../../services/zoebasTeams'
+import type { ConnectionState } from '../../composables/useSupabaseConnection'
 import ResponsiveSheet from '../../ui/ResponsiveSheet.vue'
 import AppButton from '../../ui/AppButton.vue'
 
@@ -11,14 +12,14 @@ const props = defineProps<{
   profile: UserProfile | null
   teams: ZoebasTeam[]
   error: string
-  theme: 'light' | 'dark'
+  connection: ConnectionState
+  connectionLabel: string
 }>()
 
 const emit = defineEmits<{
   cancel: []
   save: [profile: UserProfile]
   localeChange: [locale: AppLocale]
-  themeChange: [theme: 'light' | 'dark']
   reset: []
 }>()
 
@@ -92,28 +93,6 @@ function save() {
           </label>
         </fieldset>
 
-        <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
-          <legend class="mb-1.5 text-[11px] font-semibold text-ink">{{ t('userProfile.appearance') }}</legend>
-          <label v-for="option in (['light', 'dark'] as const)" :key="option" class="profile-language-option ui-selection-label">
-            <input
-              class="sr-only"
-              type="radio"
-              name="profile-theme"
-              :value="option"
-              :checked="theme === option"
-              @change="emit('themeChange', option)"
-            >
-            <svg v-if="option === 'light'" class="profile-theme-icon size-4 fill-none stroke-current" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-            </svg>
-            <svg v-else class="profile-theme-icon size-4 fill-none stroke-current" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-            </svg>
-            <span>{{ t(option === 'light' ? 'userProfile.light' : 'userProfile.dark') }}</span>
-          </label>
-        </fieldset>
-
         <label v-if="profile" class="profile-screen-setting flex items-start gap-2 text-[11px] text-ink [&_input]:mt-px [&_input]:accent-orange">
           <input v-model="keepScreenAwake" type="checkbox">
           <span class="grid gap-[3px] [&_small]:text-[11px] [&_small]:leading-[1.4] [&_small]:text-muted">
@@ -136,6 +115,15 @@ function save() {
           </label>
           <small class="basis-full text-[11px] leading-[1.4] text-muted">{{ t('userProfile.expertModeHint') }}</small>
         </fieldset>
+
+        <div v-if="profile" class="profile-connection-status flex items-center gap-2 rounded-lg border border-line bg-page px-3 py-2.5" role="status" aria-live="polite">
+          <span
+            class="size-2 shrink-0 rounded-full bg-[#aaa89f]"
+            :class="connection === 'online' ? '!bg-[#3a9d4a]' : connection === 'offline' ? '!bg-[#c65a51]' : ''"
+            aria-hidden="true"
+          ></span>
+          <span class="text-xs text-ink">{{ connectionLabel }}</span>
+        </div>
 
         <p class="profile-install-note m-0 text-[11px] leading-[1.4] text-muted">{{ t('userProfile.installStorageNote') }}</p>
 

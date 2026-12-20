@@ -124,8 +124,8 @@ const {
       </div>
 
       <footer class="team-setup-footer mt-3.5 flex justify-end gap-2">
-        <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-[#faf9f7] px-[15px] text-xs font-bold text-[#66645e] dark:bg-control dark:text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
-        <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-[#faf9f7] px-[15px] text-xs font-bold text-[#66645e] dark:bg-control dark:text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
+        <button v-if="rosterProfile" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="emit('cancel')">{{ t('teamSetup.cancel') }}</button>
+        <button v-else-if="step > 0" class="team-setup-secondary min-h-[42px] rounded-[8px] border border-line bg-control px-[15px] text-xs font-bold text-ink" type="button" :disabled="jerseySaving" @click="step--">{{ t('teamSetup.back') }}</button>
         <button v-if="rosterProfile" class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving || jerseyLoading" @click="saveRoster">{{ t('teamSetup.saveAndContinue') }}</button>
         <button v-else class="team-setup-primary ui-wizard-primary" type="button" :disabled="!canAdvance || jerseySaving" @click="advance">{{ t(step === steps.length - 1 ? 'teamSetup.saveAndContinue' : 'teamSetup.next') }}</button>
       </footer>

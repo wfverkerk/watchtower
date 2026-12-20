@@ -1,10 +1,4 @@
-<script lang="ts">
-let activeSheetCount = 0
-let originalBodyOverflow = ''
-</script>
-
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
 import BaseDialog from './BaseDialog.vue'
 import DialogHeader from './DialogHeader.vue'
 
@@ -20,17 +14,6 @@ withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ close: [] }>()
-
-onMounted(() => {
-  if (activeSheetCount === 0) originalBodyOverflow = document.body.style.overflow
-  activeSheetCount += 1
-  document.body.style.overflow = 'hidden'
-})
-
-onBeforeUnmount(() => {
-  activeSheetCount = Math.max(0, activeSheetCount - 1)
-  if (activeSheetCount === 0) document.body.style.overflow = originalBodyOverflow
-})
 </script>
 
 <template>

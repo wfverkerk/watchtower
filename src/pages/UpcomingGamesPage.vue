@@ -18,6 +18,7 @@ import { useScheduleSessionActions } from '../composables/useScheduleSessionActi
 import type { MatchSession } from '../services/sharedMatch'
 import { loadScheduleTab, saveScheduleTab } from '../services/scheduleTab'
 import { trackUsage } from '../services/usageAnalytics'
+import type { ConnectionState } from '../composables/useSupabaseConnection'
 
 export type OpenPracticeGame = { homeTeam: string; awayTeam: string; awayClub?: string | null; homeScore: number; awayScore: number; startTime: string }
 
@@ -26,6 +27,8 @@ const props = defineProps<{
   hasCurrentGame: boolean
   displayName: string
   profileInitial?: string
+  connection?: ConnectionState
+  connectionLabel?: string
   currentMatchId: string | null
   practiceGame?: OpenPracticeGame | null
   view?: 'upcoming' | 'history'
@@ -39,6 +42,7 @@ const emit = defineEmits<{
   settings: []
 }>()
 const { t, locale } = useLocale()
+const profileConnectionLabel = computed(() => props.connectionLabel ?? t('app.connectionChecking'))
 // The game whose role is being chosen. Without a session nobody has started it yet; a viewer then opens the session without a scorer.
 const zoebasClubName = 'Zoebas'
 const serverScenario = activeServerScenario()
@@ -176,8 +180,13 @@ function loggingStartedLabel(game: ScheduleGame) {
           </button>
         </div>
       </div>
-      <button class="avatar grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="t('app.profile')" :title="t('app.profile')" @click="emit('settings')">
+      <button class="avatar relative grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="`${t('app.profile')}. ${profileConnectionLabel}`" :title="`${t('app.profile')} · ${profileConnectionLabel}`" @click="emit('settings')">
         {{ profileInitial || '?' }}
+        <span
+          class="profile-connection-dot absolute -right-px -top-px size-2 rounded-full bg-[#aaa89f]"
+          :class="connection === 'online' ? '!bg-[#3a9d4a]' : connection === 'offline' ? '!bg-[#c65a51]' : ''"
+          aria-hidden="true"
+        ></span>
       </button>
     </div>
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>

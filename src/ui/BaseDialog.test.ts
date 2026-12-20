@@ -22,6 +22,7 @@ function press(key: string, shiftKey = false) {
 afterEach(() => {
   for (const app of apps.splice(0)) app.unmount()
   document.body.replaceChildren()
+  document.body.style.overflow = ''
   vi.restoreAllMocks()
 })
 
@@ -113,5 +114,17 @@ describe('dialog accessibility', () => {
     overlay.click()
     press('Escape')
     expect(close).toHaveBeenCalledTimes(2)
+  })
+
+  it('locks page scrolling while a modal is open and restores it after closing', async () => {
+    document.body.style.overflow = 'auto'
+    const open = ref(true)
+    mount(() => open.value ? h(BaseDialog, { label: 'Modal' }) : h('div'))
+
+    await nextTick()
+    expect(document.body.style.overflow).toBe('hidden')
+    open.value = false
+    await nextTick()
+    expect(document.body.style.overflow).toBe('auto')
   })
 })

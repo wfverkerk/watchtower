@@ -295,7 +295,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   UserProfileDialog: {
     profile: { displayName: 'Milan', locale: 'nl', expertMode: false, keepScreenAwake: true },
     teams: [{ id: 'x12', name: 'Zoebas X12-1', sourceTeamId: 'source-1', playerNames: [] }],
-    error: '', theme: 'light',
+    error: '',
   },
   AppButton: { variant: 'primary' },
   AppCard: { title: 'Kaarttitel' },
@@ -441,7 +441,6 @@ const selectedName = ref(componentItems.value.some(({ name }) => name === reques
   ? requestedComponent!
   : 'AppButton')
 const activeSceneIndex = ref(0)
-const dark = ref(document.documentElement.dataset.theme === 'dark')
 const previewError = ref('')
 
 const filteredItems = computed(() => {
@@ -549,10 +548,6 @@ watch(selectedName, () => {
 watch(activeSceneIndex, () => {
   previewError.value = ''
 })
-watch(dark, (value) => {
-  document.documentElement.dataset.theme = value ? 'dark' : 'light'
-})
-
 function selectComponent(name: string) {
   selectedName.value = name
   const url = new URL(window.location.href)
@@ -574,9 +569,6 @@ function selectComponent(name: string) {
       <div class="flex items-center gap-2">
         <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./style">Stijlgids</a>
         <a class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page" href="./">Naar de app</a>
-        <button class="rounded-md border border-line bg-page px-3 py-2 text-xs font-bold text-ink" type="button" @click="dark = !dark">
-          {{ dark ? 'Licht' : 'Donker' }}
-        </button>
       </div>
     </header>
 
@@ -602,7 +594,7 @@ function selectComponent(name: string) {
               :key="item.name"
               type="button"
               class="dev-component-link flex w-full items-center justify-between rounded-lg border-0 px-2.5 py-2 text-left text-xs font-semibold text-muted hover:bg-page hover:text-ink"
-              :class="{ 'bg-[#fff1ea] text-[#a84420] dark:bg-[#38251f] dark:text-[#ffad86]': selected.name === item.name }"
+              :class="{ 'bg-[#38251f] text-[#ffad86]': selected.name === item.name }"
               @click="selectComponent(item.name)"
             >
               <span class="truncate">{{ item.name }}</span>
@@ -647,12 +639,12 @@ function selectComponent(name: string) {
             </button>
           </div>
 
-          <section class="mt-6 overflow-hidden rounded-xl border border-line bg-[#eeece8] shadow-[0_14px_40px_rgba(28,27,24,0.07)] dark:bg-[#111318]">
+          <section class="mt-6 overflow-hidden rounded-xl border border-line bg-[#111318] shadow-[0_14px_40px_rgba(0,0,0,0.18)]">
             <div class="flex h-10 items-center justify-between border-b border-line bg-panel px-4">
               <span class="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Live preview</span>
               <span class="text-[10px] text-muted">{{ activeScene.label }}</span>
             </div>
-            <div class="dev-preview-stage relative min-h-[440px] overflow-auto p-10" data-theme-preview>
+            <div class="dev-preview-stage relative min-h-[440px] overflow-auto p-10">
               <div
                 class="dev-preview-surface relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
                 :class="{ 'app-shell scoring-live': scoringPreview, 'dev-action-preview': narrowScoringPreview }"
@@ -700,7 +692,7 @@ function selectComponent(name: string) {
   padding: 0;
   border-radius: 0;
   box-shadow: none;
-  background: #2a1f2d;
+  background: var(--page);
 }
 
 .dev-preview-surface.dev-action-preview {

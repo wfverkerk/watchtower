@@ -65,37 +65,6 @@ try {
   userProfileOpen.value = true
 }
 
-type Theme = 'light' | 'dark'
-
-const themeStorageKey = 'watchtower-theme'
-
-function loadTheme(): Theme {
-  try {
-    return window.localStorage.getItem(themeStorageKey) === 'dark' ? 'dark' : 'light'
-  } catch (error) {
-    console.error('Failed to load saved theme.', error)
-    return 'light'
-  }
-}
-
-const theme = ref<Theme>(loadTheme())
-let savedTheme = theme.value
-
-function applyTheme() {
-  document.documentElement.dataset.theme = theme.value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute(
-    'content',
-    theme.value === 'dark' ? '#17191f' : '#f7f6f3',
-  )
-}
-
-applyTheme()
-
-function previewTheme(value: Theme) {
-  theme.value = value
-  applyTheme()
-}
-
 const {
   game,
   selectedTeamId,
@@ -165,7 +134,6 @@ const {
   cancelLineupEdit,
   markMatchFinished,
   finishLocalMatch,
-  stopScoring,
   joinSharedMatch,
 } = useGameSession(computed(() => userProfile.value?.expertMode ?? false))
 const hasCurrentGame = computed(() => {
@@ -299,11 +267,6 @@ async function joinSession(id: string, side: 'home' | 'away' = 'home', scheduled
 async function finishCurrentMatch() {
   if (matchLink.value) statisticsOpen.value = true
   else if (window.confirm(t('sessions.finishLocalConfirm')) && await finishLocalMatch()) showThankYou(true)
-}
-
-async function stopCurrentScoring() {
-  if (!window.confirm(t('roles.stopScoringConfirm'))) return
-  if (await stopScoring()) homeOpen.value = true
 }
 
 // The thank-you screen covers the page the scorer finished on and ends on the games overview.
@@ -441,8 +404,6 @@ function saveUserPreferences(profile: UserProfile) {
   try {
     saveLocale(profile.locale)
     persistUserProfile(profile)
-    window.localStorage.setItem(themeStorageKey, theme.value)
-    savedTheme = theme.value
     userProfile.value = profile
     locale.value = profile.locale
     userProfileOpen.value = false
@@ -460,7 +421,6 @@ function previewProfileLocale(value: UserProfile['locale']) {
 function cancelUserProfileEdit() {
   userProfileOpen.value = false
   if (userProfile.value) locale.value = userProfile.value.locale
-  previewTheme(savedTheme)
 }
 
 async function resetApp() {
@@ -499,7 +459,13 @@ watch(locale, (value) => {
           <span class="size-[7px] rounded-full bg-[#56a574]" :class="matchLink || matchSyncStatus !== 'local' ? `sync-dot-${matchSyncStatus}` : ''"></span>
           {{ matchLink || matchSyncStatus !== 'local' ? t(`sync.status.${matchSyncStatus}`) : t('app.savedLocally') }}
         </span>
-        <button class="avatar grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')" :title="t('app.profile')" @click="userProfileOpen = true">          {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
+        <button class="avatar relative grid size-[31px] cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-[29px] max-xs:shrink-0 max-xs:basis-[29px]" type="button" :aria-label="`${userProfile?.name ? `${t('app.profile')}: ${userProfile.name}` : t('app.profile')}. ${connectionLabel}`" :title="`${t('app.profile')} · ${connectionLabel}`" @click="userProfileOpen = true">
+          {{ userProfile?.name.trim().charAt(0).toLocaleUpperCase() || '?' }}
+          <span
+            class="profile-connection-dot absolute -right-px -top-px size-2 rounded-full bg-[#aaa89f]"
+            :class="connection === 'online' ? '!bg-[#3a9d4a]' : connection === 'offline' ? '!bg-[#c65a51]' : ''"
+            aria-hidden="true"
+          ></span>
         </button>
       </div>
     </header>
@@ -522,11 +488,11 @@ watch(locale, (value) => {
       :profile="userProfile"
       :teams="teamCatalog"
       :error="userProfileError"
-      :theme="theme"
+      :connection="connection"
+      :connection-label="connectionLabel"
       @cancel="cancelUserProfileEdit"
       @save="saveUserPreferences"
       @locale-change="previewProfileLocale"
-      @theme-change="previewTheme"
       @reset="resetApp"
     />
 
@@ -573,6 +539,8 @@ watch(locale, (value) => {
       :view="scheduleView"
       :display-name="userProfile.name"
       :profile-initial="userProfile.name.trim().charAt(0).toLocaleUpperCase() || '?'"
+      :connection="connection"
+      :connection-label="connectionLabel"
       :current-match-id="matchLink?.matchId ?? null"
       @resume="homeOpen = false"
       @join="joinSession"
@@ -583,7 +551,7 @@ watch(locale, (value) => {
     />
 
     <TeamSetupDialog
-      v-else-if="userProfile && teamSetupOpen && !teamSetupInitializing && !statisticsOpen && !rosterEditing"
+      v-else-if="userProfile && !userProfileOpen && teamSetupOpen && !teamSetupInitializing && !statisticsOpen && !rosterEditing"
       :profiles="teamProfiles"
       :selected-profile-ids="selectedTeamProfileIds"
       :catalog-teams="teamCatalog"
@@ -737,26 +705,6 @@ watch(locale, (value) => {
       @toggle="toggleDraftCourtPlayer"
     />
     </template>
-
-    <footer class="app-footer flex items-center justify-between gap-3 pt-[22px] pb-[30px] text-[9px] text-[#aaa89f] max-xs:items-end">
-      <div class="footer-copy flex items-center gap-2 max-xs:flex-wrap max-xs:gap-[5px]"><span class="footer-ball text-[11px] text-orange">◉</span> {{ t('app.footer') }} <span>·</span> Watchtower</div>
-      <button
-        v-if="game.gameStarted && !teamSetupOpen && !userProfileOpen && !rosterEditing && !statisticsOpen"
-        class="new-match-button"
-        type="button"
-        :disabled="!rosterEditProfile"
-        :title="t('scoreboard.editPlayersHint')"
-        @click="openRosterEditor"
-      >{{ t('scoreboard.editPlayers') }}</button>
-      <button
-        v-if="matchLink && !matchLink.finished && !teamSetupOpen && !userProfileOpen && !rosterEditing && !statisticsOpen"
-        class="new-match-button"
-        type="button"
-        :disabled="matchSyncStatus !== 'synced'"
-        @click="stopCurrentScoring"
-      >{{ t('roles.stopScoring') }}</button>
-      <span class="connection-indicator ml-auto flex items-center gap-2"><span class="connection-label whitespace-nowrap text-[11px] text-[#aaa89f]">{{ connectionLabel }}</span><span class="connection-status size-[0.9em] shrink-0 rounded-full bg-[#aaa89f]" :class="connection === 'online' ? 'is-online !bg-[#3a9d4a]' : connection === 'offline' ? 'is-offline !bg-[#c65a51]' : ''" role="status" :aria-label="connectionLabel"></span></span>
-    </footer>
 
     <nav v-if="navigationVisible" class="app-tab-bar" :aria-label="t('app.primaryNavigation')">
       <button

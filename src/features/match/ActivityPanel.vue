@@ -119,13 +119,13 @@ function actionIconClass(action: GameAction) {
         <button v-if="!readOnly" class="text-button activity-undo whitespace-nowrap" :disabled="!canUndo" @click="emit('undo')">
           <span aria-hidden="true">↶</span><span class="activity-undo-label m-0 text-inherit align-baseline">{{ t('app.undo') }}</span>
         </button>
-        <span class="activity-mark grid size-6 place-items-center rounded-full border border-[#eeece7] text-xs text-[#a09e97] dark:border-line" aria-hidden="true">↗</span>
+        <span class="activity-mark grid size-6 place-items-center rounded-full border border-line text-xs text-muted" aria-hidden="true">↗</span>
       </div>
     </div>
 
     <TransitionGroup v-show="activityItems.length" tag="div" name="activity" class="activity-list mt-[13px] max-h-[400px] min-h-[176px] overflow-y-auto">
       <template v-for="entry in activityItems" :key="`${entry.kind}-${entry.kind === 'action' ? entry.item.action.id : entry.item.id}`">
-      <div v-if="entry.kind === 'action'" class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :class="{ 'activity-away': entry.item.action.teamId === teams[1]?.id, 'activity-linked-score': !!entry.item.assistName }" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
+      <div v-if="entry.kind === 'action'" class="activity-row flex min-h-11 items-center gap-2 border-b border-[#30343c]" :class="{ 'activity-away': entry.item.action.teamId === teams[1]?.id, 'activity-linked-score': !!entry.item.assistName }" :style="{ '--activity-color': teams.find((team) => team.id === entry.item.action.teamId)?.color ?? 'var(--muted)' }">
         <template v-for="item in [entry.item]" :key="item.action.id">
         <span class="activity-dot size-[7px] shrink-0 rounded-full bg-[var(--activity-color,var(--muted))]"></span>
         <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md font-display text-[10px] font-bold" :class="[actionIconClass(item.action), { 'activity-missed-icon': item.action.type === 'missed_shot' }]" aria-hidden="true">{{ actionIcon(item.action) }}</span>
@@ -169,7 +169,7 @@ function actionIconClass(action: GameAction) {
 
 
       </div>
-      <div v-else class="activity-row flex min-h-11 items-center gap-2 border-b border-[#f1efeb] dark:border-[#30343c]" :class="{ 'activity-period': entry.item.type !== 'substitution' }" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">
+      <div v-else class="activity-row flex min-h-11 items-center gap-2 border-b border-[#30343c]" :class="{ 'activity-period': entry.item.type !== 'substitution' }" :style="{ '--activity-color': entry.item.type === 'substitution' ? teams[0]?.color : 'var(--muted)' }">
         <span class="activity-dot size-[7px] shrink-0 rounded-full" :class="entry.item.type === 'substitution' ? 'bg-[var(--activity-color)]' : 'bg-orange'"></span>
         <span class="activity-action-icon grid size-[22px] shrink-0 place-items-center rounded-md bg-[#f2f1ed] font-display text-[10px] font-bold text-[#77756f]" aria-hidden="true">{{ entry.item.type === 'substitution' ? 'SUB' : '◷' }}</span>
         <div class="activity-description flex min-w-0 flex-1 flex-col gap-0.5 [&_span]:text-[9px] [&_span]:text-[#97958e]">
@@ -206,7 +206,7 @@ function actionIconClass(action: GameAction) {
       <span class="text-[8px] font-bold tracking-[0.8px] text-[#78bb8b]">{{ t('activity.live') }}</span>
     </div>
     <div v-if="!hideStats" class="team-stats mt-2.5">
-      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-[34px] items-center justify-between gap-2.5 border-b border-[#f2f1ed] dark:border-[#30343c]">
+      <div v-for="team in teams" :key="team.id" class="team-stat-row flex min-h-[34px] items-center justify-between gap-2.5 border-b border-[#30343c]">
         <div class="team-stat-name flex min-w-0 items-center gap-[7px]">
           <span class="team-dot size-[7px] shrink-0 rounded-full bg-[var(--team-color)]" :style="{ '--team-color': team.color }"></span>
           <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[9px] font-semibold text-[#5c5a54]">{{ displayTeamName(team) }}</strong>
@@ -247,30 +247,30 @@ function actionIconClass(action: GameAction) {
   background: #fff8f4;
 }
 
-:root[data-theme='dark'] .activity-edit {
+.activity-edit {
   border-color: var(--line);
   background: var(--control);
 }
 
-:root[data-theme='dark'] .activity-edit:hover {
+.activity-edit:hover {
   background: var(--hover);
 }
 
-:root[data-theme='dark'] .activity-panel .activity-row {
+.activity-panel .activity-row {
   border-color: #30343c;
 }
 
-:root[data-theme='dark'] .activity-panel .assist-attribution {
+.activity-panel .assist-attribution {
   color: #c7a6df;
 }
 
-:root[data-theme='dark'] .activity-panel .activity-coach-marker {
+.activity-panel .activity-coach-marker {
   color: #ffad86;
   background: #422d28;
 }
 
-:root[data-theme='dark'] .activity-panel .empty-state,
-:root[data-theme='dark'] .activity-panel .empty-state strong {
+.activity-panel .empty-state,
+.activity-panel .empty-state strong {
   color: var(--muted);
 }
 
@@ -282,7 +282,7 @@ function actionIconClass(action: GameAction) {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: #2a1f2d;
+  background: var(--page);
 }
 
 .scoring-live .activity-panel .section-title {
@@ -292,7 +292,7 @@ function actionIconClass(action: GameAction) {
   min-height: 52px;
   padding: 12px 20px;
   border-bottom: 0;
-  background: #2a1f2d;
+  background: var(--page);
 }
 
 .scoring-live .activity-panel .section-title > div:first-child {
@@ -315,7 +315,7 @@ function actionIconClass(action: GameAction) {
 }
 
 .scoring-live .activity-panel .text-button {
-  color: #e8e1ef;
+  color: var(--ink-soft);
 }
 
 .scoring-live .activity-panel .activity-header-actions {
@@ -354,7 +354,7 @@ function actionIconClass(action: GameAction) {
   height: 50px;
   border: 0;
   border-radius: 10px;
-  color: #2a1f2d !important;
+  color: var(--page) !important;
   background: #f6ae2d;
   font-family: 'Barlow', sans-serif;
   font-size: 24px;
@@ -367,16 +367,16 @@ function actionIconClass(action: GameAction) {
 
 .scoring-live .activity-panel .activity-away .activity-action-icon,
 .scoring-live .activity-panel .activity-away .activity-assist-icon {
-  background: #5cc8ff;
+  background: var(--blue);
 }
 
 .scoring-live .activity-panel .activity-away .timeline-jersey-number {
-  color: #5cc8ff !important;
+  color: var(--blue) !important;
 }
 
 .scoring-live .activity-panel .activity-period .activity-action-icon {
-  color: #2a1f2d;
-  background: #e8e1ef;
+  color: var(--page);
+  background: var(--ink-soft);
 }
 
 .scoring-live .activity-panel .activity-action-description {
@@ -408,7 +408,7 @@ function actionIconClass(action: GameAction) {
 }
 
 .scoring-live .activity-panel .activity-away .activity-assist-link {
-  stroke: #5cc8ff;
+  stroke: var(--blue);
 }
 
 .scoring-live .activity-panel .activity-linked-score .activity-action-description {
@@ -448,7 +448,7 @@ function actionIconClass(action: GameAction) {
   align-items: center;
   gap: 10px;
   margin-left: 30px;
-  color: #e8e1ef;
+  color: var(--ink-soft);
   font-family: 'Barlow', sans-serif;
   font-size: 16px;
 }
@@ -460,7 +460,7 @@ function actionIconClass(action: GameAction) {
   flex: 0 0 34px;
   place-items: center;
   border-radius: 8px;
-  color: #2a1f2d !important;
+  color: var(--page) !important;
   background: #f6ae2d;
   font-family: 'Barlow', sans-serif;
   font-size: 17px !important;
@@ -513,7 +513,7 @@ function actionIconClass(action: GameAction) {
   flex: 0 0 auto;
   padding: 3px 5px;
   border-radius: 4px;
-  color: #2a1f2d !important;
+  color: var(--page) !important;
   background: #db5461;
   font-family: 'Barlow', sans-serif;
   font-size: 14px !important;
@@ -528,7 +528,7 @@ function actionIconClass(action: GameAction) {
 
 .scoring-live .activity-panel .activity-description span,
 .scoring-live .activity-panel time {
-  color: #89808e;
+  color: var(--muted);
   font-family: 'Barlow', sans-serif;
   font-size: 16px;
 }
@@ -538,7 +538,7 @@ function actionIconClass(action: GameAction) {
   height: 50px;
   border-radius: 8px;
   border-color: #f6ca83;
-  color: #2a1f2d;
+  color: var(--page);
   background: #f6ca83;
   font-size: 16px;
   font-weight: 600;
@@ -552,12 +552,12 @@ function actionIconClass(action: GameAction) {
 
 .scoring-live .activity-panel .empty-state {
   min-height: 110px;
-  color: #89808e;
-  background: #2a1f2d;
+  color: var(--muted);
+  background: var(--page);
 }
 
 .scoring-live .activity-panel .empty-state strong {
-  color: #e8e1ef;
+  color: var(--ink-soft);
 }
 
 @media (max-width: 700px) {

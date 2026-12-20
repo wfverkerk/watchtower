@@ -14,7 +14,7 @@ withDefaults(defineProps<{
       ? 'match-sync-primary border-orange bg-orange text-white'
       : variant === 'danger'
         ? 'app-button-danger border-[#c65a51] bg-[#c65a51] text-white'
-        : 'match-sync-secondary border-line bg-page text-ink dark:bg-control'"
+        : 'match-sync-secondary border-line bg-control text-ink'"
   >
     <slot />
   </button>

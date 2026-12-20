@@ -54,6 +54,22 @@ describe('upcoming sessions', () => {
     expect(document.body.querySelector('.practice-open-game')).toBeNull()
   })
 
+  it('shows the database connection indicator on the profile button', () => {
+    app = createApp({ render: () => h(UpcomingGamesPage, {
+      configured: true,
+      hasCurrentGame: false,
+      currentMatchId: null,
+      displayName: 'Scorer',
+      connection: 'offline',
+      connectionLabel: 'Geen verbinding met de online database',
+    }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const profileButton = document.querySelector<HTMLButtonElement>('.avatar')
+    expect(profileButton?.getAttribute('aria-label')).toContain('Geen verbinding met de online database')
+    expect(profileButton?.querySelector('.profile-connection-dot')?.className).toContain('!bg-[#c65a51]')
+  })
+
   it('lists the running practice game of this device as live today and resumes it on tap', async () => {
     const resume = vi.fn()
     app = createApp({ render: () => h(UpcomingGamesPage, {

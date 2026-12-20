@@ -45,7 +45,7 @@ const jersey = computed(() => isFoulCoachId(props.player.id) ? 'C' : (props.play
     :data-selected="selected"
     :aria-pressed="showPressed ? selected : undefined"
   >
-    <span v-if="!noAssist" class="jersey-number grid h-auto w-[30px] flex-[0_0_30px] self-stretch place-items-center rounded-l-[5px] rounded-r-none bg-[#fff0e8] font-display text-xs font-bold text-[#c65a31] dark:bg-[#422d28] dark:text-[#ffad86]">{{ jersey }}</span>
+    <span v-if="!noAssist" class="jersey-number grid h-auto w-[30px] flex-[0_0_30px] self-stretch place-items-center rounded-l-[5px] rounded-r-none bg-[#422d28] font-display text-xs font-bold text-[#ffad86]">{{ jersey }}</span>
     <span class="player-choice-name ml-1.5 min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs leading-[1.15] font-semibold">{{ noAssist ? t('picker.noAssist') : displayPlayerName(player.name) }}</span>
     <FoulMarker v-if="showFouls && !noAssist" :count="foulCount" />
     <slot />

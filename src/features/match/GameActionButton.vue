@@ -24,7 +24,7 @@ withDefaults(defineProps<{
   >
     <span
       class="action-icon font-display text-[15px] font-bold"
-      :class="variant === 'default' || variant === 'missed' ? 'text-white' : 'text-[#2a1f2d]'"
+      :class="variant === 'default' || variant === 'missed' ? 'text-white' : 'text-[var(--page)]'"
     >{{ primary }}</span>
     <span v-if="caption" class="action-caption">{{ caption }}</span>
   </button>
