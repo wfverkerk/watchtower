@@ -2,6 +2,8 @@ import { ref } from 'vue'
 import { messages } from './messages'
 import { isAppLocale, type AppLocale } from './types'
 import { regulationPeriods } from '../domain/gameClock'
+import { copyOverride } from './copyOverrides'
+import { canonicalCopyKey } from './commonCopy'
 
 export const localeStorageKey = 'watchtower-locale-v1'
 
@@ -21,18 +23,21 @@ function getInitialLocale(): AppLocale {
 const currentLocale = ref<AppLocale>(getInitialLocale())
 
 function translate(key: string, params: Record<string, string | number> = {}) {
-  let message: unknown = messages[currentLocale.value]
-  for (const part of key.split('.')) {
-    if (typeof message !== 'object' || message === null || !(part in message)) {
-      message = undefined
-      break
+  let resolvedMessage = copyOverride(currentLocale.value, canonicalCopyKey(key))
+  if (resolvedMessage === undefined) {
+    let message: unknown = messages[currentLocale.value]
+    for (const part of key.split('.')) {
+      if (typeof message !== 'object' || message === null || !(part in message)) {
+        message = undefined
+        break
+      }
+      message = (message as Record<string, unknown>)[part]
     }
-    message = (message as Record<string, unknown>)[part]
-  }
-
-  const resolvedMessage = typeof message === 'string' ? message : key
-  if (typeof message !== 'string') {
-    console.error(`Missing translation: ${currentLocale.value}.${key}`)
+    if (typeof message === 'string') resolvedMessage = message
+    else {
+      console.error(`Missing translation: ${currentLocale.value}.${key}`)
+      resolvedMessage = key
+    }
   }
 
   return resolvedMessage.replace(/\{(\w+)\}/g, (placeholder: string, name: string) =>

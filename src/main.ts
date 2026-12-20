@@ -2,18 +2,31 @@ import { createApp } from 'vue'
 import './style.css'
 import App from './App.vue'
 import { startUsageAnalytics, trackUsage } from './services/usageAnalytics'
+import { loadAppCopyOverrides } from './services/appCopy'
 
 startUsageAnalytics()
+loadAppCopyOverrides()
 
 const isDevRedirect = new URLSearchParams(window.location.search).get('dev') === '1'
 const styleRedirect = new URLSearchParams(window.location.search).get('style') === '1'
 const normalizedPath = window.location.pathname.replace(/\/+$/, '')
 const isDevComponentPage = import.meta.env.DEV
   && (isDevRedirect || normalizedPath.endsWith('/dev'))
+const copyRedirect = new URLSearchParams(window.location.search).get('copy') === '1'
+const isCopyPage = import.meta.env.DEV
+  && (copyRedirect || normalizedPath.endsWith('/copy'))
 const isStyleGuidePage = import.meta.env.DEV
   && (styleRedirect || normalizedPath.endsWith('/style'))
 
-if (isStyleGuidePage) {
+if (isCopyPage) {
+  if (copyRedirect) {
+    window.history.replaceState(null, '', new URL('copy', window.location.href))
+  }
+  document.title = 'Copy · Watchtower'
+  import('./dev/CopyPage.vue').then(({ default: CopyPage }) => {
+    createApp(CopyPage).mount('#app')
+  })
+} else if (isStyleGuidePage) {
   if (styleRedirect) {
     window.history.replaceState(null, '', new URL('style', window.location.href))
   }

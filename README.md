@@ -111,6 +111,17 @@ De UI gebruikt Tailwind CSS 4 via de Vite-plugin.
 Nieuwe migraties worden niet automatisch op productie uitgevoerd. Pas die eerst
 handmatig toe vóór de bijbehorende apprelease.
 
+### Copy beheren
+
+Start de lokale ontwikkelserver en open `/copy` om alle appstrings te bekijken en
+te bewerken. Net als `/dev` en `/style` is deze pagina alleen in development
+beschikbaar en wordt hij niet opgenomen in de productie-app. Engels staat als
+brontaal bovenaan, daarna Nederlands en optioneel de overige talen. Bij iedere
+string toont de informatieknop de bronbestanden en regelnummers waar de key wordt
+gebruikt. Elke taal wordt handmatig aangepast en lokaal in deze browser opgeslagen;
+er worden geen wijzigingen naar Supabase of een vertaalservice verstuurd. Met
+“Restore default” herstel je één key en met “Restore all defaults” alle lokale copy.
+
 ## Gedeeld programma
 
 `sync-zoebas-schedule` synchroniseert het Zoebas-programma vanuit FOYS. Configureer
