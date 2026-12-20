@@ -23,7 +23,7 @@ const side = ref<'home' | 'away' | null>(props.fixedSide ?? null)
     <p class="statistics-hint">{{ t('sessions.pickSide') }}</p>
     <div class="join-side-options grid grid-cols-2 gap-3">
       <button
-        v-for="option in (['home', 'away'] as const)"
+        v-for="option in ['home', 'away'] as const"
         :key="option"
         type="button"
         class="join-side-option ui-team-option"
@@ -41,7 +41,9 @@ const side = ref<'home' | 'away' | null>(props.fixedSide ?? null)
       </button>
     </div>
     <div class="session-actions flex flex-wrap gap-2">
-      <AppButton variant="primary" :disabled="!side" @click="side && emit('confirm', side)">{{ t('sessions.continue') }}</AppButton>
+      <AppButton variant="primary" :disabled="!side" @click="side && emit('confirm', side)">{{
+        t('sessions.continue')
+      }}</AppButton>
       <AppButton @click="emit('cancel')">{{ t('sessions.cancelPick') }}</AppButton>
     </div>
   </div>

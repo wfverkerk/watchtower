@@ -45,10 +45,12 @@ describe('game domain rules', () => {
       makeAction({ id: 'q3-home', type: 'score', teamId: 'home', playerId: 'home-1', value: 1 }),
     ]
 
-    expect(getPeriodScores(game).map((entry) => ({
-      period: entry.period,
-      points: entry.scores.map((score) => score.points),
-    }))).toEqual([
+    expect(
+      getPeriodScores(game).map((entry) => ({
+        period: entry.period,
+        points: entry.scores.map((score) => score.points),
+      })),
+    ).toEqual([
       { period: 1, points: [2, 3] },
       { period: 2, points: [0, 2] },
       { period: 3, points: [1, 0] },
@@ -57,9 +59,16 @@ describe('game domain rules', () => {
 
   it('stores unattributed opponent scores without inventing a player', () => {
     const game = createInitialGameState()
-    game.actions = [1, 2, 3].map((value) => makeAction({
-      id: `away-score-${value}`, type: 'score', teamId: 'away', playerId: null, value, period: 1,
-    }))
+    game.actions = [1, 2, 3].map((value) =>
+      makeAction({
+        id: `away-score-${value}`,
+        type: 'score',
+        teamId: 'away',
+        playerId: null,
+        value,
+        period: 1,
+      }),
+    )
     const restored = parseGameState(game)
     expect(restored.actions).toEqual(game.actions)
     expect(getScore(restored)[1].points).toBe(6)
@@ -71,18 +80,40 @@ describe('game domain rules', () => {
   it('links a rebound to its missed shot and removes it again when no rebound is chosen', () => {
     const ids = ['group-1', 'rebound-1']
     const createId = () => ids.shift() ?? 'unused'
-    const missed: GameAction[] = [makeAction({ id: 'miss-1', type: 'missed_shot', teamId: 'home', playerId: 'home-2', value: 3 })]
+    const missed: GameAction[] = [
+      makeAction({ id: 'miss-1', type: 'missed_shot', teamId: 'home', playerId: 'home-2', value: 3 }),
+    ]
     const withRebound = updateMissedShotPlay(missed, {
-      actionId: 'miss-1', teamId: 'home', otherTeamId: 'away', shooterId: 'home-2', value: 3,
-      rebound: 'home-4', period: 1, createdAt: 2, createId,
+      actionId: 'miss-1',
+      teamId: 'home',
+      otherTeamId: 'away',
+      shooterId: 'home-2',
+      value: 3,
+      rebound: 'home-4',
+      period: 1,
+      createdAt: 2,
+      createId,
     })
     expect(withRebound).toEqual([
       expect.objectContaining({ id: 'miss-1', type: 'missed_shot', groupId: 'group-1' }),
-      expect.objectContaining({ id: 'rebound-1', type: 'offensive_rebound', teamId: 'home', playerId: 'home-4', groupId: 'group-1' }),
+      expect.objectContaining({
+        id: 'rebound-1',
+        type: 'offensive_rebound',
+        teamId: 'home',
+        playerId: 'home-4',
+        groupId: 'group-1',
+      }),
     ])
     const withoutRebound = updateMissedShotPlay(withRebound, {
-      actionId: 'miss-1', teamId: 'home', otherTeamId: 'away', shooterId: 'home-2', value: 3,
-      rebound: 'none', period: 1, createdAt: 3, createId,
+      actionId: 'miss-1',
+      teamId: 'home',
+      otherTeamId: 'away',
+      shooterId: 'home-2',
+      value: 3,
+      rebound: 'none',
+      period: 1,
+      createdAt: 3,
+      createId,
     })
     expect(withoutRebound).toEqual([expect.objectContaining({ id: 'miss-1' })])
     expect(withoutRebound[0].groupId).toBeUndefined()
@@ -91,8 +122,14 @@ describe('game domain rules', () => {
   it('records a rebound by the other team as a defensive rebound without a player', () => {
     let nextId = 0
     const actions = updateMissedShotPlay([], {
-      teamId: 'home', otherTeamId: 'away', shooterId: 'home-1', value: 2,
-      rebound: 'opponent', period: 1, createdAt: 1, createId: () => `id-${++nextId}`,
+      teamId: 'home',
+      otherTeamId: 'away',
+      shooterId: 'home-1',
+      value: 2,
+      rebound: 'opponent',
+      period: 1,
+      createdAt: 1,
+      createId: () => `id-${++nextId}`,
     })
     const restored = parseGameState({ ...createInitialGameState(), actions, gameStarted: true })
     expect(restored.actions[1]).toMatchObject({ type: 'defensive_rebound', teamId: 'away', playerId: null })
@@ -148,13 +185,24 @@ describe('game domain rules', () => {
 
   it('retains the original scoring period when an assist is added later', () => {
     const actions = updateScoringPlay([], {
-      teamId: 'home', scorerId: 'home-1', value: 2, assistPlayerId: null,
-      period: 1, createdAt: 1, createId: () => 'score',
+      teamId: 'home',
+      scorerId: 'home-1',
+      value: 2,
+      assistPlayerId: null,
+      period: 1,
+      createdAt: 1,
+      createId: () => 'score',
     })
     let id = 0
     const edited = updateScoringPlay(actions, {
-      actionId: 'score', teamId: 'home', scorerId: 'home-1', value: 2, assistPlayerId: 'home-2',
-      period: 2, createdAt: 2, createId: () => ['group', 'assist'][id++],
+      actionId: 'score',
+      teamId: 'home',
+      scorerId: 'home-1',
+      value: 2,
+      assistPlayerId: 'home-2',
+      period: 2,
+      createdAt: 2,
+      createId: () => ['group', 'assist'][id++],
     })
     expect(edited.map((action) => action.period)).toEqual([1, 1])
   })
@@ -211,23 +259,26 @@ describe('game domain rules', () => {
     })
     expect(actions[0]).not.toHaveProperty('shotLocation')
 
-    const updated = updateScoringPlay([
-      makeAction({
-        id: 'existing-score',
-        type: 'score',
+    const updated = updateScoringPlay(
+      [
+        makeAction({
+          id: 'existing-score',
+          type: 'score',
+          teamId: 'home',
+          playerId: 'home-1',
+          shotLocation: { area: 'own' },
+        }),
+      ],
+      {
+        actionId: 'existing-score',
         teamId: 'home',
-        playerId: 'home-1',
-        shotLocation: { area: 'own' },
-      }),
-    ], {
-      actionId: 'existing-score',
-      teamId: 'home',
-      scorerId: 'home-2',
-      value: 2,
-      assistPlayerId: null,
-      createdAt: 60,
-      createId: () => 'unused',
-    })
+        scorerId: 'home-2',
+        value: 2,
+        assistPlayerId: null,
+        createdAt: 60,
+        createId: () => 'unused',
+      },
+    )
     expect(updated[0]).not.toHaveProperty('shotLocation')
   })
 
@@ -245,7 +296,9 @@ describe('game domain rules', () => {
   it('requires between two and five active players per team to start', () => {
     const game = createInitialGameState()
     expect(canStartGame(game)).toBe(true)
-    game.players.slice(0, 3).forEach((player) => { player.isOnCourt = false })
+    game.players.slice(0, 3).forEach((player) => {
+      player.isOnCourt = false
+    })
     expect(canStartGame(game)).toBe(true)
     game.players[3].isOnCourt = false
     expect(canStartGame(game)).toBe(false)
@@ -277,9 +330,16 @@ describe('game domain rules', () => {
   it('counts fouls per player and by non-overlapping youth period pairs, including overtime', () => {
     const game = createInitialGameState()
     game.youth = true
-    game.actions = [1, 1, 2, 2, 3, 7, 8, 9].map((period, index) => makeAction({
-      id: String(index), playerId: 'home-1', teamId: 'home', type: 'foul', period, foulType: 'P',
-    }))
+    game.actions = [1, 1, 2, 2, 3, 7, 8, 9].map((period, index) =>
+      makeAction({
+        id: String(index),
+        playerId: 'home-1',
+        teamId: 'home',
+        type: 'foul',
+        period,
+        foulType: 'P',
+      }),
+    )
     expect(getPlayerFouls(game.actions)['home-1']).toBe(8)
     game.period = 2
     expect(getPeriodTeamFouls(game)['home']).toBe(4)
@@ -296,9 +356,15 @@ describe('game domain rules', () => {
 
   it('counts only field-player fouls other than technicals toward team fouls, and personal fouls per player', () => {
     const game = createInitialGameState()
-    const foul = (id: string, playerId: string, foulType: FoulType) => makeAction({
-      id, playerId, teamId: 'home', type: 'foul', foulType, period: 1,
-    })
+    const foul = (id: string, playerId: string, foulType: FoulType) =>
+      makeAction({
+        id,
+        playerId,
+        teamId: 'home',
+        type: 'foul',
+        foulType,
+        period: 1,
+      })
     game.actions = [
       foul('p1', 'home-1', 'P'),
       foul('p2', 'home-1', 'P'),
@@ -330,7 +396,12 @@ describe('game domain rules', () => {
 
   it('treats a legacy game as being in the first period when advancing', () => {
     const game = createInitialGameState()
-    expect(startNextPeriod(game, game.players.slice(0, 5).map((player) => player.id))).toBe(true)
+    expect(
+      startNextPeriod(
+        game,
+        game.players.slice(0, 5).map((player) => player.id),
+      ),
+    ).toBe(true)
     expect(game.period).toBe(2)
   })
 
@@ -338,8 +409,8 @@ describe('game domain rules', () => {
     const game = createInitialGameState()
     game.players = game.players.map((player, index) => ({
       ...player,
-      id: `${index < 5 ? 'h' : 'a'}${index % 5 + 1}`,
-      name: `Speler ${index % 5 + 1}`,
+      id: `${index < 5 ? 'h' : 'a'}${(index % 5) + 1}`,
+      name: `Speler ${(index % 5) + 1}`,
     }))
     game.period = 2
     expect(parseGameState(game).period).toBe(2)
@@ -350,8 +421,13 @@ describe('game domain rules', () => {
     const initial = createInitialGameState()
     const restored = parseGameState({
       ...initial,
-      players: [...initial.players, { id: 'home-coach-1', name: 'Willem', teamId: 'home', jerseyNumber: '', isOnCourt: false, isCoach: true }],
-      actions: [{ id: 'foul-1', teamId: 'home', playerId: 'home-coach-1', type: 'foul', value: 1, createdAt: 1, foulType: 'P' }],
+      players: [
+        ...initial.players,
+        { id: 'home-coach-1', name: 'Willem', teamId: 'home', jerseyNumber: '', isOnCourt: false, isCoach: true },
+      ],
+      actions: [
+        { id: 'foul-1', teamId: 'home', playerId: 'home-coach-1', type: 'foul', value: 1, createdAt: 1, foulType: 'P' },
+      ],
     })
     expect(restored.players.some((player) => player.id === 'home-coach-1')).toBe(false)
     expect(restored.actions[0].playerId).toBe(foulCoachId('home'))
@@ -378,34 +454,42 @@ describe('game domain rules', () => {
     }
 
     expect(parseGameState(game).matchInfo).toEqual(game.matchInfo)
-    expect(() => parseGameState({ ...game, matchInfo: { ...game.matchInfo, date: 'tomorrow' } })).toThrow('wedstrijdinformatie')
+    expect(() => parseGameState({ ...game, matchInfo: { ...game.matchInfo, date: 'tomorrow' } })).toThrow(
+      'wedstrijdinformatie',
+    )
   })
 
   it('preserves shot locations and rejects invalid court coordinates when loading', () => {
     const game = createInitialGameState()
-    game.actions.push(makeAction({
-      type: 'score',
-      teamId: 'home',
-      playerId: 'home-1',
-      value: 2,
-      shotLocation: { area: 'opponent', x: 36, y: 72 },
-    }))
+    game.actions.push(
+      makeAction({
+        type: 'score',
+        teamId: 'home',
+        playerId: 'home-1',
+        value: 2,
+        shotLocation: { area: 'opponent', x: 36, y: 72 },
+      }),
+    )
 
     expect(parseGameState(game).actions[0].shotLocation).toEqual({ area: 'opponent', x: 36, y: 72 })
-    expect(() => parseGameState({
-      ...game,
-      actions: [{ ...game.actions[0], shotLocation: { area: 'opponent', x: 101, y: 50 } }],
-    })).toThrow('Opgeslagen wedstrijdacties zijn ongeldig.')
+    expect(() =>
+      parseGameState({
+        ...game,
+        actions: [{ ...game.actions[0], shotLocation: { area: 'opponent', x: 101, y: 50 } }],
+      }),
+    ).toThrow('Opgeslagen wedstrijdacties zijn ongeldig.')
   })
 
   it('preserves foul types and remains compatible with older foul actions', () => {
     const game = createInitialGameState()
-    game.actions.push(makeAction({
-      type: 'foul',
-      teamId: 'home',
-      playerId: 'coach-home',
-      foulType: 'TF' as unknown as FoulType,
-    }))
+    game.actions.push(
+      makeAction({
+        type: 'foul',
+        teamId: 'home',
+        playerId: 'coach-home',
+        foulType: 'TF' as unknown as FoulType,
+      }),
+    )
 
     expect(parseGameState(game).actions[0]).toMatchObject({
       type: 'foul',
@@ -414,20 +498,28 @@ describe('game domain rules', () => {
     })
     const legacy = { ...game, actions: [{ ...game.actions[0], foulType: undefined }] }
     expect(parseGameState(legacy).actions[0]).not.toHaveProperty('foulType')
-    expect(() => parseGameState({
-      ...game,
-      actions: [{ ...game.actions[0], foulType: 'invalid' }],
-    })).toThrow('Opgeslagen wedstrijdacties zijn ongeldig.')
+    expect(() =>
+      parseGameState({
+        ...game,
+        actions: [{ ...game.actions[0], foulType: 'invalid' }],
+      }),
+    ).toThrow('Opgeslagen wedstrijdacties zijn ongeldig.')
   })
 
   it('preserves turnover types, accepts legacy turnovers and rejects invalid types', () => {
     const game = createInitialGameState()
-    game.actions.push(makeAction({ type: 'turnover', teamId: 'home', playerId: 'home-1', turnoverType: 'second_dribble' }))
+    game.actions.push(
+      makeAction({ type: 'turnover', teamId: 'home', playerId: 'home-1', turnoverType: 'second_dribble' }),
+    )
     expect(parseGameState(game).actions[0].turnoverType).toBe('second_dribble')
     for (const turnoverType of ['turnover', 'travel'] as const) {
-      expect(parseGameState({ ...game, actions: [{ ...game.actions[0], turnoverType }] }).actions[0].turnoverType).toBe(turnoverType)
+      expect(parseGameState({ ...game, actions: [{ ...game.actions[0], turnoverType }] }).actions[0].turnoverType).toBe(
+        turnoverType,
+      )
     }
-    expect(parseGameState({ ...game, actions: [{ ...game.actions[0], turnoverType: undefined }] }).actions[0]).not.toHaveProperty('turnoverType')
+    expect(
+      parseGameState({ ...game, actions: [{ ...game.actions[0], turnoverType: undefined }] }).actions[0],
+    ).not.toHaveProperty('turnoverType')
     expect(() => parseGameState({ ...game, actions: [{ ...game.actions[0], turnoverType: 'invalid' }] })).toThrow()
     expect(() => parseGameState({ ...game, actions: [{ ...game.actions[0], type: 'foul' }] })).toThrow()
   })
@@ -440,13 +532,15 @@ describe('game domain rules', () => {
     }
     const game = createInitialGameState()
     game.gameStarted = true
-    game.actions.push(makeAction({
-      type: 'score',
-      teamId: 'home',
-      playerId: 'home-1',
-      value: 2,
-      shotLocation: { area: 'own' },
-    }))
+    game.actions.push(
+      makeAction({
+        type: 'score',
+        teamId: 'home',
+        playerId: 'home-1',
+        value: 2,
+        shotLocation: { area: 'own' },
+      }),
+    )
 
     saveGameState(game, storage)
 

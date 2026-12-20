@@ -38,7 +38,13 @@ const { t } = useLocale()
   />
   <div v-if="localOnly" class="team-setup-field">
     <label for="local-team-name">{{ t('sessions.localTeam') }}</label>
-    <input id="local-team-name" :value="localName" type="text" maxlength="60" @input="emit('update:localName', ($event.target as HTMLInputElement).value)">
+    <input
+      id="local-team-name"
+      :value="localName"
+      type="text"
+      maxlength="60"
+      @input="emit('update:localName', ($event.target as HTMLInputElement).value)"
+    />
     <AppButton :disabled="!localName.trim()" @click="emit('addLocal')">{{ t('sessions.addLocalTeam') }}</AppButton>
   </div>
 </template>

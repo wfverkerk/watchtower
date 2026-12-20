@@ -1,3 +1,4 @@
+import { reportError } from '../services/logger'
 import { ref } from 'vue'
 
 const storageKey = 'watchtower-favorite-teams-v1'
@@ -7,7 +8,7 @@ function readFavorites(): string[] {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]')
     return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
   } catch (reason) {
-    console.error('Failed to read favorite teams.', reason)
+    reportError('Failed to read favorite teams.', reason)
     return []
   }
 }

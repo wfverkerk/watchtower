@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reportError } from '../services/logger'
 import { computed, reactive, ref } from 'vue'
 import { flattenedMessages, type CopyEntry } from '../i18n/copyCatalog'
 import { appLocales, localeLabels, type AppLocale } from '../i18n/types'
@@ -112,7 +113,7 @@ function saveTranslation(entry: CopyEntry, locale: AppLocale) {
     draft.message = `${localeLabels[locale]} saved locally.`
     pageError.value = ''
   } catch (error) {
-    console.error(`Failed to save local ${locale} copy for ${entry.key}.`, error)
+    reportError(`Failed to save local ${locale} copy for ${entry.key}.`, error)
     draft.status = 'error'
     draft.message = error instanceof Error ? error.message : 'Local save failed.'
   }
@@ -153,314 +154,196 @@ function localStatus(entry: CopyEntry) {
 function usageFor(key: string) {
   return [...new Set(copyAliasKeys(key).flatMap((alias) => copyUsage[alias] ?? []))]
 }
-
 </script>
 
 <template>
-  <main class="copy-page">
-    <header class="copy-header">
+  <main
+    class="min-h-screen bg-[#f4f3ef] px-[clamp(16px,5vw,72px)] pt-8 pb-20 font-['DM_Sans',sans-serif] text-[#17191f] max-[700px]:px-3 max-[700px]:pt-5 max-[700px]:pb-15"
+  >
+    <header class="mx-auto mb-7 flex max-w-[1440px] items-start justify-between gap-6 max-[700px]:grid">
       <div>
-        <p class="copy-eyebrow">WATCHTOWER · ADMIN</p>
-        <h1>Copy</h1>
-        <p>Edit every language manually. Changes are saved only in this browser.</p>
+        <p class="mb-1 text-[11px] font-bold tracking-[.14em] text-[#d84d16]">WATCHTOWER · ADMIN</p>
+        <h1 class="m-0 font-['Space_Grotesk',sans-serif] text-[40px] leading-[1.1] font-bold">Copy</h1>
+        <p class="mt-2.5 mb-0 max-w-[680px] text-[#67645f]">
+          Edit every language manually. Changes are saved only in this browser.
+        </p>
       </div>
-      <div class="copy-header-actions">
-        <button type="button" @click="resetAll">Restore all defaults</button>
-        <a href="./">Back to Watchtower</a>
+      <div class="flex items-center gap-4">
+        <button
+          type="button"
+          class="min-h-[34px] cursor-pointer rounded-[7px] border border-[#c9c4bb] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#312f2b]"
+          @click="resetAll"
+        >
+          Restore all defaults
+        </button>
+        <a class="text-[13px] font-bold text-[#8f3612] no-underline" href="./">Back to Watchtower</a>
       </div>
     </header>
 
-    <section class="copy-toolbar" aria-label="Copy filters">
-        <label>
-          <span>Search</span>
-          <input v-model="search" type="search" placeholder="Search key or copy" />
-        </label>
-        <label>
-          <span>Section</span>
-          <select v-model="activeSection">
-            <option v-for="section in sections" :key="section" :value="section">
-              {{ section === 'all' ? 'All sections' : sectionMetadata[section]?.label ?? section }}
-            </option>
-          </select>
-        </label>
-        <div class="copy-count">{{ filteredEntries.length }} strings</div>
+    <section
+      class="mx-auto mb-3.5 grid max-w-[1440px] grid-cols-[minmax(220px,1fr)_220px_auto] items-end gap-3 max-[700px]:grid-cols-1"
+      aria-label="Copy filters"
+    >
+      <label class="grid gap-[5px] text-[11px] font-bold">
+        <span>Search</span>
+        <input
+          v-model="search"
+          class="min-h-[42px] w-full rounded-lg border border-[#d2cec6] bg-white px-[11px] py-[9px] font-['DM_Sans',sans-serif] text-[13px] leading-[1.45] text-[#17191f]"
+          type="search"
+          placeholder="Search key or copy"
+        />
+      </label>
+      <label class="grid gap-[5px] text-[11px] font-bold">
+        <span>Section</span>
+        <select
+          v-model="activeSection"
+          class="min-h-[42px] w-full rounded-lg border border-[#d2cec6] bg-white px-[11px] py-[9px] font-['DM_Sans',sans-serif] text-[13px] leading-[1.45] text-[#17191f]"
+        >
+          <option v-for="section in sections" :key="section" :value="section">
+            {{ section === 'all' ? 'All sections' : (sectionMetadata[section]?.label ?? section) }}
+          </option>
+        </select>
+      </label>
+      <div class="pb-3 text-xs text-[#77736b] max-[700px]:p-0">{{ filteredEntries.length }} strings</div>
     </section>
 
-    <p v-if="pageError" class="copy-global-error" role="alert">{{ pageError }}</p>
+    <p v-if="pageError" class="mx-auto mb-3.5 max-w-[1440px] text-[13px] text-[#a33c24]" role="alert">
+      {{ pageError }}
+    </p>
 
-    <section class="copy-languages" aria-label="Visible languages">
-      <span>Show translations</span>
-      <label v-for="locale in appLocales.filter((value) => value !== 'en')" :key="locale">
-        <input v-model="visibleLocales" type="checkbox" :value="locale" />
+    <section
+      class="mx-auto mb-3.5 flex max-w-[1440px] flex-wrap items-center gap-x-[18px] gap-y-3 rounded-[10px] border border-[#dedad2] bg-[#ece9e2] px-3.5 py-3 text-xs"
+      aria-label="Visible languages"
+    >
+      <span class="font-bold">Show translations</span>
+      <label
+        v-for="locale in appLocales.filter((value) => value !== 'en')"
+        :key="locale"
+        class="flex items-center gap-1.5"
+      >
+        <input v-model="visibleLocales" class="accent-[#e45b22]" type="checkbox" :value="locale" />
         {{ localeLabels[locale] }}
       </label>
     </section>
 
-    <div class="copy-list">
+    <div class="mx-auto grid max-w-[1440px] gap-2.5">
       <details
         v-for="group in filteredGroups"
         :key="group.key"
-        class="copy-group"
+        class="overflow-clip rounded-[14px] border border-[#d7d2ca] bg-[#efede7]"
         :open="groupOpen(group.key)"
         @toggle="onSectionToggle(group.key, $event)"
       >
-        <summary>
-          <span class="copy-group-title">
-            <strong>{{ group.label }}</strong>
-            <small>{{ group.description }}</small>
+        <summary
+          class="flex min-h-[68px] cursor-pointer items-center justify-between gap-4 px-[18px] py-3.5 text-[#27231f] [list-style-position:inside] marker:text-base marker:text-[#e45b22]"
+        >
+          <span class="grid flex-1 gap-[3px]">
+            <strong class="font-['Space_Grotesk',sans-serif] text-[15px] leading-[1.2] font-bold">{{
+              group.label
+            }}</strong>
+            <small class="text-[11px] font-normal text-[#746e65]">{{ group.description }}</small>
           </span>
-          <span class="copy-group-count">{{ group.entries.length }} strings</span>
+          <span class="flex-none rounded-full bg-[#ded9d0] px-[9px] py-[3px] text-[10px] font-bold text-[#635d54]"
+            >{{ group.entries.length }} strings</span
+          >
         </summary>
-        <div class="copy-group-items">
-          <article v-for="entry in group.entries" :key="entry.key" class="copy-entry">
-          <header>
-            <div class="copy-key">
-              <code>{{ entry.key }}</code>
-              <span class="copy-usage">
-                <button
-                  type="button"
-                  :aria-label="`Where ${entry.key} is used`"
-                  :aria-describedby="`usage-${entry.key}`"
-                >i</button>
-                <span :id="`usage-${entry.key}`" role="tooltip">
-                  <strong>Used in</strong>
-                  <ul v-if="usageFor(entry.key).length">
-                    <li v-for="usage in usageFor(entry.key)" :key="usage">{{ usage }}</li>
-                  </ul>
-                  <p v-else>No direct literal use found. This key may be selected dynamically.</p>
+        <div class="grid gap-2.5 px-2.5 pb-2.5">
+          <article
+            v-for="entry in group.entries"
+            :key="entry.key"
+            class="grid gap-3.5 rounded-xl border border-[#dedad2] bg-white p-4 shadow-[0_2px_8px_#30271908]"
+          >
+            <header class="flex items-center justify-between gap-3">
+              <div class="flex min-w-0 items-center gap-[7px]">
+                <code class="break-anywhere text-[11px] text-[#5d5952]">{{ entry.key }}</code>
+                <span
+                  class="group/usage relative flex-none bg-transparent p-0 text-[10px] font-bold text-[#706b63] uppercase"
+                >
+                  <button
+                    type="button"
+                    class="grid size-[18px] cursor-help place-items-center rounded-full border border-[#aaa49a] bg-white font-[italic_700_11px/1_Georgia,serif] text-[#666057]"
+                    :aria-label="`Where ${entry.key} is used`"
+                    :aria-describedby="`usage-${entry.key}`"
+                  >
+                    i
+                  </button>
+                  <span
+                    :id="`usage-${entry.key}`"
+                    role="tooltip"
+                    class="absolute top-[calc(100%+7px)] left-0 z-20 hidden w-[min(420px,80vw)] rounded-lg bg-[#27231f] p-[10px_12px] text-[11px] leading-[1.45] font-normal whitespace-normal text-white normal-case shadow-[0_8px_28px_#0004] group-hover/usage:block group-focus-within/usage:block"
+                  >
+                    <strong class="mb-1 block">Used in</strong>
+                    <ul
+                      v-if="usageFor(entry.key).length"
+                      class="my-0 grid max-h-[220px] list-disc gap-[3px] overflow-y-auto pr-0 pl-[15px]"
+                    >
+                      <li v-for="usage in usageFor(entry.key)" :key="usage">{{ usage }}</li>
+                    </ul>
+                    <p v-else class="m-0 text-[#d8d4cd]">
+                      No direct literal use found. This key may be selected dynamically.
+                    </p>
+                  </span>
                 </span>
-              </span>
-            </div>
-            <span :data-status="localStatus(entry)">{{ localStatus(entry) }}</span>
-          </header>
+              </div>
+              <span
+                :data-status="localStatus(entry)"
+                class="rounded-full bg-[#edeae4] px-2 py-0.5 text-[10px] font-bold text-[#706b63] uppercase data-[status='local']:bg-[#dae8fc] data-[status='local']:text-[#244c83]"
+                >{{ localStatus(entry) }}</span
+              >
+            </header>
 
-          <label class="copy-source">
-            <span>English <small>source language</small></span>
-            <textarea
-              v-model="drafts[entry.key].translations.en"
-              rows="2"
-              @change="saveTranslation(entry, 'en')"
-            />
-          </label>
-
-          <div class="copy-translations">
-            <label
-              v-for="locale in visibleLocales"
-              :key="locale"
-              :data-primary="locale === 'nl'"
-            >
-              <span>{{ localeLabels[locale] }} <small v-if="locale === 'nl'">primary translation</small></span>
+            <label class="grid gap-1.5 border-l-[3px] border-[#e45b22] pl-[11px] text-[11px] font-bold text-[#4d4943]">
+              <span>English <small class="ml-1 font-normal text-[#918c83]">source language</small></span>
               <textarea
-                v-model="drafts[entry.key].translations[locale]"
+                v-model="drafts[entry.key].translations.en"
+                class="min-h-[62px] w-full resize-y rounded-lg border border-[#d2cec6] bg-white px-2.5 py-[9px] font-['DM_Sans',sans-serif] text-[13px] leading-[1.45] text-[#17191f] focus:border-[#e45b22] focus:outline-[2px_solid_#f4c4ae]"
                 rows="2"
-                @change="saveTranslation(entry, locale)"
+                @change="saveTranslation(entry, 'en')"
               />
             </label>
-          </div>
 
-          <footer>
-            <span :data-state="drafts[entry.key].status" role="status">
-              {{ drafts[entry.key].message }}
-            </span>
-            <button v-if="hasLocalCopy(entry.key)" type="button" @click="reset(entry)">Restore default</button>
-          </footer>
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3.5">
+              <label
+                v-for="locale in visibleLocales"
+                :key="locale"
+                :data-primary="locale === 'nl'"
+                class="grid gap-1.5 text-[11px] font-bold text-[#4d4943] data-[primary='true']:border-l-[3px] data-[primary='true']:border-[#397f4c] data-[primary='true']:pl-[11px]"
+              >
+                <span
+                  >{{ localeLabels[locale] }}
+                  <small v-if="locale === 'nl'" class="ml-1 font-normal text-[#918c83]"
+                    >primary translation</small
+                  ></span
+                >
+                <textarea
+                  v-model="drafts[entry.key].translations[locale]"
+                  class="min-h-[62px] w-full resize-y rounded-lg border border-[#d2cec6] bg-white px-2.5 py-[9px] font-['DM_Sans',sans-serif] text-[13px] leading-[1.45] text-[#17191f] focus:border-[#e45b22] focus:outline-[2px_solid_#f4c4ae]"
+                  rows="2"
+                  @change="saveTranslation(entry, locale)"
+                />
+              </label>
+            </div>
+
+            <footer class="flex min-h-8 items-center gap-2 max-[700px]:flex-wrap">
+              <span
+                :data-state="drafts[entry.key].status"
+                role="status"
+                class="flex-1 text-[11px] text-[#6b665f] data-[state='error']:text-[#aa3822] data-[state='saved']:text-[#287135] max-[700px]:basis-full"
+              >
+                {{ drafts[entry.key].message }}
+              </span>
+              <button
+                v-if="hasLocalCopy(entry.key)"
+                type="button"
+                class="min-h-8 cursor-pointer rounded-[7px] border border-[#c9c4bb] bg-white px-2.5 py-[5px] text-[11px] font-bold text-[#312f2b] disabled:cursor-wait disabled:opacity-60"
+                @click="reset(entry)"
+              >
+                Restore default
+              </button>
+            </footer>
           </article>
         </div>
       </details>
     </div>
   </main>
 </template>
-
-<style scoped>
-.copy-page {
-  min-height: 100vh;
-  padding: 32px clamp(16px, 5vw, 72px) 80px;
-  color: #17191f;
-  background: #f4f3ef;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.copy-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  max-width: 1440px;
-  margin: 0 auto 28px;
-}
-
-.copy-eyebrow {
-  margin: 0 0 4px;
-  color: #d84d16;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .14em;
-}
-
-h1 { margin: 0; font: 700 40px/1.1 'Space Grotesk', sans-serif; }
-.copy-header p:not(.copy-eyebrow) { max-width: 680px; margin: 10px 0 0; color: #67645f; }
-.copy-header a { color: #8f3612; font-size: 13px; font-weight: 700; text-decoration: none; }
-.copy-header-actions { display: flex; align-items: center; gap: 16px; }
-.copy-header-actions button {
-  min-height: 34px; border: 1px solid #c9c4bb; border-radius: 7px; background: #fff;
-  padding: 6px 10px; color: #312f2b; font-size: 11px; font-weight: 700; cursor: pointer;
-}
-
-.copy-state, .copy-toolbar, .copy-languages, .copy-list, .copy-global-error {
-  max-width: 1440px;
-  margin-inline: auto;
-}
-.copy-state { padding: 48px; border: 1px solid #dad6ce; border-radius: 14px; background: white; text-align: center; }
-.copy-state-error { display: grid; gap: 8px; border-color: #e5a390; color: #9d331b; }
-
-.copy-toolbar {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) 220px auto;
-  align-items: end;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.copy-toolbar label { display: grid; gap: 5px; font-size: 11px; font-weight: 700; }
-.copy-toolbar input, .copy-toolbar select, textarea {
-  width: 100%;
-  border: 1px solid #d2cec6;
-  border-radius: 8px;
-  background: #fff;
-  color: #17191f;
-  font: 13px/1.45 'DM Sans', sans-serif;
-}
-.copy-toolbar input, .copy-toolbar select { min-height: 42px; padding: 9px 11px; }
-.copy-count { padding-bottom: 12px; color: #77736b; font-size: 12px; }
-
-.copy-languages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border: 1px solid #dedad2;
-  border-radius: 10px;
-  background: #ece9e2;
-  font-size: 12px;
-}
-.copy-languages > span { font-weight: 700; }
-.copy-languages label { display: flex; align-items: center; gap: 6px; }
-.copy-languages input { accent-color: #e45b22; }
-.copy-global-error { margin-bottom: 14px; color: #a33c24; font-size: 13px; }
-
-.copy-list { display: grid; gap: 10px; }
-.copy-group {
-  overflow: clip;
-  border: 1px solid #d7d2ca;
-  border-radius: 14px;
-  background: #efede7;
-}
-.copy-group > summary {
-  display: flex;
-  min-height: 68px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  color: #27231f;
-  cursor: pointer;
-  list-style-position: inside;
-}
-.copy-group > summary::marker { color: #e45b22; font-size: 16px; }
-.copy-group-title { display: grid; flex: 1; gap: 3px; }
-.copy-group-title strong { font: 700 15px/1.2 'Space Grotesk', sans-serif; }
-.copy-group-title small { color: #746e65; font-size: 11px; font-weight: 400; }
-.copy-group-count {
-  flex: none;
-  border-radius: 999px;
-  background: #ded9d0;
-  padding: 3px 9px;
-  color: #635d54;
-  font-size: 10px;
-  font-weight: 700;
-}
-.copy-group-items { display: grid; gap: 10px; padding: 0 10px 10px; }
-.copy-entry {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid #dedad2;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 2px 8px #30271908;
-}
-.copy-entry > header { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-.copy-key { display: flex; min-width: 0; align-items: center; gap: 7px; }
-.copy-entry code { color: #5d5952; font-size: 11px; overflow-wrap: anywhere; }
-.copy-entry > header span {
-  border-radius: 999px; padding: 2px 8px; background: #edeae4;
-  color: #706b63; font-size: 10px; font-weight: 700; text-transform: uppercase;
-}
-.copy-usage { position: relative; flex: none; padding: 0; background: transparent; }
-.copy-usage button {
-  display: grid;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  border: 1px solid #aaa49a;
-  border-radius: 50%;
-  background: #fff;
-  color: #666057;
-  font: italic 700 11px/1 Georgia, serif;
-  cursor: help;
-}
-.copy-usage [role='tooltip'] {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 7px);
-  left: 0;
-  display: none;
-  width: min(420px, 80vw);
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #27231f;
-  box-shadow: 0 8px 28px #0004;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.45;
-  text-transform: none;
-}
-.copy-usage:hover [role='tooltip'], .copy-usage:focus-within [role='tooltip'] { display: block; }
-.copy-usage [role='tooltip'] strong { display: block; margin-bottom: 4px; }
-.copy-usage ul { display: grid; gap: 3px; max-height: 220px; margin: 0; padding: 0 0 0 15px; overflow-y: auto; }
-.copy-usage p { margin: 0; color: #d8d4cd; }
-.copy-entry > header span[data-status='stale'] { background: #fff0ce; color: #845c08; }
-.copy-entry > header span[data-status='current'], .copy-entry > header span[data-status='saved'] { background: #dceedd; color: #286a31; }
-.copy-entry > header span[data-status='error'] { background: #f9dfd9; color: #a23a25; }
-.copy-entry > header span[data-status='local'] { background: #dae8fc; color: #244c83; }
-
-.copy-source, .copy-translations label { display: grid; gap: 6px; color: #4d4943; font-size: 11px; font-weight: 700; }
-.copy-source { border-left: 3px solid #e45b22; padding-left: 11px; }
-.copy-translations label[data-primary='true'] { border-left: 3px solid #397f4c; padding-left: 11px; }
-.copy-source small, .copy-translations small { margin-left: 4px; color: #918c83; font-weight: 400; }
-textarea { resize: vertical; min-height: 62px; padding: 9px 10px; }
-textarea:focus { border-color: #e45b22; outline: 2px solid #f4c4ae; }
-
-.copy-translations { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.copy-entry footer { display: flex; min-height: 32px; align-items: center; gap: 8px; }
-.copy-entry footer span { flex: 1; color: #6b665f; font-size: 11px; }
-.copy-entry footer span[data-state='error'] { color: #aa3822; }
-.copy-entry footer span[data-state='saved'] { color: #287135; }
-.copy-entry footer button {
-  min-height: 32px; border: 1px solid #c9c4bb; border-radius: 7px; background: white;
-  padding: 5px 10px; color: #312f2b; font-size: 11px; font-weight: 700; cursor: pointer;
-}
-.copy-entry footer button:nth-last-child(2) { border-color: #e45b22; background: #e45b22; color: white; }
-.copy-entry footer button:disabled { cursor: wait; opacity: .6; }
-
-@media (max-width: 700px) {
-  .copy-page { padding: 20px 12px 60px; }
-  .copy-header { display: grid; }
-  .copy-toolbar { grid-template-columns: 1fr; }
-  .copy-count { padding: 0; }
-  .copy-entry footer { flex-wrap: wrap; }
-  .copy-entry footer span { flex-basis: 100%; }
-}
-</style>

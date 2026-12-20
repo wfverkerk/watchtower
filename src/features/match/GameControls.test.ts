@@ -13,26 +13,29 @@ describe('game controls', () => {
   it('keeps steal and one generic rebound action available in expert mode', () => {
     const addAction = vi.fn()
     app = createApp({
-      render: () => h(GameControls, {
-        teamId: 'home',
-        teamPlayers: [],
-        gameStarted: true,
-        canStart: true,
-        awaitingFirstPeriod: false,
-        expertMode: true,
-        mockupLabels: true,
-        onAddAction: addAction,
-      }),
+      render: () =>
+        h(GameControls, {
+          teamId: 'home',
+          teamPlayers: [],
+          gameStarted: true,
+          canStart: true,
+          awaitingFirstPeriod: false,
+          expertMode: true,
+          mockupLabels: true,
+          onAddAction: addAction,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    const steal = [...document.querySelectorAll<HTMLButtonElement>('.recovery-actions button')]
-      .find((button) => button.textContent?.includes('STL'))
+    const steal = [...document.querySelectorAll<HTMLButtonElement>('.recovery-actions button')].find((button) =>
+      button.textContent?.includes('STL'),
+    )
     expect(steal).toBeDefined()
     steal!.click()
     expect(addAction).toHaveBeenCalledWith('steal')
-    const rebounds = [...document.querySelectorAll<HTMLButtonElement>('.recovery-actions button')]
-      .filter((button) => button.textContent?.includes('REB'))
+    const rebounds = [...document.querySelectorAll<HTMLButtonElement>('.recovery-actions button')].filter((button) =>
+      button.textContent?.includes('REB'),
+    )
     expect(rebounds).toHaveLength(1)
     rebounds[0].click()
     expect(addAction).toHaveBeenLastCalledWith('rebound')
@@ -41,15 +44,16 @@ describe('game controls', () => {
   it('places an assist action before the turnover action', () => {
     const addAction = vi.fn()
     app = createApp({
-      render: () => h(GameControls, {
-        teamId: 'home',
-        teamPlayers: [],
-        gameStarted: true,
-        canStart: true,
-        awaitingFirstPeriod: false,
-        expertMode: false,
-        onAddAction: addAction,
-      }),
+      render: () =>
+        h(GameControls, {
+          teamId: 'home',
+          teamPlayers: [],
+          gameStarted: true,
+          canStart: true,
+          awaitingFirstPeriod: false,
+          expertMode: false,
+          onAddAction: addAction,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -63,15 +67,16 @@ describe('game controls', () => {
   it('names and emits each opponent-score action distinctly', () => {
     const opponentScore = vi.fn()
     app = createApp({
-      render: () => h(GameControls, {
-        teamId: 'home',
-        teamPlayers: [],
-        gameStarted: true,
-        canStart: true,
-        awaitingFirstPeriod: false,
-        expertMode: false,
-        onOpponentScore: opponentScore,
-      }),
+      render: () =>
+        h(GameControls, {
+          teamId: 'home',
+          teamPlayers: [],
+          gameStarted: true,
+          canStart: true,
+          awaitingFirstPeriod: false,
+          expertMode: false,
+          onOpponentScore: opponentScore,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 

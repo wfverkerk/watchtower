@@ -17,7 +17,9 @@ describe('usage analytics', () => {
   it('queues anonymized events and drains them after a successful batch', async () => {
     trackUsage('button_click', { screen: 'schedule', action: 'test_games' })
     const queued = JSON.parse(window.localStorage.getItem(usageQueueStorageKey)!)
-    expect(queued[0]).toEqual(expect.objectContaining({ eventName: 'button_click', screen: 'schedule', action: 'test_games' }))
+    expect(queued[0]).toEqual(
+      expect.objectContaining({ eventName: 'button_click', screen: 'schedule', action: 'test_games' }),
+    )
     expect(queued[0]).not.toHaveProperty('matchId')
 
     await flushUsage()

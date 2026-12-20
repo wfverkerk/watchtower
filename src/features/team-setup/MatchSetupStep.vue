@@ -40,7 +40,12 @@ const { t } = useLocale()
     />
     <label v-if="opponentName.trim()" class="team-setup-field">
       <span>{{ t('teamSetup.startTime') }}</span>
-      <input :value="manualStart" type="datetime-local" required @input="emit('update:manualStart', ($event.target as HTMLInputElement).value)">
+      <input
+        :value="manualStart"
+        type="datetime-local"
+        required
+        @input="emit('update:manualStart', ($event.target as HTMLInputElement).value)"
+      />
     </label>
     <p v-if="loading" class="team-setup-hint" role="status">{{ t('teamSetup.loadingMatches') }}</p>
     <p v-if="error" class="team-setup-error" role="alert">{{ error }}</p>
@@ -56,7 +61,11 @@ const { t } = useLocale()
         :format-venue="(venue) => t('teamSetup.venue', { venue })"
         @select="emit('select', $event)"
       >
-        <template #empty><p v-if="!upcomingMatches.length" class="team-setup-hint">{{ t('teamSetup.noUpcomingMatches') }}</p></template>
+        <template #empty
+          ><p v-if="!upcomingMatches.length" class="team-setup-hint">
+            {{ t('teamSetup.noUpcomingMatches') }}
+          </p></template
+        >
       </TeamMatchList>
       <TeamMatchList
         :title="t('teamSetup.results')"
@@ -69,7 +78,9 @@ const { t } = useLocale()
         :format-venue="(venue) => t('teamSetup.venue', { venue })"
         @select="emit('select', $event)"
       >
-        <template #empty><p v-if="!pastMatches.length" class="team-setup-hint">{{ t('teamSetup.noPastMatches') }}</p></template>
+        <template #empty
+          ><p v-if="!pastMatches.length" class="team-setup-hint">{{ t('teamSetup.noPastMatches') }}</p></template
+        >
       </TeamMatchList>
     </template>
     <p v-else-if="!loading && !error" class="team-setup-hint">{{ t('teamSetup.noMatches') }}</p>

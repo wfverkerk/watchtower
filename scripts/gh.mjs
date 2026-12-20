@@ -14,13 +14,15 @@ const executableName = process.platform === 'win32' ? 'gh.exe' : 'gh'
 const executable = new URL(executableName, toolDirectory)
 
 function releaseAsset() {
-  const platform = process.platform === 'darwin' ? 'macOS'
-    : process.platform === 'linux' ? 'linux'
-      : process.platform === 'win32' ? 'windows'
-        : null
-  const architecture = process.arch === 'arm64' ? 'arm64'
-    : process.arch === 'x64' ? 'amd64'
-      : null
+  const platform =
+    process.platform === 'darwin'
+      ? 'macOS'
+      : process.platform === 'linux'
+        ? 'linux'
+        : process.platform === 'win32'
+          ? 'windows'
+          : null
+  const architecture = process.arch === 'arm64' ? 'arm64' : process.arch === 'x64' ? 'amd64' : null
   if (!platform || !architecture) {
     throw new Error(`Unsupported platform for project-local GitHub CLI: ${process.platform}/${process.arch}`)
   }

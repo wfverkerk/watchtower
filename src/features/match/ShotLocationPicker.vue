@@ -65,7 +65,9 @@ function moveOpponentSpot(event: KeyboardEvent) {
 <template>
   <section class="shot-location-picker min-w-0" :aria-label="t('picker.shotLocation')">
     <h3 class="mb-1.5 text-sm font-bold text-muted">{{ t('picker.shotLocation') }}</h3>
-    <div class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-lg border border-[#9a7958] bg-[#c5aa86]">
+    <div
+      class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-lg border border-[#9a7958] bg-[#c5aa86]"
+    >
       <button
         class="opponent-court absolute inset-x-0 top-0 bottom-[9%] block w-full touch-manipulation overflow-hidden border-0 bg-transparent p-0"
         type="button"
@@ -88,8 +90,8 @@ function moveOpponentSpot(event: KeyboardEvent) {
           <circle
             v-if="location?.area === 'opponent'"
             class="court-shot-marker"
-            :cx="COURT.left + location.x * COURT.width / 100"
-            :cy="COURT.top + location.y * COURT.height / 100"
+            :cx="COURT.left + (location.x * COURT.width) / 100"
+            :cy="COURT.top + (location.y * COURT.height) / 100"
             r="6"
           />
         </svg>
@@ -101,10 +103,18 @@ function moveOpponentSpot(event: KeyboardEvent) {
         :aria-pressed="location?.area === 'own'"
         aria-describedby="shot-location-hint"
         @click="emit('update:location', { area: 'own' })"
-      >{{ t('picker.backcourt') }}</button>
+      >
+        {{ t('picker.backcourt') }}
+      </button>
     </div>
     <p id="shot-location-hint" class="shot-location-hint mt-1 text-2xs leading-[1.3] text-muted">
-      {{ location?.area === 'own' ? t('picker.backcourtSelected') : location?.area === 'opponent' ? t('picker.locationSelected', { x: location.x, y: location.y }) : t('picker.courtInstruction') }}
+      {{
+        location?.area === 'own'
+          ? t('picker.backcourtSelected')
+          : location?.area === 'opponent'
+            ? t('picker.locationSelected', { x: location.x, y: location.y })
+            : t('picker.courtInstruction')
+      }}
     </p>
   </section>
 </template>

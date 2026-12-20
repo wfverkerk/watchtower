@@ -1,12 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createInitialGameState } from '../domain/game'
-import { loadPendingMatchSnapshots, matchSnapshotsStorageKey, queueMatchSnapshot, syncQueuedMatchSnapshots } from './matchSnapshots'
+import {
+  loadPendingMatchSnapshots,
+  matchSnapshotsStorageKey,
+  queueMatchSnapshot,
+  syncQueuedMatchSnapshots,
+} from './matchSnapshots'
 
 function createStorage() {
   const values = new Map<string, string>()
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value) },
+    setItem: (key: string, value: string) => {
+      values.set(key, value)
+    },
   }
 }
 
@@ -29,7 +36,9 @@ describe('legacy localStorage match snapshots', () => {
     const storage = createStorage()
     const game = createInitialGameState()
     queueMatchSnapshot('match', 'tracker', game, storage)
-    const upload = vi.fn(async () => { queueMatchSnapshot('match', 'tracker', game, storage) })
+    const upload = vi.fn(async () => {
+      queueMatchSnapshot('match', 'tracker', game, storage)
+    })
     await syncQueuedMatchSnapshots('tracker', upload, storage)
     expect(loadPendingMatchSnapshots(storage)).toHaveLength(1)
     expect(loadPendingMatchSnapshots(storage)[0].baseRevision).toBe(1)
@@ -49,8 +58,15 @@ describe('legacy localStorage match snapshots', () => {
     const game = createInitialGameState()
     queueMatchSnapshot('failed', 'tracker', game, storage)
     queueMatchSnapshot('other', 'other-tracker', game, storage)
-    await expect(syncQueuedMatchSnapshots('tracker', async () => { throw new Error('offline') }, storage))
-      .rejects.toThrow('offline')
+    await expect(
+      syncQueuedMatchSnapshots(
+        'tracker',
+        async () => {
+          throw new Error('offline')
+        },
+        storage,
+      ),
+    ).rejects.toThrow('offline')
     expect(loadPendingMatchSnapshots(storage)).toHaveLength(2)
   })
 

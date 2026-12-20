@@ -41,7 +41,11 @@ const emit = defineEmits<{ select: [match: ZoebasMatch] }>()
       {{ match.awayTeamName }}
     </strong>
     <span v-if="match.venue">{{ formatVenue(match.venue) }}</span>
-    <span v-if="match.id === recommendedId" class="team-setup-match-badge font-bold text-orange!">{{ recommendedLabel }}</span>
-    <span v-if="match.status === 'Cancelled'" class="team-setup-match-badge font-bold text-orange!">{{ cancelledLabel }}</span>
+    <span v-if="match.id === recommendedId" class="team-setup-match-badge font-bold text-orange!">{{
+      recommendedLabel
+    }}</span>
+    <span v-if="match.status === 'Cancelled'" class="team-setup-match-badge font-bold text-orange!">{{
+      cancelledLabel
+    }}</span>
   </button>
 </template>

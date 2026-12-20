@@ -1,5 +1,11 @@
+import { reportWarning } from './logger'
 import { getScore, type GameState, type Player, type Team } from '../domain/game'
-import { calculatePlayerBoxScore, matchBestBoxScoreKeys, shotPercentage, type PlayerBoxScoreKey } from '../domain/statistics'
+import {
+  calculatePlayerBoxScore,
+  matchBestBoxScoreKeys,
+  shotPercentage,
+  type PlayerBoxScoreKey,
+} from '../domain/statistics'
 
 export const playerReportImageWidth = 1080
 export const playerReportImageHeight = 1920
@@ -39,9 +45,17 @@ export type PlayerReportImageInput = {
 }
 
 function escapeXml(value: string) {
-  return value.replace(/[<>&'"]/g, (character) => ({
-    '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;',
-  })[character]!)
+  return value.replace(
+    /[<>&'"]/g,
+    (character) =>
+      ({
+        '<': '&lt;',
+        '>': '&gt;',
+        '&': '&amp;',
+        "'": '&apos;',
+        '"': '&quot;',
+      })[character]!,
+  )
 }
 
 function teamColor(team: Team | undefined) {
@@ -50,7 +64,12 @@ function teamColor(team: Team | undefined) {
 
 function teamLogo(x: number, team: Team | undefined, dataUrl?: string) {
   const center = x + 70
-  const initials = (team?.name ?? '—').match(/[A-Za-zÀ-ÿ0-9]+/gu)?.slice(0, 2).map((part) => part[0]).join('') ?? '—'
+  const initials =
+    (team?.name ?? '—')
+      .match(/[A-Za-zÀ-ÿ0-9]+/gu)
+      ?.slice(0, 2)
+      .map((part) => part[0])
+      .join('') ?? '—'
   if (dataUrl) {
     return `<circle cx="${center}" cy="70" r="62" fill="#fff"/>
       <image href="${escapeXml(dataUrl)}" x="${x + 12}" y="12" width="116" height="116" preserveAspectRatio="xMidYMid meet"/>`
@@ -72,7 +91,7 @@ async function logoDataUrl(url?: string | null) {
       reader.readAsDataURL(blob)
     })
   } catch (reason) {
-    console.warn('Falling back to team initials in the player report.', reason)
+    reportWarning('Falling back to team initials in the player report.', reason)
     return undefined
   }
 }
@@ -82,19 +101,22 @@ export function buildPlayerReportSvg(input: PlayerReportImageInput) {
   const stats = calculatePlayerBoxScore(game.actions, player.id)
   const score = getScore(game)
   const playerTeam = game.teams.find((team) => team.id === player.teamId)
-  const shots = game.actions.filter((action) =>
-    action.playerId === player.id
-    && (action.type === 'score' || action.type === 'missed_shot')
-    && action.value > 1,
+  const shots = game.actions.filter(
+    (action) =>
+      action.playerId === player.id && (action.type === 'score' || action.type === 'missed_shot') && action.value > 1,
   )
-  const markers = shots.flatMap((shot) => {
-    if (shot.shotLocation?.area !== 'opponent') return []
-    const x = 15 + shot.shotLocation.x * 270 / 100
-    const y = 10 + shot.shotLocation.y * 200 / 100
-    return shot.type === 'score'
-      ? [`<circle data-shot="made" cx="${x}" cy="${y}" r="7" fill="#2f8e63" stroke="#fff" stroke-width="2.5"/>`]
-      : [`<g data-shot="missed" transform="translate(${x} ${y})" fill="none" stroke="#bf4e48" stroke-width="4" stroke-linecap="round"><path d="M-6-6 6 6M6-6-6 6"/></g>`]
-  }).join('')
+  const markers = shots
+    .flatMap((shot) => {
+      if (shot.shotLocation?.area !== 'opponent') return []
+      const x = 15 + (shot.shotLocation.x * 270) / 100
+      const y = 10 + (shot.shotLocation.y * 200) / 100
+      return shot.type === 'score'
+        ? [`<circle data-shot="made" cx="${x}" cy="${y}" r="7" fill="#2f8e63" stroke="#fff" stroke-width="2.5"/>`]
+        : [
+            `<g data-shot="missed" transform="translate(${x} ${y})" fill="none" stroke="#bf4e48" stroke-width="4" stroke-linecap="round"><path d="M-6-6 6 6M6-6-6 6"/></g>`,
+          ]
+    })
+    .join('')
   const backcourtCount = shots.filter((shot) => shot.shotLocation?.area === 'own').length
   const missingCount = shots.filter((shot) => !shot.shotLocation).length
   const best = matchBestBoxScoreKeys(
@@ -107,26 +129,43 @@ export function buildPlayerReportSvg(input: PlayerReportImageInput) {
     [input.statLabels.rebounds, String(stats.rebounds), undefined, 'rebounds'],
     [input.statLabels.assists, String(stats.assists), undefined, 'assists'],
     [input.statLabels.turnovers, String(stats.turnovers), undefined, 'turnovers'],
-    [input.statLabels.fieldGoals, `${stats.fieldGoals.made} - ${stats.fieldGoals.attempted}`, `${shotPercentage(stats.fieldGoals)}%`, 'fieldGoals'],
-    [input.statLabels.threePointers, `${stats.threePointers.made} - ${stats.threePointers.attempted}`, `${shotPercentage(stats.threePointers)}%`, 'threePointers'],
-    [input.statLabels.freeThrows, `${stats.freeThrows.made} - ${stats.freeThrows.attempted}`, `${shotPercentage(stats.freeThrows)}%`, 'freeThrows'],
+    [
+      input.statLabels.fieldGoals,
+      `${stats.fieldGoals.made} - ${stats.fieldGoals.attempted}`,
+      `${shotPercentage(stats.fieldGoals)}%`,
+      'fieldGoals',
+    ],
+    [
+      input.statLabels.threePointers,
+      `${stats.threePointers.made} - ${stats.threePointers.attempted}`,
+      `${shotPercentage(stats.threePointers)}%`,
+      'threePointers',
+    ],
+    [
+      input.statLabels.freeThrows,
+      `${stats.freeThrows.made} - ${stats.freeThrows.attempted}`,
+      `${shotPercentage(stats.freeThrows)}%`,
+      'freeThrows',
+    ],
     [input.statLabels.steals, String(stats.steals), undefined, 'steals'],
     [input.statLabels.fouls, String(stats.fouls), undefined, 'fouls'],
     [input.statLabels.blocks, String(stats.blocks), undefined, 'blocks'],
     [input.statLabels.offensiveRebounds, String(stats.offensiveRebounds), undefined, 'offensiveRebounds'],
     [input.statLabels.defensiveRebounds, String(stats.defensiveRebounds), undefined, 'defensiveRebounds'],
   ]
-  const statCards = statRows.map(([label, value, percentage, key], index) => {
-    const x = 72 + (index % 4) * 237
-    const y = 350 + Math.floor(index / 4) * 164
-    const isBest = best.has(key)
-    return `<g><rect x="${x}" y="${y}" width="213" height="140" rx="16" fill="#fff" stroke="${isBest ? '#f26a36' : '#eeece7'}" stroke-width="${isBest ? 3 : 1}"/>
+  const statCards = statRows
+    .map(([label, value, percentage, key], index) => {
+      const x = 72 + (index % 4) * 237
+      const y = 350 + Math.floor(index / 4) * 164
+      const isBest = best.has(key)
+      return `<g><rect x="${x}" y="${y}" width="213" height="140" rx="16" fill="#fff" stroke="${isBest ? '#f26a36' : '#eeece7'}" stroke-width="${isBest ? 3 : 1}"/>
       <text x="${x + 106.5}" y="${y + 31}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${label.length > 18 ? 16 : 18}" font-weight="700" fill="#898985">${escapeXml(label.toUpperCase())}</text>
       <text x="${x + 106.5}" y="${y + 88}" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="800" fill="#192925">${escapeXml(value)}</text>
       ${percentage ? `<text x="${x + 106.5}" y="${y + 112}" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" fill="#898985">${escapeXml(percentage)}</text>` : ''}
       ${isBest ? `<rect x="${x + 37}" y="${y + 119}" width="139" height="18" rx="9" fill="#f26a36"/><text x="${x + 106.5}" y="${y + 132}" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="1" fill="#fff">${escapeXml(input.matchBestLabel.toUpperCase())}</text>` : ''}
     </g>`
-  }).join('')
+    })
+    .join('')
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${playerReportImageWidth}" height="${playerReportImageHeight}" viewBox="0 0 ${playerReportImageWidth} ${playerReportImageHeight}">
     <rect width="1080" height="1920" fill="#f7f6f3"/>
@@ -199,7 +238,7 @@ async function renderPlayerReportPng(input: PlayerReportImageInput): Promise<Blo
     if (!context) throw new Error('Canvas is not available.')
     context.drawImage(image, 0, 0, playerReportImageWidth, playerReportImageHeight)
     return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('The PNG could not be created.')), 'image/png')
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The PNG could not be created.'))), 'image/png')
     })
   } finally {
     URL.revokeObjectURL(url)

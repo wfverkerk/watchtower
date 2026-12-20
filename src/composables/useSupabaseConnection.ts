@@ -30,8 +30,14 @@ async function checkConnection() {
     connection.value = 'offline'
     return
   }
-  const timeout = new Promise<'timeout'>((resolve) => { window.setTimeout(() => resolve('timeout'), timeoutMs) })
-  const request = client.from('zoebas_teams').select('id').limit(1).then(({ error }) => (error ? 'error' : 'ok'))
+  const timeout = new Promise<'timeout'>((resolve) => {
+    window.setTimeout(() => resolve('timeout'), timeoutMs)
+  })
+  const request = client
+    .from('zoebas_teams')
+    .select('id')
+    .limit(1)
+    .then(({ error }) => (error ? 'error' : 'ok'))
   const result = await Promise.race([request, timeout]).catch(() => 'error')
   connection.value = result === 'ok' ? 'online' : 'offline'
 }
@@ -40,9 +46,15 @@ export function useSupabaseConnection() {
   if (!started) {
     started = true
     void checkConnection()
-    window.setInterval(() => { void checkConnection() }, checkIntervalMs)
-    window.addEventListener('online', () => { void checkConnection() })
-    window.addEventListener('offline', () => { connection.value = 'offline' })
+    window.setInterval(() => {
+      void checkConnection()
+    }, checkIntervalMs)
+    window.addEventListener('online', () => {
+      void checkConnection()
+    })
+    window.addEventListener('offline', () => {
+      connection.value = 'offline'
+    })
   }
   return { connection, checkConnection }
 }

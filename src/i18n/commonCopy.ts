@@ -1,7 +1,12 @@
 export const commonCopyAliases = {
   'common.cancel': [
-    'userProfile.cancel', 'teamSetup.cancel', 'controls.cancel', 'picker.cancel',
-    'lineup.cancel', 'statistics.cancel', 'sessions.cancelPick',
+    'userProfile.cancel',
+    'teamSetup.cancel',
+    'controls.cancel',
+    'picker.cancel',
+    'lineup.cancel',
+    'statistics.cancel',
+    'sessions.cancelPick',
   ],
   'common.save': ['userProfile.save', 'controls.save', 'lineup.startPeriod', 'sessions.saveMyTeams'],
   'common.back': ['teamSetup.back', 'picker.back', 'roles.back', 'sessions.practiceBack'],

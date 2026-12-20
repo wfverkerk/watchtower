@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { findOpponentTeam, loadCachedOpponentTeams, opponentTeamsStorageKey, parseOpponentTeams, suggestOpponentTeams } from './opponentTeams'
+import {
+  findOpponentTeam,
+  loadCachedOpponentTeams,
+  opponentTeamsStorageKey,
+  parseOpponentTeams,
+  suggestOpponentTeams,
+} from './opponentTeams'
 
 const teams = parseOpponentTeams([
   { id: '1', name: 'Zoebas Mse 1', logo_file: 'ZOEBAS MSE 1.png' },
@@ -26,6 +32,11 @@ describe('opponent teams', () => {
   it('rejects malformed rows and ignores a corrupt cache', () => {
     expect(() => parseOpponentTeams([{ id: 1, name: 'x' }])).toThrow('invalid data')
     expect(loadCachedOpponentTeams({ getItem: () => '{broken' })).toEqual([])
-    expect(loadCachedOpponentTeams({ getItem: (key) => key === opponentTeamsStorageKey ? JSON.stringify([{ id: '1', name: 'A', logo_file: null }]) : null })).toHaveLength(1)
+    expect(
+      loadCachedOpponentTeams({
+        getItem: (key) =>
+          key === opponentTeamsStorageKey ? JSON.stringify([{ id: '1', name: 'A', logo_file: null }]) : null,
+      }),
+    ).toHaveLength(1)
   })
 })

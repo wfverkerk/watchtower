@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { useLocale } from './useLocale'
 
 const { locale, formatPeriod } = useLocale()
-afterEach(() => { locale.value = 'nl' })
+afterEach(() => {
+  locale.value = 'nl'
+})
 
 describe('period labels', () => {
   it('keeps long and short quarter labels and overtime boundaries in each language', () => {

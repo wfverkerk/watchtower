@@ -15,7 +15,9 @@ defineEmits<{
 </script>
 
 <template>
-  <div class="team-setup-player grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&_input]:w-full">
+  <div
+    class="team-setup-player grid grid-cols-[54px_minmax(0,1fr)_76px] gap-1.5 max-xs:grid-cols-[44px_minmax(0,1fr)_76px] max-xs:gap-1 [&_input]:w-full"
+  >
     <input
       :value="player.jerseyNumber"
       class="team-setup-jersey-input text-center"
@@ -26,7 +28,7 @@ defineEmits<{
       :aria-label="numberLabel"
       placeholder="#"
       @input="$emit('update:number', ($event.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 2))"
-    >
+    />
     <input
       :value="player.name"
       type="text"
@@ -35,7 +37,7 @@ defineEmits<{
       :placeholder="nameLabel"
       maxlength="60"
       @input="$emit('update:name', ($event.target as HTMLInputElement).value)"
-    >
+    />
     <slot />
   </div>
 </template>

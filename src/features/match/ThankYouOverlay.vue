@@ -2,12 +2,15 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useLocale } from '../../i18n/useLocale'
 
-const props = withDefaults(defineProps<{
-  teams?: { id: string; name: string; points: number }[]
-  duration?: number
-  // Viewers get their own wording; the scorer is thanked for the registration.
-  viewer?: boolean
-}>(), { teams: () => [], duration: 6500, viewer: false })
+const props = withDefaults(
+  defineProps<{
+    teams?: { id: string; name: string; points: number }[]
+    duration?: number
+    // Viewers get their own wording; the scorer is thanked for the registration.
+    viewer?: boolean
+  }>(),
+  { teams: () => [], duration: 6500, viewer: false },
+)
 const emit = defineEmits<{ done: [] }>()
 const { t, displayTeamName } = useLocale()
 const label = computed(() => t(props.viewer ? 'thanks.viewerLabel' : 'thanks.label'))
@@ -54,9 +57,28 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="thanks-overlay" role="dialog" aria-modal="true" :aria-label="label" tabindex="-1" @click="finish">
-    <span v-for="(piece, index) in confetti" :key="index" class="thanks-confetti" aria-hidden="true"
-      :style="{ left: piece.left, animationDelay: piece.delay, animationDuration: piece.fall, background: piece.color, '--turn': piece.turn }"></span>
+  <div
+    ref="root"
+    class="thanks-overlay"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="label"
+    tabindex="-1"
+    @click="finish"
+  >
+    <span
+      v-for="(piece, index) in confetti"
+      :key="index"
+      class="thanks-confetti"
+      aria-hidden="true"
+      :style="{
+        left: piece.left,
+        animationDelay: piece.delay,
+        animationDuration: piece.fall,
+        background: piece.color,
+        '--turn': piece.turn,
+      }"
+    ></span>
     <div class="thanks-court" aria-hidden="true">
       <svg viewBox="0 0 200 260" class="thanks-hoop">
         <rect x="45" y="12" width="110" height="72" rx="6" class="thanks-board" />
@@ -67,7 +89,10 @@ onUnmounted(() => {
           <path d="M83 105h34M100 88v34M89 93q11 12 0 24M111 93q-11 12 0 24" class="thanks-ball-seams" />
         </g>
         <g class="thanks-net">
-          <path d="M66 106 80 150M82 107 88 152M100 108v45M118 107 112 152M134 106 120 150M70 120h60M76 136h48" class="thanks-net-lines" />
+          <path
+            d="M66 106 80 150M82 107 88 152M100 108v45M118 107 112 152M134 106 120 150M70 120h60M76 136h48"
+            class="thanks-net-lines"
+          />
           <path d="M80 150q20 8 40 0" class="thanks-net-lines" />
         </g>
         <ellipse cx="100" cy="105" rx="35" ry="7" class="thanks-rim" />
@@ -80,7 +105,10 @@ onUnmounted(() => {
       <p>{{ subtitle }}</p>
       <div v-if="teams.length === 2" class="thanks-score">
         <span>{{ t('thanks.finalScore') }}</span>
-        <strong>{{ displayTeamName(teams[0]) }} {{ teams[0].points }} – {{ teams[1].points }} {{ displayTeamName(teams[1]) }}</strong>
+        <strong
+          >{{ displayTeamName(teams[0]) }} {{ teams[0].points }} – {{ teams[1].points }}
+          {{ displayTeamName(teams[1]) }}</strong
+        >
       </div>
       <button type="button" class="thanks-skip" @click.stop="finish">{{ t('thanks.skip') }}</button>
     </div>

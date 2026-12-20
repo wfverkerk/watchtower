@@ -25,29 +25,76 @@ export type PlayerBoxScore = PlayerStats & {
 }
 
 export const playerBoxScoreKeys = [
-  'points', 'rebounds', 'assists', 'steals', 'fieldGoals', 'threePointers',
-  'freeThrows', 'turnovers', 'fouls', 'blocks', 'offensiveRebounds', 'defensiveRebounds',
+  'points',
+  'rebounds',
+  'assists',
+  'steals',
+  'fieldGoals',
+  'threePointers',
+  'freeThrows',
+  'turnovers',
+  'fouls',
+  'blocks',
+  'offensiveRebounds',
+  'defensiveRebounds',
 ] as const
-export type PlayerBoxScoreKey = typeof playerBoxScoreKeys[number]
+export type PlayerBoxScoreKey = (typeof playerBoxScoreKeys)[number]
 
-export const statKeys = ['points', 'assists', 'rebounds', 'turnovers', 'fouls', 'blocks', 'steals', 'madeShots', 'missedShots'] as const
-export type PlayerStatKey = typeof statKeys[number]
+export const statKeys = [
+  'points',
+  'assists',
+  'rebounds',
+  'turnovers',
+  'fouls',
+  'blocks',
+  'steals',
+  'madeShots',
+  'missedShots',
+] as const
+export type PlayerStatKey = (typeof statKeys)[number]
 
 export function calculatePlayerStats(actions: GameAction[], playerId: string): PlayerStats {
-  const stats: PlayerStats = { points: 0, assists: 0, rebounds: 0, turnovers: 0, fouls: 0, blocks: 0, steals: 0, madeShots: 0, missedShots: 0 }
+  const stats: PlayerStats = {
+    points: 0,
+    assists: 0,
+    rebounds: 0,
+    turnovers: 0,
+    fouls: 0,
+    blocks: 0,
+    steals: 0,
+    madeShots: 0,
+    missedShots: 0,
+  }
   for (const action of actions) {
     if (action.playerId !== playerId) continue
     switch (action.type) {
-      case 'score': stats.points += action.value; stats.madeShots++; break
-      case 'assist': stats.assists++; break
+      case 'score':
+        stats.points += action.value
+        stats.madeShots++
+        break
+      case 'assist':
+        stats.assists++
+        break
       case 'rebound':
       case 'offensive_rebound':
-      case 'defensive_rebound': stats.rebounds++; break
-      case 'turnover': stats.turnovers++; break
-      case 'foul': stats.fouls++; break
-      case 'block': stats.blocks++; break
-      case 'steal': stats.steals++; break
-      case 'missed_shot': stats.missedShots++; break
+      case 'defensive_rebound':
+        stats.rebounds++
+        break
+      case 'turnover':
+        stats.turnovers++
+        break
+      case 'foul':
+        stats.fouls++
+        break
+      case 'block':
+        stats.blocks++
+        break
+      case 'steal':
+        stats.steals++
+        break
+      case 'missed_shot':
+        stats.missedShots++
+        break
     }
   }
   return stats
@@ -72,10 +119,14 @@ export function calculatePlayerBoxScore(actions: GameAction[], playerId: string)
     if (action.type !== 'score' && action.type !== 'missed_shot') continue
 
     const made = action.type === 'score'
-    const split = action.value === 1 ? result.freeThrows
-      : action.value === 2 ? result.twoPointers
-        : action.value === 3 ? result.threePointers
-          : null
+    const split =
+      action.value === 1
+        ? result.freeThrows
+        : action.value === 2
+          ? result.twoPointers
+          : action.value === 3
+            ? result.threePointers
+            : null
     if (!split) continue
     split.attempted++
     if (made) split.made++
@@ -89,7 +140,7 @@ export function calculatePlayerBoxScore(actions: GameAction[], playerId: string)
 }
 
 export function shotPercentage(split: ShootingSplit) {
-  return split.attempted ? Math.round(split.made * 100 / split.attempted) : 0
+  return split.attempted ? Math.round((split.made * 100) / split.attempted) : 0
 }
 
 export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, teammateIds: string[]) {
@@ -99,11 +150,13 @@ export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, t
   const best = new Set<PlayerBoxScoreKey>()
   for (const key of playerBoxScoreKeys) {
     const percentage = key === 'fieldGoals' || key === 'threePointers' || key === 'freeThrows'
-    const value = (item: PlayerBoxScore) => percentage
-      ? item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].attempted
-        ? item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].made / item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].attempted
-        : -1
-      : Number(item[key as Exclude<PlayerBoxScoreKey, 'fieldGoals' | 'threePointers' | 'freeThrows'>])
+    const value = (item: PlayerBoxScore) =>
+      percentage
+        ? item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].attempted
+          ? item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].made /
+            item[key as 'fieldGoals' | 'threePointers' | 'freeThrows'].attempted
+          : -1
+        : Number(item[key as Exclude<PlayerBoxScoreKey, 'fieldGoals' | 'threePointers' | 'freeThrows'>])
     const selectedValue = value(selected)
     if (selectedValue <= 0) continue
     if (candidates.every((candidate) => selectedValue >= value(candidate.stats))) best.add(key)
@@ -114,15 +167,21 @@ export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, t
 export function matchPlayerId(match: Pick<StatisticsMatch, 'links'>, localId: string, roster: StatisticsPlayer[]) {
   const explicit = match.links[localId]
   if (explicit) return explicit
-  return roster.find((player) => localId === `home-${player.id}` && !Object.values(match.links).includes(player.id))?.id ?? null
+  return (
+    roster.find((player) => localId === `home-${player.id}` && !Object.values(match.links).includes(player.id))?.id ??
+    null
+  )
 }
 
 export function playerMatchStats(match: StatisticsMatch, playerId: string, roster: StatisticsPlayer[]) {
-  const localPlayer = match.game.players.find((player) =>
-    player.teamId === match.game.teams[0].id
-    && matchPlayerId(match, player.id, roster) === playerId)
+  const localPlayer = match.game.players.find(
+    (player) => player.teamId === match.game.teams[0].id && matchPlayerId(match, player.id, roster) === playerId,
+  )
   return localPlayer
-    ? calculatePlayerStats(match.game.actions.filter((action) => action.teamId === match.game.teams[0].id), localPlayer.id)
+    ? calculatePlayerStats(
+        match.game.actions.filter((action) => action.teamId === match.game.teams[0].id),
+        localPlayer.id,
+      )
     : null
 }
 

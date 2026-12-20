@@ -1,10 +1,14 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
-  tag?: string
-  title?: string
-}>(), {
-  tag: 'section',
-})
+withDefaults(
+  defineProps<{
+    tag?: string
+    title?: string
+  }>(),
+  {
+    tag: 'section',
+    title: '',
+  },
+)
 </script>
 
 <template>

@@ -11,6 +11,8 @@ node_modules
 .tools
 dist
 dist-ssr
+playwright-report
+test-results
 *.local
 .env*
 !.env.example

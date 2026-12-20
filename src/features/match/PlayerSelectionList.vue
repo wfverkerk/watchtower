@@ -2,19 +2,24 @@
 import type { Player } from '../../domain/game'
 import PlayerButton from './PlayerButton.vue'
 
-const props = withDefaults(defineProps<{
-  players: Player[]
-  playerFouls: Record<string, number>
-  selectedIds?: string[]
-  noAssistPlayerId?: string
-  disabled?: boolean
-  maxSelections?: number
-  showPressed?: boolean
-}>(), {
-  selectedIds: () => [],
-  disabled: false,
-  showPressed: true,
-})
+const props = withDefaults(
+  defineProps<{
+    players: Player[]
+    playerFouls: Record<string, number>
+    selectedIds?: string[]
+    noAssistPlayerId?: string
+    disabled?: boolean
+    maxSelections?: number
+    showPressed?: boolean
+  }>(),
+  {
+    selectedIds: () => [],
+    noAssistPlayerId: undefined,
+    disabled: false,
+    maxSelections: undefined,
+    showPressed: true,
+  },
+)
 
 const emit = defineEmits<{ select: [playerId: string] }>()
 

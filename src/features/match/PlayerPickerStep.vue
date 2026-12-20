@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { foulCode, isFoulCoachId, turnoverTypes, type FoulType, type Player, type ShotLocation, type StatType, type TurnoverType } from '../../domain/game'
+import {
+  foulCode,
+  isFoulCoachId,
+  turnoverTypes,
+  type FoulType,
+  type Player,
+  type ShotLocation,
+  type StatType,
+  type TurnoverType,
+} from '../../domain/game'
 import type { EventFlowStep } from '../../domain/eventFlow'
 import { turnoverTypeAbbreviation, turnoverTypeLabelKey } from '../../i18n/actionLabel'
 import { useLocale } from '../../i18n/useLocale'
@@ -38,8 +47,8 @@ const foulOptions = computed<FoulType[]>(() => {
   const scorer = props.players.find((player) => player.id === props.scorerId)
   return scorer && !scorer.isOnCourt ? ['B', 'BD'] : ['P', 'U', 'T', 'D']
 })
-const personalLimitReached = computed(() =>
-  (props.playerFouls[props.scorerId] ?? 0) >= 5 && !(props.editing && props.foulType === 'P'),
+const personalLimitReached = computed(
+  () => (props.playerFouls[props.scorerId] ?? 0) >= 5 && !(props.editing && props.foulType === 'P'),
 )
 
 function foulSubtitle(type: FoulType) {
@@ -141,7 +150,9 @@ function foulSubtitle(type: FoulType) {
       :class="{ selected: reboundId === 'none' }"
       :aria-pressed="reboundId === 'none'"
       @click="emit('select-rebound', 'none')"
-    >{{ t('picker.noRebound') }}</button>
+    >
+      {{ t('picker.noRebound') }}
+    </button>
   </section>
 
   <ShotLocationPicker

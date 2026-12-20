@@ -23,11 +23,11 @@ describe('server scenarios', () => {
   it('simulates the current empty-roster server response', async () => {
     const scenario = loadServerScenario('empty-roster')!
     expect(scenario.game.players).toEqual([])
-    const response = await scenarioRpc('join_match_session', { p_match_id: 'scenario-match' }) as {
+    const response = (await scenarioRpc('join_match_session', { p_match_id: 'scenario-match' })) as {
       game_data: { players: unknown[]; teams: { club?: string }[] }
     }
     expect(response.game_data.players).toEqual([])
-    expect(response.game_data.teams.map((team) => team.club)).toEqual(['Cady \'73', 'Zoebas'])
+    expect(response.game_data.teams.map((team) => team.club)).toEqual(["Cady '73", 'Zoebas'])
   })
 
   it.each(['foys-live-inactive', 'foys-in-progress', 'foys-unknown-status'] as const)(
@@ -50,7 +50,7 @@ describe('server scenarios', () => {
     expect(scenario.sessions[0]).toMatchObject({ status: 'final', closed: true, canClose: false })
     expect(scenario.game.actions.filter((action) => action.shotLocation)).toHaveLength(19)
 
-    const report = await scenarioRpc('completed_match_report') as {
+    const report = (await scenarioRpc('completed_match_report')) as {
       snapshot: { players: unknown[]; actions: { shotLocation?: unknown }[] }
     }
     expect(report.snapshot.players.length).toBe(8)

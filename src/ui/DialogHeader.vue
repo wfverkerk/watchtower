@@ -10,7 +10,16 @@ const emit = defineEmits<{ close: [] }>()
       <h2 :id="titleId" class="m-0 text-xl">{{ title }}</h2>
     </div>
     <slot>
-      <button v-if="closeLabel" class="match-dialog-close size-8 rounded-lg border border-line bg-panel text-xl leading-none text-muted disabled:cursor-not-allowed disabled:opacity-50" type="button" :disabled="closeDisabled" :aria-label="closeLabel" @click="emit('close')">×</button>
+      <button
+        v-if="closeLabel"
+        class="match-dialog-close size-8 rounded-lg border border-line bg-panel text-xl leading-none text-muted disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        :disabled="closeDisabled"
+        :aria-label="closeLabel"
+        @click="emit('close')"
+      >
+        ×
+      </button>
     </slot>
   </header>
 </template>

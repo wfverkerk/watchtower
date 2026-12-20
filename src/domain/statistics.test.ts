@@ -1,17 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { calculatePlayerBoxScore, calculatePlayerStats, matchBestBoxScoreKeys, matchPlayerId, shotPercentage, sumPlayerStats } from './statistics'
+import {
+  calculatePlayerBoxScore,
+  calculatePlayerStats,
+  matchBestBoxScoreKeys,
+  matchPlayerId,
+  shotPercentage,
+  sumPlayerStats,
+} from './statistics'
 import type { GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
 
 describe('player statistics', () => {
   it('counts points, all rebound types and shot outcomes without counting other players', () => {
-    const action = (type: GameAction['type'], value = 1, playerId = 'a'): GameAction =>
-      ({ id: crypto.randomUUID(), teamId: 'home', playerId, type, value, createdAt: 1 })
-    const stats = calculatePlayerStats([
-      action('score', 3), action('score', 1), action('missed_shot', 2),
-      action('rebound'), action('offensive_rebound'), action('defensive_rebound'),
-      action('assist'), action('score', 2, 'b'),
-    ], 'a')
+    const action = (type: GameAction['type'], value = 1, playerId = 'a'): GameAction => ({
+      id: crypto.randomUUID(),
+      teamId: 'home',
+      playerId,
+      type,
+      value,
+      createdAt: 1,
+    })
+    const stats = calculatePlayerStats(
+      [
+        action('score', 3),
+        action('score', 1),
+        action('missed_shot', 2),
+        action('rebound'),
+        action('offensive_rebound'),
+        action('defensive_rebound'),
+        action('assist'),
+        action('score', 2, 'b'),
+      ],
+      'a',
+    )
     expect(stats).toMatchObject({ points: 4, rebounds: 3, assists: 1, madeShots: 2, missedShots: 1 })
     expect(sumPlayerStats([stats, stats]).points).toBe(8)
   })
@@ -29,13 +50,26 @@ describe('player statistics', () => {
   })
 
   it('builds shooting splits for a box score', () => {
-    const action = (type: GameAction['type'], value: number): GameAction =>
-      ({ id: crypto.randomUUID(), teamId: 'home', playerId: 'a', type, value, createdAt: 1 })
-    const stats = calculatePlayerBoxScore([
-      action('score', 1), action('missed_shot', 1),
-      action('score', 2), action('missed_shot', 2),
-      action('score', 3), action('offensive_rebound', 1), action('defensive_rebound', 1),
-    ], 'a')
+    const action = (type: GameAction['type'], value: number): GameAction => ({
+      id: crypto.randomUUID(),
+      teamId: 'home',
+      playerId: 'a',
+      type,
+      value,
+      createdAt: 1,
+    })
+    const stats = calculatePlayerBoxScore(
+      [
+        action('score', 1),
+        action('missed_shot', 1),
+        action('score', 2),
+        action('missed_shot', 2),
+        action('score', 3),
+        action('offensive_rebound', 1),
+        action('defensive_rebound', 1),
+      ],
+      'a',
+    )
 
     expect(stats.fieldGoals).toEqual({ made: 2, attempted: 3 })
     expect(stats.twoPointers).toEqual({ made: 1, attempted: 2 })
@@ -47,14 +81,24 @@ describe('player statistics', () => {
   })
 
   it('marks match leaders by totals and shooting percentage', () => {
-    const action = (id: string, playerId: string, type: GameAction['type'], value: number): GameAction =>
-      ({ id, teamId: 'home', playerId, type, value, createdAt: 1 })
-    const best = matchBestBoxScoreKeys([
-      action('a1', 'a', 'score', 3),
-      action('a2', 'a', 'score', 2),
-      action('a3', 'a', 'missed_shot', 2),
-      action('b1', 'b', 'score', 2),
-    ], 'a', ['a', 'b'])
+    const action = (id: string, playerId: string, type: GameAction['type'], value: number): GameAction => ({
+      id,
+      teamId: 'home',
+      playerId,
+      type,
+      value,
+      createdAt: 1,
+    })
+    const best = matchBestBoxScoreKeys(
+      [
+        action('a1', 'a', 'score', 3),
+        action('a2', 'a', 'score', 2),
+        action('a3', 'a', 'missed_shot', 2),
+        action('b1', 'b', 'score', 2),
+      ],
+      'a',
+      ['a', 'b'],
+    )
 
     expect(best.has('points')).toBe(true)
     expect(best.has('fieldGoals')).toBe(false)

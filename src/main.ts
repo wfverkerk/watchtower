@@ -15,13 +15,10 @@ const isDevRedirect = new URLSearchParams(window.location.search).get('dev') ===
 const styleRedirect = new URLSearchParams(window.location.search).get('style') === '1'
 const normalizedPath = window.location.pathname.replace(/\/+$/, '')
 const isAdminPage = normalizedPath.endsWith('/admin')
-const isDevComponentPage = import.meta.env.DEV
-  && (isDevRedirect || normalizedPath.endsWith('/dev'))
+const isDevComponentPage = import.meta.env.DEV && (isDevRedirect || normalizedPath.endsWith('/dev'))
 const copyRedirect = new URLSearchParams(window.location.search).get('copy') === '1'
-const isCopyPage = import.meta.env.DEV
-  && (copyRedirect || normalizedPath.endsWith('/copy'))
-const isStyleGuidePage = import.meta.env.DEV
-  && (styleRedirect || normalizedPath.endsWith('/style'))
+const isCopyPage = import.meta.env.DEV && (copyRedirect || normalizedPath.endsWith('/copy'))
+const isStyleGuidePage = import.meta.env.DEV && (styleRedirect || normalizedPath.endsWith('/style'))
 
 if (isAdminPage) {
   document.title = 'Beheer · Watchtower'

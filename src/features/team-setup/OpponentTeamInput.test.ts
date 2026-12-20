@@ -4,7 +4,13 @@ import { createApp, h, nextTick, ref, type App } from 'vue'
 import OpponentTeamInput from './OpponentTeamInput.vue'
 
 vi.mock('../../services/supabaseClient', () => ({
-  getSupabaseClient: () => ({ storage: { from: () => ({ getPublicUrl: (file: string) => ({ data: { publicUrl: `https://cdn.test/logos/${encodeURIComponent(file)}` } }) }) } }),
+  getSupabaseClient: () => ({
+    storage: {
+      from: () => ({
+        getPublicUrl: (file: string) => ({ data: { publicUrl: `https://cdn.test/logos/${encodeURIComponent(file)}` } }),
+      }),
+    },
+  }),
 }))
 
 const teams = [
@@ -22,13 +28,26 @@ afterEach(() => {
 function mount() {
   const name = ref('')
   const picked = vi.fn()
-  app = createApp({ render: () => h(OpponentTeamInput, {
-    modelValue: name.value, teams, label: 'Naam tegenstander', onPick: picked,
-    'onUpdate:modelValue': (value: string) => { name.value = value },
-  }) })
+  app = createApp({
+    render: () =>
+      h(OpponentTeamInput, {
+        modelValue: name.value,
+        teams,
+        label: 'Naam tegenstander',
+        onPick: picked,
+        'onUpdate:modelValue': (value: string) => {
+          name.value = value
+        },
+      }),
+  })
   app.mount(document.body.appendChild(document.createElement('div')))
   const input = document.querySelector<HTMLInputElement>('input')!
-  const type = async (value: string) => { input.focus(); input.value = value; input.dispatchEvent(new Event('input')); await nextTick() }
+  const type = async (value: string) => {
+    input.focus()
+    input.value = value
+    input.dispatchEvent(new Event('input'))
+    await nextTick()
+  }
   return { name, picked, input, type }
 }
 

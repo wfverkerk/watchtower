@@ -6,7 +6,9 @@ describe('schedule tab storage', () => {
     const values = new Map<string, string>()
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => { values.set(key, value) },
+      setItem: (key: string, value: string) => {
+        values.set(key, value)
+      },
     }
     saveScheduleTab('test', storage)
     expect(loadScheduleTab(storage)).toBe('test')

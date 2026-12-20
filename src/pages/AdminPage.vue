@@ -55,7 +55,13 @@ const permissionRows: { role: string; scope: string; permissions: PermissionCell
     permissions: [
       allow('Kan programma en afgeronde openbare wedstrijdrapporten bekijken.'),
       allow('Kan een live wedstrijd openen als kijker.'),
-      deny, deny, deny, deny, deny, deny, deny,
+      deny,
+      deny,
+      deny,
+      deny,
+      deny,
+      deny,
+      deny,
     ],
   },
   {
@@ -97,7 +103,10 @@ const permissionRows: { role: string; scope: string; permissions: PermissionCell
       conditional('Kan scorerbeheer gebruiken wanneer de sessie geen actieve scorer heeft.'),
       deny,
       allow('Kan de eigen wedstrijdsessie afsluiten.'),
-      deny, deny, deny, deny,
+      deny,
+      deny,
+      deny,
+      deny,
     ],
   },
   {
@@ -212,74 +221,152 @@ function signOut() {
 </script>
 
 <template>
-  <main class="admin-page">
-    <section class="admin-shell">
-      <header class="admin-header">
-        <a href="./">← Watchtower</a>
-        <div>
-          <span>Beheer</span>
-          <h1>Open wedstrijden</h1>
+  <main
+    class="min-h-dvh bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--orange)_18%,transparent),transparent_34rem),var(--page)] p-6 text-ink max-[45rem]:p-4"
+  >
+    <section class="mx-auto w-[min(52.5rem,100%)]">
+      <header class="mb-7 grid grid-cols-[1fr_auto_1fr] items-center gap-4 max-[45rem]:grid-cols-[1fr_auto]">
+        <a class="text-[.8125rem] text-muted no-underline max-[45rem]:row-2" href="./">← Watchtower</a>
+        <div class="text-center max-[45rem]:col-span-2 max-[45rem]:row-1">
+          <span class="text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Beheer</span>
+          <h1 class="mt-[.1875rem] font-display">Open wedstrijden</h1>
         </div>
-        <button v-if="authenticated" type="button" class="admin-text-button" @click="signOut">Vergrendelen</button>
+        <button
+          v-if="authenticated"
+          type="button"
+          class="cursor-pointer justify-self-end border-0 bg-transparent text-[.8125rem] text-muted max-[45rem]:row-2 disabled:cursor-not-allowed disabled:opacity-55"
+          @click="signOut"
+        >
+          Vergrendelen
+        </button>
       </header>
 
-      <form v-if="!authenticated" class="admin-login" @submit.prevent="signIn">
+      <form
+        v-if="!authenticated"
+        class="mx-auto mt-[9vh] grid w-[min(27.5rem,100%)] gap-5 rounded-2xl border border-line bg-panel p-7 shadow-[0_18px_45px_#0002]"
+        @submit.prevent="signIn"
+      >
         <div>
-          <p class="admin-eyebrow">Beveiligde pagina</p>
-          <h2>Beheer toegang</h2>
-          <p>Voer het beheerderswachtwoord in om vastgelopen wedstrijden te bekijken en af te sluiten.</p>
+          <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Beveiligde pagina</p>
+          <h2 class="mt-[.1875rem] font-display">Beheer toegang</h2>
+          <p class="mt-2 text-muted leading-[1.55]">
+            Voer het beheerderswachtwoord in om vastgelopen wedstrijden te bekijken en af te sluiten.
+          </p>
         </div>
-        <label>
+        <label class="grid gap-[.4375rem] text-[.8125rem] font-bold">
           Wachtwoord
-          <input v-model="password" type="password" autocomplete="current-password" required autofocus>
+          <input
+            v-model="password"
+            class="min-h-11 w-full rounded-[9px] border border-line bg-control px-3 py-[.5625rem] text-ink focus:border-orange focus:outline-[3px_solid_color-mix(in_srgb,var(--orange)_22%,transparent)]"
+            type="password"
+            autocomplete="current-password"
+            required
+            autofocus
+          />
         </label>
-        <p v-if="error" class="admin-message is-error" role="alert">{{ error }}</p>
-        <button type="submit" class="admin-primary" :disabled="busy || !password">
+        <p
+          v-if="error"
+          class="mb-3.5 rounded-lg bg-[#fde7e4] px-3 py-[.6875rem] text-[.8125rem] text-[#8b2d24]"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+        <button
+          type="submit"
+          class="min-h-[2.625rem] cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
+          :disabled="busy || !password"
+        >
           {{ busy ? 'Controleren…' : 'Ontgrendelen' }}
         </button>
       </form>
 
-      <section v-else class="admin-content">
-        <div class="admin-toolbar">
-          <p>{{ matches.length === 1 ? '1 open wedstrijd' : `${matches.length} open wedstrijden` }}</p>
-          <button type="button" class="admin-secondary" :disabled="busy" @click="refresh">Vernieuwen</button>
-        </div>
-        <p v-if="success" class="admin-message is-success" role="status">{{ success }}</p>
-        <p v-if="error" class="admin-message is-error" role="alert">{{ error }}</p>
-
-        <section class="admin-permissions" aria-labelledby="admin-permissions-title">
-          <div class="admin-section-heading">
-            <div>
-              <p class="admin-eyebrow">Toegangsbeheer</p>
-              <h2 id="admin-permissions-title">Gebruikers en rechten</h2>
-            </div>
-            <p>✓ toegestaan · ? afhankelijk van context · — niet toegestaan</p>
-          </div>
-          <p class="admin-permissions-note">
-            Rechten gelden per wedstrijd of team. Een coach- of teamrecht geeft niet automatisch toegang tot andere teams.
-            De beheerdersrol op deze pagina is uitsluitend bedoeld om open wedstrijden te ontgrendelen.
+      <section v-else class="rounded-2xl border border-line bg-panel p-[1.125rem] shadow-[0_18px_45px_#0002]">
+        <div class="flex items-center justify-between gap-3 pb-4">
+          <p class="m-0 font-bold">
+            {{ matches.length === 1 ? '1 open wedstrijd' : `${matches.length} open wedstrijden` }}
           </p>
-          <div class="admin-permissions-scroll">
-            <table>
+          <button
+            type="button"
+            class="min-h-[2.625rem] cursor-pointer rounded-lg border border-line bg-control px-3.5 py-2 font-bold text-ink disabled:cursor-not-allowed disabled:opacity-55"
+            :disabled="busy"
+            @click="refresh"
+          >
+            Vernieuwen
+          </button>
+        </div>
+        <p
+          v-if="success"
+          class="mb-3.5 rounded-lg bg-[#e2f3e5] px-3 py-[.6875rem] text-[.8125rem] text-[#28633a]"
+          role="status"
+        >
+          {{ success }}
+        </p>
+        <p
+          v-if="error"
+          class="mb-3.5 rounded-lg bg-[#fde7e4] px-3 py-[.6875rem] text-[.8125rem] text-[#8b2d24]"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+
+        <section
+          class="admin-permissions mb-[1.125rem] border-b border-line pb-[1.125rem]"
+          aria-labelledby="admin-permissions-title"
+        >
+          <div class="flex items-end justify-between gap-4 max-[45rem]:flex-col max-[45rem]:items-start">
+            <div>
+              <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Toegangsbeheer</p>
+              <h2 id="admin-permissions-title" class="mt-[.1875rem] font-display text-xl">Gebruikers en rechten</h2>
+            </div>
+            <p class="m-0 max-w-[22.5rem] text-right text-[.6875rem] text-muted max-[45rem]:text-left">
+              ✓ toegestaan · ? afhankelijk van context · — niet toegestaan
+            </p>
+          </div>
+          <p class="mt-2.5 mb-3 text-xs leading-normal text-muted">
+            Rechten gelden per wedstrijd of team. Een coach- of teamrecht geeft niet automatisch toegang tot andere
+            teams. De beheerdersrol op deze pagina is uitsluitend bedoeld om open wedstrijden te ontgrendelen.
+          </p>
+          <div class="overflow-x-auto rounded-[10px] border border-line">
+            <table class="w-full min-w-[61.25rem] border-collapse bg-control text-[.6875rem]">
               <thead>
                 <tr>
-                  <th scope="col">Gebruiker / rol</th>
-                  <th v-for="column in permissionColumns" :key="column" scope="col">{{ column }}</th>
+                  <th
+                    scope="col"
+                    class="sticky top-0 left-0 z-30 max-w-55 min-w-50 border-b border-line bg-panel px-2 py-[.5625rem] text-left text-[.625rem] leading-tight text-muted"
+                  >
+                    Gebruiker / rol
+                  </th>
+                  <th
+                    v-for="column in permissionColumns"
+                    :key="column"
+                    scope="col"
+                    class="sticky top-0 z-10 min-w-23 border-b border-line bg-panel px-2 py-[.5625rem] text-center text-[.625rem] leading-tight text-muted"
+                  >
+                    {{ column }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in permissionRows" :key="row.role">
-                  <th scope="row">
-                    <strong>{{ row.role }}</strong>
-                    <small>{{ row.scope }}</small>
+                <tr v-for="row in permissionRows" :key="row.role" class="last:[&>*]:border-b-0">
+                  <th
+                    scope="row"
+                    class="sticky left-0 z-20 max-w-55 min-w-50 border-b border-line bg-panel px-2.5 py-[.5625rem] text-left"
+                  >
+                    <strong class="block">{{ row.role }}</strong>
+                    <small class="mt-0.5 block leading-[1.3] font-normal text-muted">{{ row.scope }}</small>
                   </th>
-                  <td v-for="(permission, index) in row.permissions" :key="`${row.role}-${index}`">
+                  <td
+                    v-for="(permission, index) in row.permissions"
+                    :key="`${row.role}-${index}`"
+                    class="border-b border-line p-0 text-center"
+                  >
                     <span
-                      class="admin-permission"
+                      class="grid min-h-13.5 w-full place-items-center text-[.9375rem] font-black data-[permission='✓']:bg-[#159447] data-[permission='✓']:text-white data-[permission='?']:bg-[#ff9f1c] data-[permission='?']:text-[#3f2600] data-[permission='—']:bg-[#d92d3a] data-[permission='—']:text-white"
                       :data-permission="permission.label"
                       :title="permission.description"
                       :aria-label="permission.description"
-                    >{{ permission.label }}</span>
+                      >{{ permission.label }}</span
+                    >
                   </td>
                 </tr>
               </tbody>
@@ -287,37 +374,70 @@ function signOut() {
           </div>
         </section>
 
-        <p v-if="!matches.length" class="admin-empty">Er staan momenteel geen wedstrijden open.</p>
-        <div v-else class="admin-list">
-          <article v-for="match in matches" :key="match.id" class="admin-match">
-            <div class="admin-status" :data-status="match.status">{{ match.status === 'live' ? 'Live' : 'Open' }}</div>
-            <div class="admin-teams">
+        <p v-if="!matches.length" class="mb-3.5 rounded-lg bg-control p-7 text-center text-[.8125rem] text-muted">
+          Er staan momenteel geen wedstrijden open.
+        </p>
+        <div v-else class="grid gap-3">
+          <article
+            v-for="match in matches"
+            :key="match.id"
+            class="admin-match grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-[1.125rem] rounded-xl border border-line bg-control p-[1.125rem] max-[45rem]:grid-cols-[auto_1fr]"
+          >
+            <div
+              class="rounded-full px-[.5625rem] py-1 text-[.6875rem] font-bold uppercase data-[status='live']:bg-[#e5484d] data-[status='live']:text-white data-[status='open']:bg-[#fff2cc] data-[status='open']:text-[#6b4e00]"
+              :data-status="match.status"
+            >
+              {{ match.status === 'live' ? 'Live' : 'Open' }}
+            </div>
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 text-center max-[45rem]:col-span-2">
               <strong>{{ match.teams[0].name }}</strong>
-              <span>{{ match.homeScore }} – {{ match.awayScore }}</span>
+              <span class="font-display text-lg">{{ match.homeScore }} – {{ match.awayScore }}</span>
               <strong>{{ match.teams[1].name }}</strong>
             </div>
-            <dl>
-              <div><dt>Gepland</dt><dd>{{ displayTime(match.startsAt) }}</dd></div>
-              <div><dt>Loggen gestart</dt><dd>{{ displayTime(match.createdAt) }}</dd></div>
-              <div><dt>Gestart door</dt><dd>{{ match.startedBy }}</dd></div>
+            <dl class="m-0 grid gap-1.5 text-xs text-muted max-[45rem]:col-span-2 max-[45rem]:grid-cols-3">
+              <div class="grid gap-0.5">
+                <dt class="font-bold">Gepland</dt>
+                <dd class="m-0">{{ displayTime(match.startsAt) }}</dd>
+              </div>
+              <div class="grid gap-0.5">
+                <dt class="font-bold">Loggen gestart</dt>
+                <dd class="m-0">{{ displayTime(match.createdAt) }}</dd>
+              </div>
+              <div class="grid gap-0.5">
+                <dt class="font-bold">Gestart door</dt>
+                <dd class="m-0">{{ match.startedBy }}</dd>
+              </div>
             </dl>
-            <details class="admin-events">
-              <summary>
+            <details class="col-span-full row-2 border-t border-line pt-[.6875rem] max-[45rem]:row-auto">
+              <summary class="cursor-pointer text-xs font-bold text-muted">
                 {{ match.openEvents.length }} open event{{ match.openEvents.length === 1 ? '' : 's' }}
               </summary>
-              <p v-if="!match.openEvents.length" class="admin-events-empty">Er zijn geen actieve registraties.</p>
-              <ul v-else>
-                <li v-for="event in match.openEvents" :key="event.id">
-                  <div>
+              <p v-if="!match.openEvents.length" class="mt-2.5 text-xs text-muted">
+                Er zijn geen actieve registraties.
+              </p>
+              <ul v-else class="mt-2.5 grid max-h-55 list-none gap-px overflow-y-auto p-0">
+                <li
+                  v-for="event in match.openEvents"
+                  :key="event.id"
+                  class="flex items-center justify-between gap-3 bg-panel px-2.5 py-2 text-xs max-[45rem]:flex-col max-[45rem]:items-start max-[45rem]:gap-[.1875rem]"
+                >
+                  <div class="flex min-w-0 items-center gap-2">
                     <strong>{{ eventLabel(event.actionType) }}</strong>
-                    <span v-if="event.teamName">{{ event.teamName }}</span>
-                    <span v-if="event.value">{{ event.value }}</span>
+                    <span v-if="event.teamName" class="text-muted">{{ event.teamName }}</span>
+                    <span v-if="event.value" class="text-muted">{{ event.value }}</span>
                   </div>
-                  <small>{{ event.trackerName }} · {{ displayTime(event.occurredAt) }}</small>
+                  <small class="text-right text-muted max-[45rem]:text-left"
+                    >{{ event.trackerName }} · {{ displayTime(event.occurredAt) }}</small
+                  >
                 </li>
               </ul>
             </details>
-            <button type="button" class="admin-danger" :disabled="!!closingId" @click="closeMatch(match)">
+            <button
+              type="button"
+              class="admin-danger col-4 row-1 min-h-[2.625rem] cursor-pointer rounded-lg border border-[#c65a51] bg-[#c65a51] px-3.5 py-2 font-bold whitespace-nowrap text-white max-[45rem]:col-span-2 max-[45rem]:row-auto disabled:cursor-not-allowed disabled:opacity-55"
+              :disabled="!!closingId"
+              @click="closeMatch(match)"
+            >
               {{ closingId === match.id ? 'Afsluiten…' : 'Wedstrijd afsluiten' }}
             </button>
           </article>
@@ -326,94 +446,3 @@ function signOut() {
     </section>
   </main>
 </template>
-
-<style scoped>
-.admin-page {
-  min-height: 100dvh;
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--orange) 18%, transparent), transparent 34rem),
-    var(--page);
-  color: var(--ink);
-  padding: 1.5rem;
-}
-.admin-shell { width: min(52.5rem, 100%); margin: 0 auto; }
-.admin-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-bottom: 1.75rem; }
-.admin-header a, .admin-text-button { color: var(--muted); font-size: 0.8125rem; text-decoration: none; }
-.admin-header > div { text-align: center; }
-.admin-header span, .admin-eyebrow { color: var(--orange); font-size: 0.6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.admin-header h1, .admin-login h2 { margin: 0.1875rem 0 0; font-family: var(--font-display); }
-.admin-text-button { justify-self: end; border: 0; background: transparent; cursor: pointer; }
-.admin-login, .admin-content { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 45px #0002; }
-.admin-login { width: min(27.5rem, 100%); margin: 9vh auto 0; padding: 1.75rem; display: grid; gap: 1.25rem; }
-.admin-login p { margin: 0.5rem 0 0; color: var(--muted); line-height: 1.55; }
-.admin-login label { display: grid; gap: 0.4375rem; font-size: 0.8125rem; font-weight: 700; }
-.admin-login input { width: 100%; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 9px; background: var(--control); color: var(--ink); padding: 0.5625rem 0.75rem; }
-.admin-login input:focus { border-color: var(--orange); outline: 3px solid color-mix(in srgb, var(--orange) 22%, transparent); }
-.admin-primary, .admin-secondary, .admin-danger { min-height: 2.625rem; border-radius: 8px; padding: 0.5rem 0.875rem; font-weight: 700; cursor: pointer; }
-.admin-primary { border: 1px solid var(--orange); background: var(--orange); color: white; }
-.admin-content { padding: 1.125rem; }
-.admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 1rem; }
-.admin-toolbar p { margin: 0; font-weight: 700; }
-.admin-secondary { border: 1px solid var(--line); background: var(--control); color: var(--ink); }
-.admin-permissions { margin-bottom: 1.125rem; border-bottom: 1px solid var(--line); padding-bottom: 1.125rem; }
-.admin-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
-.admin-section-heading h2 { margin: 0.1875rem 0 0; font-family: var(--font-display); font-size: 1.25rem; }
-.admin-section-heading > p { max-width: 22.5rem; margin: 0; color: var(--muted); font-size: 0.6875rem; text-align: right; }
-.admin-permissions-note { margin: 0.625rem 0 0.75rem; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
-.admin-permissions-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.admin-permissions table { width: 100%; min-width: 61.25rem; border-collapse: collapse; background: var(--control); font-size: 0.6875rem; }
-.admin-permissions thead th { position: sticky; top: 0; z-index: 1; min-width: 5.75rem; padding: 0.5625rem 0.5rem; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 0.625rem; line-height: 1.25; text-align: center; }
-.admin-permissions th:first-child { position: sticky; left: 0; z-index: 2; min-width: 12.5rem; max-width: 13.75rem; background: var(--panel); text-align: left; }
-.admin-permissions thead th:first-child { z-index: 3; }
-.admin-permissions tbody th, .admin-permissions td { border-bottom: 1px solid var(--line); }
-.admin-permissions tbody th { padding: 0.5625rem 0.625rem; }
-.admin-permissions tbody tr:last-child > * { border-bottom: 0; }
-.admin-permissions tbody th strong, .admin-permissions tbody th small { display: block; }
-.admin-permissions tbody th small { margin-top: 0.125rem; color: var(--muted); font-weight: 400; line-height: 1.3; }
-.admin-permissions td { padding: 0; text-align: center; }
-.admin-permission { display: grid; min-height: 3.375rem; width: 100%; place-items: center; font-size: 0.9375rem; font-weight: 900; }
-.admin-permission[data-permission='✓'] { background: #159447; color: #ffffff; }
-.admin-permission[data-permission='?'] { background: #ff9f1c; color: #3f2600; }
-.admin-permission[data-permission='—'] { background: #d92d3a; color: #ffffff; }
-.admin-list { display: grid; gap: 0.75rem; }
-.admin-match { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.125rem; padding: 1.125rem; border: 1px solid var(--line); border-radius: 12px; background: var(--control); }
-.admin-status { border-radius: 999px; padding: 0.25rem 0.5625rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; }
-.admin-status[data-status='live'] { background: #e5484d; color: white; }
-.admin-status[data-status='open'] { background: #fff2cc; color: #6b4e00; }
-.admin-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.625rem; text-align: center; }
-.admin-teams span { font-family: var(--font-display); font-size: 1.125rem; }
-.admin-match dl { display: grid; gap: 0.375rem; margin: 0; color: var(--muted); font-size: 0.75rem; }
-.admin-match dl div { display: grid; gap: 0.125rem; }
-.admin-match dt { font-weight: 700; }
-.admin-match dd { margin: 0; }
-.admin-events { grid-column: 1 / -1; grid-row: 2; border-top: 1px solid var(--line); padding-top: 0.6875rem; }
-.admin-events summary { cursor: pointer; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
-.admin-events ul { display: grid; max-height: 13.75rem; gap: 0.0625rem; overflow-y: auto; margin: 0.625rem 0 0; padding: 0; list-style: none; }
-.admin-events li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: var(--panel); padding: 0.5rem 0.625rem; font-size: 0.75rem; }
-.admin-events li div { display: flex; min-width: 0; align-items: center; gap: 0.5rem; }
-.admin-events li span, .admin-events li small { color: var(--muted); }
-.admin-events li small { text-align: right; }
-.admin-events-empty { margin: 0.625rem 0 0; color: var(--muted); font-size: 0.75rem; }
-.admin-danger { grid-column: 4; grid-row: 1; border: 1px solid #c65a51; background: #c65a51; color: white; white-space: nowrap; }
-button:disabled { cursor: not-allowed; opacity: .55; }
-.admin-message, .admin-empty { margin: 0 0 0.875rem; border-radius: 8px; padding: 0.6875rem 0.75rem; font-size: 0.8125rem; }
-.admin-message.is-error { background: #fde7e4; color: #8b2d24; }
-.admin-message.is-success { background: #e2f3e5; color: #28633a; }
-.admin-empty { text-align: center; color: var(--muted); background: var(--control); padding: 1.75rem; }
-@media (max-width: 45rem) {
-  .admin-page { padding: 1rem; }
-  .admin-header { grid-template-columns: 1fr auto; }
-  .admin-header > div { grid-column: 1 / -1; grid-row: 1; }
-  .admin-header a { grid-row: 2; }
-  .admin-text-button { grid-row: 2; }
-  .admin-section-heading { align-items: flex-start; flex-direction: column; }
-  .admin-section-heading > p { text-align: left; }
-  .admin-match { grid-template-columns: auto 1fr; }
-  .admin-teams { grid-column: 1 / -1; }
-  .admin-match dl { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
-  .admin-events li { align-items: flex-start; flex-direction: column; gap: 0.1875rem; }
-  .admin-events li small { text-align: left; }
-  .admin-events { grid-row: auto; }
-  .admin-danger { grid-column: 1 / -1; grid-row: auto; }
-}
-</style>

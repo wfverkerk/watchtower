@@ -41,7 +41,7 @@ async function invokeAdminFunction(body: Record<string, unknown>) {
     let detail = ''
     if (error.context instanceof Response) {
       try {
-        const response = await error.context.json() as { error?: unknown }
+        const response = (await error.context.json()) as { error?: unknown }
         if (typeof response.error === 'string') detail = response.error
       } catch {
         // Keep the SDK error when the edge response has no JSON body.
@@ -57,18 +57,20 @@ export async function loadAdminMatches(password: string): Promise<AdminMatch[]> 
   if (!Array.isArray(data)) throw new Error('Onjuiste lijst met open wedstrijden.')
   return data.map((value) => {
     const match = record(value)
-    if (typeof match.id !== 'string'
-      || typeof match.startsAt !== 'string'
-      || !Number.isFinite(Date.parse(match.startsAt))
-      || typeof match.createdAt !== 'string'
-      || !Number.isFinite(Date.parse(match.createdAt))
-      || (match.status !== 'open' && match.status !== 'live')
-      || (match.startedBy !== undefined && typeof match.startedBy !== 'string')
-      || !Array.isArray(match.teams)
-      || match.teams.length !== 2
-      || typeof match.homeScore !== 'number'
-      || typeof match.awayScore !== 'number'
-      || (match.openEvents !== undefined && !Array.isArray(match.openEvents))) {
+    if (
+      typeof match.id !== 'string' ||
+      typeof match.startsAt !== 'string' ||
+      !Number.isFinite(Date.parse(match.startsAt)) ||
+      typeof match.createdAt !== 'string' ||
+      !Number.isFinite(Date.parse(match.createdAt)) ||
+      (match.status !== 'open' && match.status !== 'live') ||
+      (match.startedBy !== undefined && typeof match.startedBy !== 'string') ||
+      !Array.isArray(match.teams) ||
+      match.teams.length !== 2 ||
+      typeof match.homeScore !== 'number' ||
+      typeof match.awayScore !== 'number' ||
+      (match.openEvents !== undefined && !Array.isArray(match.openEvents))
+    ) {
       throw new Error('Onjuiste wedstrijd uit de beheerpagina.')
     }
     const teams = match.teams.map((value) => {
@@ -80,14 +82,16 @@ export async function loadAdminMatches(password: string): Promise<AdminMatch[]> 
     })
     const openEvents = (match.openEvents ?? []).map((value) => {
       const event = record(value)
-      if (typeof event.id !== 'string'
-        || typeof event.actionId !== 'string'
-        || typeof event.actionType !== 'string'
-        || typeof event.trackerName !== 'string'
-        || typeof event.occurredAt !== 'string'
-        || !Number.isFinite(Date.parse(event.occurredAt))
-        || typeof event.teamName !== 'string'
-        || typeof event.value !== 'number') {
+      if (
+        typeof event.id !== 'string' ||
+        typeof event.actionId !== 'string' ||
+        typeof event.actionType !== 'string' ||
+        typeof event.trackerName !== 'string' ||
+        typeof event.occurredAt !== 'string' ||
+        !Number.isFinite(Date.parse(event.occurredAt)) ||
+        typeof event.teamName !== 'string' ||
+        typeof event.value !== 'number'
+      ) {
         throw new Error('Onjuiste actieve registratie uit de beheerpagina.')
       }
       return {

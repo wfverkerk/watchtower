@@ -1,3 +1,4 @@
+import { reportError } from '../services/logger'
 import { ref } from 'vue'
 import { messages } from './messages'
 import { isAppLocale, type AppLocale } from './types'
@@ -35,7 +36,7 @@ function translate(key: string, params: Record<string, string | number> = {}) {
     }
     if (typeof message === 'string') resolvedMessage = message
     else {
-      console.error(`Missing translation: ${currentLocale.value}.${key}`)
+      reportError(`Missing translation: ${currentLocale.value}.${key}`)
       resolvedMessage = key
     }
   }
@@ -49,15 +50,18 @@ export function useLocale() {
   function formatPeriod(period: number, youth: boolean, shortQuarter = false) {
     const limit = regulationPeriods(youth)
     if (period > limit) return translate('scoreboard.overtime', { count: period - limit })
-    return translate(youth ? 'scoreboard.period' : shortQuarter ? 'lineup.quarter' : 'scoreboard.quarter', { count: period })
+    return translate(youth ? 'scoreboard.period' : shortQuarter ? 'lineup.quarter' : 'scoreboard.quarter', {
+      count: period,
+    })
   }
 
   function displayTeamName(team: { id: string; name: string }) {
-    const defaultNames = team.id === 'home'
-      ? ['Thuis', 'Home', 'Domácí', 'Gospodarze', 'Γηπεδούχοι', 'Ev sahibi']
-      : team.id === 'away'
-        ? ['Uit', 'Away', 'Hosté', 'Goście', 'Φιλοξενούμενοι', 'Deplasman']
-        : []
+    const defaultNames =
+      team.id === 'home'
+        ? ['Thuis', 'Home', 'Domácí', 'Gospodarze', 'Γηπεδούχοι', 'Ev sahibi']
+        : team.id === 'away'
+          ? ['Uit', 'Away', 'Hosté', 'Goście', 'Φιλοξενούμενοι', 'Deplasman']
+          : []
     if (defaultNames.includes(team.name)) return translate(team.id === 'home' ? 'app.home' : 'app.away')
     return team.name
   }

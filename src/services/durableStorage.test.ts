@@ -18,11 +18,7 @@ import {
   resetDurableStorageForTests,
   writeDurableStrings,
 } from './durableStorage'
-import {
-  loadDurableLocalMatches,
-  saveDurableLocalMatch,
-  updateDurableLocalMatchSubmission,
-} from './localMatches'
+import { loadDurableLocalMatches, saveDurableLocalMatch, updateDurableLocalMatchSubmission } from './localMatches'
 import {
   loadDurablePendingMatchSnapshots,
   queueDurableMatchSnapshot,
@@ -89,8 +85,11 @@ describe('durable local storage', () => {
     await initializeDurableStorage()
     await appendDurableMatchEvents([event('one')])
 
-    await expect(syncDurableQueuedMatchEvents('tracker', async () => { throw new Error('offline') }))
-      .rejects.toThrow('offline')
+    await expect(
+      syncDurableQueuedMatchEvents('tracker', async () => {
+        throw new Error('offline')
+      }),
+    ).rejects.toThrow('offline')
     expect((await loadDurableMatchEvents()).map((item) => item.id)).toEqual(['one'])
 
     await syncDurableQueuedMatchEvents('tracker', async () => {})
@@ -111,14 +110,16 @@ describe('durable local storage', () => {
     await initializeDurableStorage()
     const first = createInitialGameState()
     const second = createInitialGameState()
-    second.actions = [{
-      id: 'score',
-      playerId: 'home-1',
-      teamId: 'home',
-      type: 'score',
-      value: 2,
-      createdAt: 1,
-    }]
+    second.actions = [
+      {
+        id: 'score',
+        playerId: 'home-1',
+        teamId: 'home',
+        type: 'score',
+        value: 2,
+        createdAt: 1,
+      },
+    ]
 
     await Promise.all([
       queueDurableMatchSnapshot('match', 'tracker', first),
@@ -168,14 +169,28 @@ describe('durable local storage', () => {
   it('removes only server-confirmed local matches during automatic compaction', async () => {
     await initializeDurableStorage()
     const ordinary = createInitialGameState()
-    ordinary.matchInfo = { id: 'ordinary', date: '2026-01-01', startTime: '12:00', venue: '', startsAt: '2026-01-01T11:00:00Z' }
+    ordinary.matchInfo = {
+      id: 'ordinary',
+      date: '2026-01-01',
+      startTime: '12:00',
+      venue: '',
+      startsAt: '2026-01-01T11:00:00Z',
+    }
     const practice = structuredClone(ordinary)
     practice.matchInfo = { ...practice.matchInfo!, id: 'practice', kind: 'practice' }
     await saveDurableLocalMatch({ id: 'ordinary', finishedAt: '2026-01-01T13:00:00Z', game: ordinary })
     await saveDurableLocalMatch({ id: 'practice', finishedAt: '2026-01-01T13:00:00Z', game: practice })
 
-    await updateDurableLocalMatchSubmission('ordinary', { trackerId: 'tracker', targetMatchId: null, resultMatchId: 'server-ordinary' })
-    await updateDurableLocalMatchSubmission('practice', { trackerId: 'tracker', targetMatchId: null, resultMatchId: 'server-practice' })
+    await updateDurableLocalMatchSubmission('ordinary', {
+      trackerId: 'tracker',
+      targetMatchId: null,
+      resultMatchId: 'server-ordinary',
+    })
+    await updateDurableLocalMatchSubmission('practice', {
+      trackerId: 'tracker',
+      targetMatchId: null,
+      resultMatchId: 'server-practice',
+    })
 
     expect((await loadDurableLocalMatches()).map((match) => match.id)).toEqual(['practice'])
     await updateDurableLocalMatchSubmission('practice', {
@@ -211,8 +226,9 @@ describe('durable local storage', () => {
     })
 
     expect((await loadDurableMatchEvents()).map((item) => item.id)).toEqual(['valid'])
-    expect(JSON.parse(JSON.parse((await readDurableString(invalidMatchEventsStorageKey))!).raw))
-      .toEqual([{ id: 'broken' }])
+    expect(JSON.parse(JSON.parse((await readDurableString(invalidMatchEventsStorageKey))!).raw)).toEqual([
+      { id: 'broken' },
+    ])
   })
 
   it('refuses writes below the safety reserve without replacing existing data', async () => {

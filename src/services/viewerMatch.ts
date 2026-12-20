@@ -1,3 +1,4 @@
+import { reportError } from './logger'
 import { errorMessage, isRecord } from '../domain/guards'
 import type { GameState } from '../domain/game'
 import { ensureAnonymousUser, getSupabaseClient } from './supabaseClient'
@@ -37,7 +38,11 @@ export function applyViewerStateRow(match: ViewerMatch, row: unknown): ViewerMat
 
 export function viewerActions(game: GameState, match: ViewerMatch): LiveAction[] {
   return officialLiveActions(game, {
-    sourceId: match.sourceId, ownerId: match.ownerId, scorerId: match.scorerId, events: match.events, links: [],
+    sourceId: match.sourceId,
+    ownerId: match.ownerId,
+    scorerId: match.scorerId,
+    events: match.events,
+    links: [],
   })
 }
 
@@ -55,28 +60,44 @@ export async function loadViewerMatch(matchId: string): Promise<ViewerMatch> {
   const client = getSupabaseClient()
   if (!client) throw new Error('Supabase is not configured.')
   await ensureAnonymousUser()
-  const { data: row, error: rowError } = await client.from('shared_matches')
-    .select('owner_id,scorer_id,live_tracker_id,finished_at').eq('id', matchId).single()
+  const { data: row, error: rowError } = await client
+    .from('shared_matches')
+    .select('owner_id,scorer_id,live_tracker_id,finished_at')
+    .eq('id', matchId)
+    .single()
   if (rowError) throw new Error(rowError.message)
   if (!isRecord(row) || typeof row.owner_id !== 'string') throw new Error('Invalid match.')
-  const { data: stateRow, error: stateError } = await client.from('match_live_state')
-    .select('state').eq('match_id', matchId).maybeSingle()
+  const { data: stateRow, error: stateError } = await client
+    .from('match_live_state')
+    .select('state')
+    .eq('match_id', matchId)
+    .maybeSingle()
   if (stateError) throw new Error(stateError.message)
 
   const events: LiveEvent[] = []
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await client.from('match_events')
+    const { data, error } = await client
+      .from('match_events')
       .select('id,tracker_id,tracker_name,action_id,event_type,action_data,sequence_id')
-      .eq('match_id', matchId).order('sequence_id').range(offset, offset + 499)
+      .eq('match_id', matchId)
+      .order('sequence_id')
+      .range(offset, offset + 499)
     if (error) throw new Error(error.message)
     if (!Array.isArray(data)) throw new Error('Invalid match events.')
     events.push(...data.map(parseEvent))
     if (data.length < 500) break
   }
-  return applyViewerMatchRow({
-    ownerId: row.owner_id, sourceId: row.owner_id, scorerId: null, finishedAt: null, events,
-    state: parseLiveState(stateRow?.state),
-  }, row)
+  return applyViewerMatchRow(
+    {
+      ownerId: row.owner_id,
+      sourceId: row.owner_id,
+      scorerId: null,
+      finishedAt: null,
+      events,
+      state: parseLiveState(stateRow?.state),
+    },
+    row,
+  )
 }
 
 export async function watchViewerMatch(
@@ -122,7 +143,7 @@ export async function watchViewerMatch(
       await reload()
     } catch (error) {
       if (!stopped) {
-        console.error('Failed to load the match.', error)
+        reportError('Failed to load the match.', error)
         onError(errorMessage(error))
       }
     }
@@ -134,21 +155,34 @@ export async function watchViewerMatch(
     if (document.visibilityState === 'visible') refreshWhenActive()
   }
 
-  const channel = client.channel(`viewer-${matchId}-${crypto.randomUUID()}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'match_events', filter: `match_id=eq.${matchId}` }, (payload) => {
-      if (!current) return
-      try {
-        publish({ ...current, events: applyViewerEvent(current.events, parseEvent(payload.new)) })
-      } catch {
-        void safeReload()
-      }
-    })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'shared_matches', filter: `id=eq.${matchId}` }, (payload) => {
-      if (current) publish(applyViewerMatchRow(current, payload.new))
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'match_live_state', filter: `match_id=eq.${matchId}` }, (payload) => {
-      if (current) publish(applyViewerStateRow(current, payload.new))
-    })
+  const channel = client
+    .channel(`viewer-${matchId}-${crypto.randomUUID()}`)
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'match_events', filter: `match_id=eq.${matchId}` },
+      (payload) => {
+        if (!current) return
+        try {
+          publish({ ...current, events: applyViewerEvent(current.events, parseEvent(payload.new)) })
+        } catch {
+          void safeReload()
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'shared_matches', filter: `id=eq.${matchId}` },
+      (payload) => {
+        if (current) publish(applyViewerMatchRow(current, payload.new))
+      },
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'match_live_state', filter: `match_id=eq.${matchId}` },
+      (payload) => {
+        if (current) publish(applyViewerStateRow(current, payload.new))
+      },
+    )
     .subscribe((status) => {
       if (stopped) return
       if (status === 'SUBSCRIBED') void safeReload()

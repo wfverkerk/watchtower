@@ -15,24 +15,25 @@ describe('lineup dialog', () => {
     const cancel = vi.fn()
     const save = vi.fn()
     app = createApp({
-      render: () => h(LineupDialog, {
-        teamName: 'X12-1',
-        players: [
-          { id: 'p1', name: 'Anna', teamId: 'home', jerseyNumber: '4', isOnCourt: true },
-          { id: 'p2', name: 'Bob', teamId: 'home', jerseyNumber: '5', isOnCourt: true },
-        ],
-        selectedPlayerIds: selected.value,
-        periodLabel: 'Q2',
-        error: '',
-        playerFouls: {},
-        onCancel: cancel,
-        onSave: save,
-        onToggle: (playerId: string) => {
-          selected.value = selected.value.includes(playerId)
-            ? selected.value.filter((id) => id !== playerId)
-            : [...selected.value, playerId]
-        },
-      }),
+      render: () =>
+        h(LineupDialog, {
+          teamName: 'X12-1',
+          players: [
+            { id: 'p1', name: 'Anna', teamId: 'home', jerseyNumber: '4', isOnCourt: true },
+            { id: 'p2', name: 'Bob', teamId: 'home', jerseyNumber: '5', isOnCourt: true },
+          ],
+          selectedPlayerIds: selected.value,
+          periodLabel: 'Q2',
+          error: '',
+          playerFouls: {},
+          onCancel: cancel,
+          onSave: save,
+          onToggle: (playerId: string) => {
+            selected.value = selected.value.includes(playerId)
+              ? selected.value.filter((id) => id !== playerId)
+              : [...selected.value, playerId]
+          },
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -42,8 +43,9 @@ describe('lineup dialog', () => {
     expect(footerButtons).toHaveLength(2)
     expect(footerButtons[1].disabled).toBe(true)
 
-    const bob = [...document.querySelectorAll<HTMLButtonElement>('.lineup-player-grid button')]
-      .find((button) => button.textContent?.includes('Bob'))!
+    const bob = [...document.querySelectorAll<HTMLButtonElement>('.lineup-player-grid button')].find((button) =>
+      button.textContent?.includes('Bob'),
+    )!
     bob.click()
     expect(selected.value).toEqual(['p1', 'p2'])
     await nextTick()

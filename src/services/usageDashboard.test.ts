@@ -18,10 +18,12 @@ describe('usage dashboard', () => {
       topActions: [{ key: 'schedule_tab_test', count: 3 }],
       funnels: [{ flow: 'team_setup', steps: [{ step: 'stepPlayers', count: 4, drops: 1 }] }],
     })
-    await expect(loadUsageDashboard()).resolves.toEqual(expect.objectContaining({
-      eventCount: 14,
-      topActions: [{ key: 'schedule_tab_test', count: 3 }],
-      funnels: [{ flow: 'team_setup', steps: [{ step: 'stepPlayers', count: 4, drops: 1 }] }],
-    }))
+    await expect(loadUsageDashboard()).resolves.toEqual(
+      expect.objectContaining({
+        eventCount: 14,
+        topActions: [{ key: 'schedule_tab_test', count: 3 }],
+        funnels: [{ flow: 'team_setup', steps: [{ step: 'stepPlayers', count: 4, drops: 1 }] }],
+      }),
+    )
   })
 })

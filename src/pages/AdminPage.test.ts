@@ -21,15 +21,17 @@ const match = {
   ],
   homeScore: 42,
   awayScore: 38,
-  openEvents: [{
-    id: 'event-1',
-    actionId: 'action-1',
-    actionType: 'score',
-    trackerName: 'Scorer',
-    occurredAt: '2026-12-20T17:02:00.000Z',
-    teamName: 'Zoebas',
-    value: 2,
-  }],
+  openEvents: [
+    {
+      id: 'event-1',
+      actionId: 'action-1',
+      actionType: 'score',
+      trackerName: 'Scorer',
+      occurredAt: '2026-12-20T17:02:00.000Z',
+      teamName: 'Zoebas',
+      value: 2,
+    },
+  ],
 }
 
 let app: App | undefined

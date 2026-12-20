@@ -1,3 +1,4 @@
+import { reportError } from '../services/logger'
 import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 
 export function useScreenWakeLock(enabled: Readonly<Ref<boolean>>) {
@@ -15,7 +16,7 @@ export function useScreenWakeLock(enabled: Readonly<Ref<boolean>>) {
     try {
       await lock.release()
     } catch (error) {
-      console.error('Failed to release screen wake lock.', error)
+      reportError('Failed to release screen wake lock.', error)
     }
   }
 
@@ -52,7 +53,7 @@ export function useScreenWakeLock(enabled: Readonly<Ref<boolean>>) {
       }
     } catch (error) {
       if (requestRevision === revision && shouldHold()) {
-        console.error('Failed to keep the screen awake.', error)
+        reportError('Failed to keep the screen awake.', error)
         status.value = 'error'
       }
     } finally {
@@ -61,8 +62,12 @@ export function useScreenWakeLock(enabled: Readonly<Ref<boolean>>) {
     }
   }
 
-  const onVisibilityChange = () => { void reconcile() }
-  watch(enabled, () => { if (mounted) void reconcile() })
+  const onVisibilityChange = () => {
+    void reconcile()
+  }
+  watch(enabled, () => {
+    if (mounted) void reconcile()
+  })
   onMounted(() => {
     mounted = true
     document.addEventListener('visibilitychange', onVisibilityChange)
