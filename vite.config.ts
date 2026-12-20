@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -34,4 +34,7 @@ export default defineConfig(({ command }) => ({
       },
     }),
   ],
+  test: {
+    setupFiles: ['./test/setup.ts'],
+  },
 }))

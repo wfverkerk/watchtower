@@ -10,7 +10,7 @@ function createStorage() {
   }
 }
 
-describe('local match archive', () => {
+describe('legacy localStorage match archive', () => {
   it('keeps independent games after the active game changes', () => {
     const storage = createStorage()
     const game = createInitialGameState()

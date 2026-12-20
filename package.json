@@ -23,6 +23,7 @@
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/tsconfig": "^0.9.1",
+    "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
     "tailwindcss": "4.3.5",
     "typescript": "~6.0.3",

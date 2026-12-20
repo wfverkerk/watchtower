@@ -3,14 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, ref, type App } from 'vue'
 import { createInitialGameState, foulCoachId } from '../domain/game'
 import { saveGameState } from '../services/gameStorage'
-import { loadMatchEvents, saveMatchLink } from '../services/matchEventLog'
-import { loadPendingMatchSnapshots } from '../services/matchSnapshots'
-import { loadLocalMatches } from '../services/localMatches'
+import { loadDurableMatchEvents, saveMatchLink } from '../services/matchEventLog'
+import { loadDurablePendingMatchSnapshots } from '../services/matchSnapshots'
+import { loadDurableLocalMatches } from '../services/localMatches'
 import { saveTeamProfiles } from '../services/teamProfiles'
 import { joinMatchSession, releaseMatchScorer } from '../services/sharedMatch'
 import { loadLiveMatch } from '../services/liveMatch'
 import { loadMatchScorers, restoreMyMatchSnapshot } from '../services/statistics'
 import { uploadLiveState } from '../services/matchLiveState'
+import { resetDurableStorageForTests } from '../services/durableStorage'
 import { useGameSession } from './useGameSession'
 
 vi.mock('../services/supabaseClient', () => ({
@@ -33,10 +34,11 @@ vi.mock('../services/matchLiveState', async (importOriginal) => ({
 vi.mock('../services/liveMatch', async (importOriginal) => ({ ...await importOriginal<typeof import('../services/liveMatch')>(), loadLiveMatch: vi.fn() }))
 
 let app: App | undefined
-afterEach(() => {
+afterEach(async () => {
   app?.unmount()
   document.body.replaceChildren()
   window.localStorage.clear()
+  await resetDurableStorageForTests()
 })
 
 describe('finishing a shared match', () => {
@@ -59,8 +61,8 @@ describe('finishing a shared match', () => {
     session.addAction('assist')
     session.selectPlayer('home-1')
     expect(session.game.actions).toHaveLength(1)
-    expect(loadMatchEvents().at(-1)?.action.type).toBe('assist')
-    expect(loadPendingMatchSnapshots()[0].actions).toHaveLength(1)
+    await vi.waitFor(async () => expect((await loadDurableMatchEvents()).at(-1)?.action.type).toBe('assist'))
+    await vi.waitFor(async () => expect((await loadDurablePendingMatchSnapshots())[0].actions).toHaveLength(1))
     session.addAction('score', 1)
     session.selectPlayer('home-1')
     session.addAction('score', 2)
@@ -189,8 +191,8 @@ describe('local match preservation', () => {
       expect(await session.joinSharedMatch('match', 'Scorer')).toBe(false)
       expect(joinMatchSession).not.toHaveBeenCalled()
       expect(session.game.actions[0].id).toBe('score')
-      expect(session.finishLocalMatch()).toBe(true)
-      expect(loadLocalMatches()[0].game.actions[0].id).toBe('score')
+      expect(await session.finishLocalMatch()).toBe(true)
+      expect((await loadDurableLocalMatches())[0].game.actions[0].id).toBe('score')
       expect(session.game.localFinishedAt).toBeTruthy()
     } finally {
       consoleError.mockRestore()
@@ -281,7 +283,7 @@ describe('registering for the away side', () => {
     expect(session.game.catalogTeamId).toBeUndefined()
     expect(session.selectedTeamId.value).toBe('away')
     expect(session.game.actions).toEqual([{ id: 'h1', playerId: null, teamId: 'home', type: 'score', value: 2, createdAt: 1 }])
-    expect(loadPendingMatchSnapshots()[0].catalogTeamId).toBeNull()
+    expect((await loadDurablePendingMatchSnapshots())[0].catalogTeamId).toBeNull()
   })
 })
 
@@ -305,7 +307,7 @@ describe('practice games', () => {
 
   it('records the manually entered opponent without a schedule start or end', async () => {
     const session = await mountSession()
-    expect(session.applyTeamSetup([home, opponent(7)], [home.id, 'opponent'], null, 'M16-1', '', true, 'Friends')).toBe(true)
+    expect(await session.applyTeamSetup([home, opponent(7)], [home.id, 'opponent'], null, 'M16-1', '', true, 'Friends')).toBe(true)
     expect(session.game.matchInfo).toMatchObject({ kind: 'practice', venue: '' })
     expect(session.game.matchInfo?.id).toMatch(/^practice-/)
     expect(session.game.catalogTeamId).toBe('x12-1')
@@ -317,9 +319,9 @@ describe('practice games', () => {
 
   it('requires opponent players and a club team', async () => {
     const session = await mountSession()
-    expect(session.applyTeamSetup([home, opponent(1)], [home.id, 'opponent'], null, 'Friends', '', true)).toBe(false)
+    expect(await session.applyTeamSetup([home, opponent(1)], [home.id, 'opponent'], null, 'Friends', '', true)).toBe(false)
     const local = { ...home, id: 'local', catalogTeamId: 'local-1' }
-    expect(session.applyTeamSetup([local, opponent(2)], [local.id, 'opponent'], null, 'Friends', '', true)).toBe(false)
+    expect(await session.applyTeamSetup([local, opponent(2)], [local.id, 'opponent'], null, 'Friends', '', true)).toBe(false)
     expect(session.game.matchInfo).toBeUndefined()
   })
 })

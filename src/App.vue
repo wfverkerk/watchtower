@@ -16,6 +16,7 @@ import type { ScheduleGame } from './domain/schedule'
 import type { TeamProfile } from './services/teamProfiles'
 import { loadUserProfile, saveUserProfile as persistUserProfile, type UserProfile } from './services/userProfile'
 import { resetLocalData } from './services/resetLocalData'
+import { clearDurableStorage } from './services/durableStorage'
 import type { ZoebasMatch } from './services/zoebasMatches'
 import { loadSharedGame } from './services/sharedMatch'
 import { useGameSession } from './composables/useGameSession'
@@ -294,9 +295,9 @@ async function joinSession(id: string, side: 'home' | 'away' = 'home', scheduled
   }
 }
 
-function finishCurrentMatch() {
+async function finishCurrentMatch() {
   if (matchLink.value) statisticsOpen.value = true
-  else if (window.confirm(t('sessions.finishLocalConfirm')) && finishLocalMatch()) showThankYou(true)
+  else if (window.confirm(t('sessions.finishLocalConfirm')) && await finishLocalMatch()) showThankYou(true)
 }
 
 async function stopCurrentScoring() {
@@ -341,7 +342,7 @@ async function saveTeamSetup(
   manualStart: string,
   opponentClub: string,
 ) {
-  if (!applyTeamSetup(profiles, profileIds, match, manualOpponentName, manualStart, practiceSetup.value, opponentClub)) return
+  if (!await applyTeamSetup(profiles, profileIds, match, manualOpponentName, manualStart, practiceSetup.value, opponentClub)) return
   practiceSetup.value = false
 }
 
@@ -428,11 +429,12 @@ function cancelUserProfileEdit() {
   previewTheme(savedTheme)
 }
 
-function resetApp() {
+async function resetApp() {
   if (!window.confirm(t('userProfile.resetConfirm'))) return
   try {
     resetLocalData(window.localStorage)
     resetLocalData(window.sessionStorage)
+    await clearDurableStorage()
     window.location.reload()
   } catch (error) {
     console.error('Failed to reset local app data.', error)
