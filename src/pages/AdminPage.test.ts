@@ -73,11 +73,6 @@ describe('admin page', () => {
     expect(document.body.textContent).toContain('Gestart door')
     expect(document.body.textContent).toContain('Willem')
     expect(document.body.textContent).toContain('1 open event')
-    expect(document.querySelector('.admin-permissions table')).not.toBeNull()
-    expect(document.body.textContent).toContain('Gebruikers en rechten')
-    expect(document.body.textContent).toContain('Actieve scorer')
-    expect(document.body.textContent).toContain('Vastlopende wedstrijd sluiten')
-    expect(document.querySelectorAll('.admin-permissions tbody tr')).toHaveLength(7)
     document.querySelector<HTMLButtonElement>('.admin-danger')!.click()
 
     await vi.waitFor(() => expect(closeAdminMatch).toHaveBeenCalledWith('match-1', 'correct-password'))

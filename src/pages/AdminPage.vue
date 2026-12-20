@@ -31,122 +31,6 @@ const eventLabels: Record<string, string> = {
   steal: 'Steal',
 }
 
-const permissionColumns = [
-  'Programma bekijken',
-  'Live meekijken',
-  'Scorer worden',
-  'Acties loggen',
-  'Wedstrijd sluiten',
-  'Statistieken lezen',
-  'Privé-roster zien',
-  'Review afronden',
-  'Vastlopende wedstrijd sluiten',
-] as const
-
-type PermissionCell = { label: '✓' | '—' | '?'; description: string }
-const allow = (description: string): PermissionCell => ({ label: '✓', description })
-const conditional = (description: string): PermissionCell => ({ label: '?', description })
-const deny: PermissionCell = { label: '—', description: 'Geen toegang.' }
-
-const permissionRows: { role: string; scope: string; permissions: PermissionCell[] }[] = [
-  {
-    role: 'Bezoeker / kijker',
-    scope: 'Iedere gebruiker',
-    permissions: [
-      allow('Kan programma en afgeronde openbare wedstrijdrapporten bekijken.'),
-      allow('Kan een live wedstrijd openen als kijker.'),
-      deny, deny, deny, deny, deny, deny, deny,
-    ],
-  },
-  {
-    role: 'Wedstrijddeelnemer',
-    scope: 'Lid van de wedstrijdsessie',
-    permissions: [
-      allow('Kan het programma bekijken.'),
-      allow('Kan de live wedstrijd volgen.'),
-      conditional('Kan de scorerrol overnemen zolang geen andere gebruiker actief scoort.'),
-      deny,
-      deny,
-      deny,
-      deny,
-      deny,
-      deny,
-    ],
-  },
-  {
-    role: 'Actieve scorer',
-    scope: 'Huidige scorer van een wedstrijd',
-    permissions: [
-      allow('Kan het programma bekijken.'),
-      allow('Kan de eigen live wedstrijd volgen.'),
-      allow('Heeft de scorerrol.'),
-      allow('Kan acties, perioden, opstellingen, wissels en snapshots registreren.'),
-      conditional('Kan de eigen sessie vrijgeven; afsluiten gebeurt via het normale wedstrijdbeheer.'),
-      conditional('Kan teamstatistieken gebruiken wanneer het account toegang tot dat team heeft.'),
-      deny,
-      deny,
-      deny,
-    ],
-  },
-  {
-    role: 'Sessie-eigenaar',
-    scope: 'Maker van de wedstrijd',
-    permissions: [
-      allow('Kan het programma bekijken.'),
-      allow('Kan de wedstrijd volgen.'),
-      conditional('Kan scorerbeheer gebruiken wanneer de sessie geen actieve scorer heeft.'),
-      deny,
-      allow('Kan de eigen wedstrijdsessie afsluiten.'),
-      deny, deny, deny, deny,
-    ],
-  },
-  {
-    role: 'Teamlid',
-    scope: 'Toegangscode voor één team',
-    permissions: [
-      allow('Kan het programma bekijken.'),
-      allow('Kan live wedstrijden volgen.'),
-      conditional('Kan scorer worden volgens de regels van de wedstrijdsessie.'),
-      deny,
-      deny,
-      allow('Kan teamgeschiedenis en statistieken van het team bekijken.'),
-      deny,
-      deny,
-      deny,
-    ],
-  },
-  {
-    role: 'Coach',
-    scope: 'Niet-anoniem account met coachtoegang',
-    permissions: [
-      allow('Kan het programma bekijken.'),
-      allow('Kan live wedstrijden volgen.'),
-      conditional('Kan de scorerrol tijdens review overnemen; tijdens live alleen als zij vrij is.'),
-      conditional('Kan wedstrijden beheren, maar registratie blijft aan de actieve scorer gekoppeld.'),
-      allow('Kan een sessie van het gekoppelde team afsluiten.'),
-      allow('Kan teamstatistieken en historie bekijken.'),
-      allow('Kan privé-spelersnamen zien en rugnummers beheren.'),
-      conditional('Alleen met het recht finalise_review.'),
-      deny,
-    ],
-  },
-  {
-    role: 'Beheerder /admin',
-    scope: 'Gebruiker met beheerderswachtwoord op /admin',
-    permissions: [
-      allow('Kan het programma bekijken.'),
-      allow('Kan als normale gebruiker live kijken.'),
-      deny,
-      deny,
-      allow('Kan vastgelopen open wedstrijden via /admin afsluiten.'),
-      deny,
-      deny,
-      deny,
-      allow('Kan open wedstrijden bekijken en een sluitverzoek zetten.'),
-    ],
-  },
-]
-
 function eventLabel(type: string) {
   return eventLabels[type] ?? type
 }
@@ -247,46 +131,6 @@ function signOut() {
         <p v-if="success" class="admin-message is-success" role="status">{{ success }}</p>
         <p v-if="error" class="admin-message is-error" role="alert">{{ error }}</p>
 
-        <section class="admin-permissions" aria-labelledby="admin-permissions-title">
-          <div class="admin-section-heading">
-            <div>
-              <p class="admin-eyebrow">Toegangsbeheer</p>
-              <h2 id="admin-permissions-title">Gebruikers en rechten</h2>
-            </div>
-            <p>✓ toegestaan · ? afhankelijk van context · — niet toegestaan</p>
-          </div>
-          <p class="admin-permissions-note">
-            Rechten gelden per wedstrijd of team. Een coach- of teamrecht geeft niet automatisch toegang tot andere teams.
-            De beheerdersrol op deze pagina is uitsluitend bedoeld om open wedstrijden te ontgrendelen.
-          </p>
-          <div class="admin-permissions-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Gebruiker / rol</th>
-                  <th v-for="column in permissionColumns" :key="column" scope="col">{{ column }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in permissionRows" :key="row.role">
-                  <th scope="row">
-                    <strong>{{ row.role }}</strong>
-                    <small>{{ row.scope }}</small>
-                  </th>
-                  <td v-for="(permission, index) in row.permissions" :key="`${row.role}-${index}`">
-                    <span
-                      class="admin-permission"
-                      :data-permission="permission.label"
-                      :title="permission.description"
-                      :aria-label="permission.description"
-                    >{{ permission.label }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
         <p v-if="!matches.length" class="admin-empty">Er staan momenteel geen wedstrijden open.</p>
         <div v-else class="admin-list">
           <article v-for="match in matches" :key="match.id" class="admin-match">
@@ -355,26 +199,6 @@ function signOut() {
 .admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 1rem; }
 .admin-toolbar p { margin: 0; font-weight: 700; }
 .admin-secondary { border: 1px solid var(--line); background: var(--control); color: var(--ink); }
-.admin-permissions { margin-bottom: 1.125rem; border-bottom: 1px solid var(--line); padding-bottom: 1.125rem; }
-.admin-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
-.admin-section-heading h2 { margin: 0.1875rem 0 0; font-family: var(--font-display); font-size: 1.25rem; }
-.admin-section-heading > p { max-width: 22.5rem; margin: 0; color: var(--muted); font-size: 0.6875rem; text-align: right; }
-.admin-permissions-note { margin: 0.625rem 0 0.75rem; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
-.admin-permissions-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.admin-permissions table { width: 100%; min-width: 61.25rem; border-collapse: collapse; background: var(--control); font-size: 0.6875rem; }
-.admin-permissions thead th { position: sticky; top: 0; z-index: 1; min-width: 5.75rem; padding: 0.5625rem 0.5rem; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 0.625rem; line-height: 1.25; text-align: center; }
-.admin-permissions th:first-child { position: sticky; left: 0; z-index: 2; min-width: 12.5rem; max-width: 13.75rem; background: var(--panel); text-align: left; }
-.admin-permissions thead th:first-child { z-index: 3; }
-.admin-permissions tbody th, .admin-permissions td { border-bottom: 1px solid var(--line); }
-.admin-permissions tbody th { padding: 0.5625rem 0.625rem; }
-.admin-permissions tbody tr:last-child > * { border-bottom: 0; }
-.admin-permissions tbody th strong, .admin-permissions tbody th small { display: block; }
-.admin-permissions tbody th small { margin-top: 0.125rem; color: var(--muted); font-weight: 400; line-height: 1.3; }
-.admin-permissions td { padding: 0; text-align: center; }
-.admin-permission { display: grid; min-height: 3.375rem; width: 100%; place-items: center; font-size: 0.9375rem; font-weight: 900; }
-.admin-permission[data-permission='✓'] { background: #159447; color: #ffffff; }
-.admin-permission[data-permission='?'] { background: #ff9f1c; color: #3f2600; }
-.admin-permission[data-permission='—'] { background: #d92d3a; color: #ffffff; }
 .admin-list { display: grid; gap: 0.75rem; }
 .admin-match { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.125rem; padding: 1.125rem; border: 1px solid var(--line); border-radius: 12px; background: var(--control); }
 .admin-status { border-radius: 999px; padding: 0.25rem 0.5625rem; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; }
@@ -406,8 +230,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .admin-header > div { grid-column: 1 / -1; grid-row: 1; }
   .admin-header a { grid-row: 2; }
   .admin-text-button { grid-row: 2; }
-  .admin-section-heading { align-items: flex-start; flex-direction: column; }
-  .admin-section-heading > p { text-align: left; }
   .admin-match { grid-template-columns: auto 1fr; }
   .admin-teams { grid-column: 1 / -1; }
   .admin-match dl { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
