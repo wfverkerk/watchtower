@@ -1090,7 +1090,15 @@ describe('statistics database authorization', () => {
   it('keeps a scheduled session live until Watchtower closes it', async () => {
     await db.exec(`reset role; insert into public.zoebas_schedule
       (id, kind, match_date, start_time, home_team, away_team, status)
-      values ('still-live', 'result', current_date, localtime - interval '35 minutes', 'X14-1', 'Opponent', 'Live');`)
+      values (
+        'still-live',
+        'result',
+        (now() at time zone 'Europe/Amsterdam' - interval '35 minutes')::date,
+        (now() at time zone 'Europe/Amsterdam' - interval '35 minutes')::time,
+        'X14-1',
+        'Opponent',
+        'Live'
+      );`)
     await asUser(coach)
     const startsAt = (
       await db.query<{ starts_at: string }>(
