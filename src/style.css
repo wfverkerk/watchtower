@@ -1945,6 +1945,15 @@
   .activity-enter-active {
     @apply [animation:activity-entry_.9s_ease-out];
   }
+  .activity-row {
+    @apply [transition:background-color_.15s_ease];
+  }
+  @media (hover: hover) {
+    .activity-row:hover {
+      @apply [border-radius:10px];
+      @apply [background-color:var(--panel)];
+    }
+  }
   @keyframes activity-entry {
     from {
       opacity: 0;
@@ -2378,7 +2387,7 @@
     }
   }
 
-  @media (orientation: landscape) and (pointer: coarse), (orientation: landscape) and (max-height: 37.5rem) {
+  @media (orientation: landscape) {
     .app-shell.game-live {
       @apply [width:100%];
       @apply [max-width:none];
@@ -3034,8 +3043,7 @@ body:has(.app-shell.scoring-live) {
 }
 
 .action-card.ui-action-default:hover {
-  @apply [border-color:var(--muted)];
-  @apply [background:var(--panel)];
+  @apply [background:#645976];
 }
 
 .action-card.ui-action-missed:hover {
@@ -3043,10 +3051,13 @@ body:has(.app-shell.scoring-live) {
   @apply [background:rgb(132_188_156_/_15%)];
 }
 
-.action-card.ui-action-missed:active,
-.action-card.ui-action-default:active {
+.action-card.ui-action-missed:active {
   @apply [border-color:var(--muted)];
   @apply [background:#211923];
+}
+
+.action-card.ui-action-default:active {
+  @apply [background:#4b425b];
 }
 
 .action-card.ui-action-missed::after {
@@ -3066,9 +3077,14 @@ body:has(.app-shell.scoring-live) {
 }
 
 .action-card.ui-action-default {
-  @apply [border-color:var(--line)];
-  @apply [color:var(--muted)];
-  @apply [background:var(--page)];
+  @apply [border:0];
+  @apply [color:#ffffff];
+  @apply [background:#574d68];
+}
+
+.action-card.ui-action-default .action-caption {
+  @apply [color:#ffffff];
+  @apply [opacity:.5];
 }
 
 .action-card.ui-action-assist {
@@ -3125,6 +3141,55 @@ body:has(.app-shell.scoring-live) {
 .action-card.ui-action-opponent:active {
   @apply [border-color:#3e96c0];
   @apply [background:#3e96c0];
+}
+
+.scoring-live .activity-action-icon.activity-icon-scoring {
+  @apply [border:1px_solid_#84bc9c]!;
+  @apply [color:var(--page)]!;
+  @apply [background:#84bc9c]!;
+  @apply [opacity:1];
+}
+
+.scoring-live .activity-away .activity-action-icon.activity-icon-scoring {
+  @apply [border-color:var(--blue)]!;
+  @apply [background:var(--blue)]!;
+}
+
+.scoring-live .activity-action-icon.activity-icon-missed {
+  @apply [border:1px_solid_#749f88]!;
+  @apply [color:#ffffff]!;
+  @apply [background:var(--page)]!;
+  @apply [opacity:1];
+}
+
+.scoring-live .activity-action-icon.activity-icon-default {
+  @apply [border:0]!;
+  @apply [color:#ffffff]!;
+  @apply [background:#574d68]!;
+}
+
+.scoring-live .activity-action-icon.activity-icon-assist,
+.scoring-live .activity-assist-icon {
+  @apply [border:1px_solid_#f6ae2d]!;
+  @apply [color:var(--page)]!;
+  @apply [background:#f6ae2d]!;
+}
+
+.scoring-live .activity-action-icon.activity-icon-incident {
+  @apply [border:1px_solid_#db5461]!;
+  @apply [color:var(--page)]!;
+  @apply [background:#db5461]!;
+}
+
+.scoring-live .activity-linked-score > time {
+  @apply [display:flex];
+  @apply [min-height:3.125rem];
+  @apply [align-items:center];
+  @apply [align-self:center];
+}
+
+.scoring-live .activity-linked-score > .activity-edit {
+  @apply [align-self:center];
 }
 
 .scoring-live .app-footer {
@@ -3191,6 +3256,81 @@ body:has(.app-shell.scoring-live) {
 
   .action-card.ui-action-base .action-icon {
     @apply [font-size:1.6875rem];
+  }
+}
+
+@media (orientation: landscape) {
+  .app-shell.scoring-live {
+    @apply [width:100%];
+    @apply [height:100dvh];
+    @apply [min-height:100dvh];
+    @apply [max-width:none];
+    @apply [margin-inline:0];
+    @apply [display:flex];
+    @apply [flex-direction:column];
+    @apply [overflow-y:auto];
+  }
+
+  .scoring-live .game-header {
+    @apply [width:100%];
+    @apply [margin-inline:0];
+    @apply [flex:none];
+  }
+
+  .game-live.scoring-live .content-grid {
+    @apply [min-height:0];
+    @apply [flex:1];
+    @apply [grid-template-columns:minmax(0,_5fr)_minmax(14rem,_3fr)];
+  }
+
+  .game-live.scoring-live .activity-panel {
+    @apply [min-width:0];
+    @apply [min-height:0];
+    @apply [width:auto]!;
+    @apply [margin-inline:0]!;
+    @apply [display:flex];
+    @apply [flex-direction:column];
+  }
+
+  .game-live.scoring-live .section-title {
+    @apply [flex:none];
+  }
+
+  .game-live.scoring-live .activity-list {
+    @apply [min-height:0];
+    @apply [max-height:none];
+    @apply [flex:1];
+    @apply [overflow-y:auto];
+    @apply [overscroll-behavior:contain];
+    @apply [scrollbar-gutter:stable];
+  }
+
+  .game-live.scoring-live .activity-list.can-scroll-up {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
+  }
+
+  .game-live.scoring-live .activity-list.can-scroll-down {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent 100%);
+  }
+
+  .game-live.scoring-live .activity-list.can-scroll-up.can-scroll-down {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 1.25rem,
+      #000 calc(100% - 1.25rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem, #000 calc(100% - 1.25rem), transparent 100%);
+  }
+
+  .game-live.scoring-live .timeline-flow.timeline-condensed > .timeline-action,
+  .game-live.scoring-live .timeline-flow.timeline-condensed > .timeline-action + .timeline-chevron,
+  .game-live.scoring-live .timeline-linked-assist.timeline-condensed > strong,
+  .game-live.scoring-live .timeline-linked-assist.timeline-condensed > strong + .timeline-chevron {
+    @apply [display:none];
   }
 }
 

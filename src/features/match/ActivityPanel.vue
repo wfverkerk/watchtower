@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getActionTranslation } from '../../i18n/actionLabel'
 import { getIntlLocale, isAppLocale, useLocale } from '../../i18n/useLocale'
-import { isFoulCoachId, type GameAction, type RecentAction, type Team, type TeamStats } from '../../domain/game'
+import {
+  isFoulCoachId,
+  isReboundType,
+  type GameAction,
+  type RecentAction,
+  type Team,
+  type TeamStats,
+} from '../../domain/game'
 import type { MatchTimelineEvent } from '../../domain/matchTimeline'
 
 const { t, locale, displayTeamName, displayPlayerName, formatPeriod } = useLocale()
@@ -39,6 +46,50 @@ const activityItems = computed(() =>
     ...[...props.timeline].reverse().map((item) => ({ kind: 'timeline' as const, item, createdAt: item.createdAt })),
   ].sort((a, b) => b.createdAt - a.createdAt),
 )
+
+const activityPanel = ref<HTMLElement | null>(null)
+let overflowObserver: ResizeObserver | null = null
+let overflowFrame: number | null = null
+
+function updateTimelineOverflow() {
+  if (overflowFrame !== null) cancelAnimationFrame(overflowFrame)
+  overflowFrame = requestAnimationFrame(() => {
+    overflowFrame = null
+    activityPanel.value?.querySelectorAll<HTMLElement>('.timeline-flow, .timeline-linked-assist').forEach((row) => {
+      row.classList.remove('timeline-condensed')
+      const playerOverflow = Array.from(row.querySelectorAll<HTMLElement>('.timeline-player')).some(
+        (player) => player.scrollWidth > player.clientWidth,
+      )
+      row.classList.toggle('timeline-condensed', row.scrollWidth > row.clientWidth || playerOverflow)
+    })
+    updateTimelineScrollEdges()
+  })
+}
+
+function updateTimelineScrollEdges(event?: Event) {
+  const list =
+    event?.currentTarget instanceof HTMLElement
+      ? event.currentTarget
+      : activityPanel.value?.querySelector<HTMLElement>('.activity-list')
+  if (!list) return
+  list.classList.toggle('can-scroll-up', list.scrollTop > 1)
+  list.classList.toggle('can-scroll-down', list.scrollTop + list.clientHeight < list.scrollHeight - 1)
+}
+
+onMounted(() => {
+  if (typeof ResizeObserver !== 'undefined' && activityPanel.value) {
+    overflowObserver = new ResizeObserver(updateTimelineOverflow)
+    overflowObserver.observe(activityPanel.value)
+  }
+  void nextTick(updateTimelineOverflow)
+})
+
+watch(activityItems, updateTimelineOverflow, { flush: 'post' })
+
+onBeforeUnmount(() => {
+  overflowObserver?.disconnect()
+  if (overflowFrame !== null) cancelAnimationFrame(overflowFrame)
+})
 
 function actionTime(timestamp: number) {
   return timeFormatter.value.format(timestamp)
@@ -77,6 +128,30 @@ function actionSummaryLabel(item: RecentAction) {
   return actionLabel(item).replace(/\s+\(P\d+\)$/, '')
 }
 
+function editableActionEntry(item: RecentAction) {
+  if (item.action.playerId !== null) return item
+  if (!isReboundType(item.action.type) || !item.action.groupId) return null
+  return (
+    props.recentActions.find(
+      (candidate) => candidate.action.groupId === item.action.groupId && candidate.action.type === 'missed_shot',
+    ) ?? null
+  )
+}
+
+function editTimelineAction(item: RecentAction) {
+  const target = editableActionEntry(item)
+  if (target) emit('edit-action', target.action)
+}
+
+function editTimelineLabel(item: RecentAction) {
+  const target = editableActionEntry(item)
+  if (!target) return ''
+  return t('activity.editAction', {
+    player: actionPlayer(target.action),
+    action: actionLabel(target),
+  })
+}
+
 function timelinePlayer(action: GameAction) {
   if (props.mockupLabels && action.playerId === null) return 'Opponent'
   return actionPlayer(action)
@@ -108,15 +183,19 @@ function actionIcon(action: GameAction) {
 }
 
 function actionIconClass(action: GameAction) {
-  if (action.type === 'score') return 'text-[#397f4c] bg-[#e4f3e7]'
-  if (action.type === 'missed_shot') return 'text-[#c65a51] bg-[#fff8f4]'
-  if (action.type === 'assist') return 'text-[#80579b] bg-[#eceef2]'
-  return 'text-[#77756f] bg-[#f2f1ed]'
+  if (action.type === 'score') return 'activity-icon-scoring text-[#397f4c] bg-[#e4f3e7]'
+  if (action.type === 'missed_shot') return 'activity-icon-missed text-[#c65a51] bg-[#fff8f4]'
+  if (action.type === 'assist') return 'activity-icon-assist text-[#80579b] bg-[#eceef2]'
+  if (action.type === 'turnover' || action.type === 'foul') {
+    return 'activity-icon-incident text-[#77756f] bg-[#f2f1ed]'
+  }
+  return 'activity-icon-default text-[#77756f] bg-[#f2f1ed]'
 }
 </script>
 
 <template>
   <section
+    ref="activityPanel"
     class="panel activity-panel min-h-112 p-[1.375rem_1.4375rem] max-sm:min-h-0 max-sm:p-[1.1875rem_1.0625rem] [.scoring-live_&]:m-[0_-0.9375rem] [.scoring-live_&]:min-h-0 [.scoring-live_&]:w-[calc(100%+1.875rem)] [.scoring-live_&]:overflow-hidden [.scoring-live_&]:rounded-none [.scoring-live_&]:border-0 [.scoring-live_&]:bg-page [.scoring-live_&]:p-0 max-[43.75rem]:[.scoring-live_&]:mx-[-0.5625rem] max-[43.75rem]:[.scoring-live_&]:w-[calc(100%+1.125rem)] max-[43.75rem]:[.game-live_&]:p-[0.9375rem_0.75rem] [@media_(orientation:landscape)_and_(pointer:coarse)]:[.game-live_&]:min-h-0 [@media_(orientation:landscape)_and_(max-height:37.5rem)]:[.game-live_&]:min-h-0"
   >
     <div
@@ -161,6 +240,7 @@ function actionIconClass(action: GameAction) {
       tag="div"
       name="activity"
       class="activity-list mt-3 max-h-100 min-h-44 overflow-y-auto [.scoring-live_&]:m-0 [.scoring-live_&]:min-h-0 [.scoring-live_&]:max-h-none [.scoring-live_&]:overflow-visible"
+      @scroll="updateTimelineScrollEdges"
     >
       <template
         v-for="entry in activityItems"
@@ -182,14 +262,14 @@ function actionIconClass(action: GameAction) {
               class="activity-dot size-2 shrink-0 rounded-full bg-[var(--activity-color,var(--muted))] [.scoring-live_&]:hidden"
             ></span>
             <span
-              class="activity-action-icon grid size-6 shrink-0 place-items-center rounded-md font-display text-2xs font-bold [.scoring-live_&]:size-12.5 [.scoring-live_&]:rounded-[10px] [.scoring-live_&]:border-0 [.scoring-live_&]:bg-[#f6ae2d] [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-2xl [.scoring-live_&]:font-bold [.scoring-live_&]:!text-page [&.activity-missed-icon]:[.scoring-live_&]:opacity-50 [.activity-linked-score_&]:[.scoring-live_&]:mt-0.5 [.activity-away_&]:[.scoring-live_&]:bg-blue [.activity-period_&]:[.scoring-live_&]:bg-ink-soft"
+              class="activity-action-icon grid size-6 shrink-0 place-items-center rounded-md font-display text-2xs font-bold [.scoring-live_&]:size-12.5 [.scoring-live_&]:rounded-[10px] [.scoring-live_&]:border-0 [.scoring-live_&]:bg-[#f6ae2d] [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-2xl [.scoring-live_&]:font-bold [.scoring-live_&]:text-page [&.activity-missed-icon]:[.scoring-live_&]:opacity-50 [.activity-linked-score_&]:[.scoring-live_&]:mt-0.5 [.activity-away_&]:[.scoring-live_&]:bg-blue [.activity-period_&]:[.scoring-live_&]:bg-ink-soft"
               :class="[actionIconClass(item.action), { 'activity-missed-icon': item.action.type === 'missed_shot' }]"
               aria-hidden="true"
               >{{ actionIcon(item.action) }}</span
             >
             <svg
               v-if="item.assistName"
-              class="activity-assist-link [.scoring-live_&]:absolute [.scoring-live_&]:top-[61px] [.scoring-live_&]:left-[45px] [.scoring-live_&]:h-8 [.scoring-live_&]:w-7.5 [.scoring-live_&]:fill-none [.scoring-live_&]:stroke-[#f6ae2d] [.scoring-live_&]:stroke-2 [.scoring-live_&]:[stroke-linecap:round] [.scoring-live_&]:[stroke-linejoin:round] [.activity-away_&]:[.scoring-live_&]:stroke-blue"
+              class="activity-assist-link [.scoring-live_&]:absolute [.scoring-live_&]:top-[61px] [.scoring-live_&]:left-[41px] [.scoring-live_&]:h-8 [.scoring-live_&]:w-7.5 [.scoring-live_&]:fill-none [.scoring-live_&]:stroke-[#84bc9c] [.scoring-live_&]:stroke-2 [.scoring-live_&]:[stroke-linecap:round] [.scoring-live_&]:[stroke-linejoin:round] [.activity-away_&]:[.scoring-live_&]:stroke-blue"
               viewBox="0 0 30 32"
               aria-hidden="true"
             >
@@ -239,7 +319,7 @@ function actionIconClass(action: GameAction) {
               </strong>
               <div
                 v-if="item.assistName"
-                class="timeline-linked-assist [.scoring-live_&]:ml-7.5 [.scoring-live_&]:flex [.scoring-live_&]:items-center [.scoring-live_&]:gap-2.5 [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-base [.scoring-live_&]:text-ink-soft"
+                class="timeline-linked-assist [.scoring-live_&]:flex [.scoring-live_&]:items-center [.scoring-live_&]:gap-2.5 [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-base [.scoring-live_&]:text-ink-soft"
               >
                 <span
                   class="activity-assist-icon [.scoring-live_&]:grid [.scoring-live_&]:h-8.5 [.scoring-live_&]:w-8.5 [.scoring-live_&]:flex-[0_0_34px] [.scoring-live_&]:place-items-center [.scoring-live_&]:rounded-lg [.scoring-live_&]:bg-[#f6ae2d] [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:!text-[1.0625rem] [.scoring-live_&]:!font-bold [.scoring-live_&]:!text-page [.activity-away_&]:[.scoring-live_&]:bg-blue"
@@ -271,11 +351,11 @@ function actionIconClass(action: GameAction) {
               >{{ actionTime(item.action.createdAt) }}</time
             >
             <button
-              v-if="!readOnly && item.action.playerId !== null"
+              v-if="!readOnly && editableActionEntry(item)"
               class="activity-edit size-7.5 shrink-0 rounded-md border border-line bg-control text-[.8125rem] text-[#77756e] hover:border-[#d9d5cd] hover:bg-hover hover:text-orange [.scoring-live_&]:h-12.5 [.scoring-live_&]:w-16 [.scoring-live_&]:rounded-lg [.scoring-live_&]:border-[#f6ca83] [.scoring-live_&]:bg-[#f6ca83] [.scoring-live_&]:text-base [.scoring-live_&]:font-semibold [.scoring-live_&]:text-page"
-              :aria-label="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
-              :title="t('activity.editAction', { player: actionPlayer(item.action), action: actionLabel(item) })"
-              @click="emit('edit-action', item.action)"
+              :aria-label="editTimelineLabel(item)"
+              :title="editTimelineLabel(item)"
+              @click="editTimelineAction(item)"
             >
               {{ mockupLabels ? 'edit' : '✎' }}
             </button>
@@ -311,7 +391,7 @@ function actionIconClass(action: GameAction) {
             :class="entry.item.type === 'substitution' ? 'bg-[var(--activity-color)]' : 'bg-orange'"
           ></span>
           <span
-            class="activity-action-icon grid size-6 shrink-0 place-items-center rounded-md bg-[#f2f1ed] font-display text-2xs font-bold text-[#77756f] [.scoring-live_&]:size-12.5 [.scoring-live_&]:rounded-[10px] [.scoring-live_&]:border-0 [.scoring-live_&]:bg-[#f6ae2d] [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-2xl [.scoring-live_&]:font-bold [.scoring-live_&]:!text-page [.activity-period_&]:[.scoring-live_&]:bg-ink-soft"
+            class="activity-action-icon grid size-6 shrink-0 place-items-center rounded-md bg-[#f2f1ed] font-display text-2xs font-bold text-[#77756f] [.scoring-live_&]:size-12.5 [.scoring-live_&]:rounded-[10px] [.scoring-live_&]:border-0 [.scoring-live_&]:bg-[#f6ae2d] [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-2xl [.scoring-live_&]:font-bold [.scoring-live_&]:text-page [.activity-period_&]:[.scoring-live_&]:bg-ink-soft"
             aria-hidden="true"
             >{{ entry.item.type === 'substitution' ? 'SUB' : '◷' }}</span
           >
