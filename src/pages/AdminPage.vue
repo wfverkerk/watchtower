@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import {
   closeAdminMatch,
   loadAdminClubs,
@@ -10,6 +10,9 @@ import {
 } from '../services/admin'
 import { errorMessage } from '../domain/guards'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
+import { suggestPrettyClubName } from '../services/opponentTeams'
+
+type AdminTab = 'matches' | 'clubs' | 'permissions'
 
 const password = ref('')
 const authenticated = ref(false)
@@ -20,9 +23,27 @@ const clubQuery = ref('')
 const busy = ref(false)
 const closingId = ref('')
 const savingClubId = ref('')
+const activeTab = ref<AdminTab>('matches')
 const error = ref('')
 const success = ref('')
 const { refreshOpponentTeams } = useOpponentTeams()
+
+const adminTabs: { id: AdminTab; label: string }[] = [
+  { id: 'matches', label: 'Wedstrijden' },
+  { id: 'clubs', label: 'Clubnamen' },
+  { id: 'permissions', label: 'Rechten' },
+]
+
+function selectTab(tab: AdminTab, focus = false) {
+  activeTab.value = tab
+  if (focus) void nextTick(() => document.getElementById(`admin-tab-${tab}`)?.focus())
+}
+
+function selectAdjacentTab(direction: -1 | 1) {
+  const currentIndex = adminTabs.findIndex((tab) => tab.id === activeTab.value)
+  const nextIndex = (currentIndex + direction + adminTabs.length) % adminTabs.length
+  selectTab(adminTabs[nextIndex].id, true)
+}
 
 const filteredClubs = computed(() => {
   const query = clubQuery.value.trim().toLocaleLowerCase()
@@ -194,7 +215,9 @@ async function signIn() {
     ])
     matches.value = loadedMatches
     clubs.value = loadedClubs
-    clubDrafts.value = Object.fromEntries(loadedClubs.map((club) => [club.id, club.prettyName ?? '']))
+    clubDrafts.value = Object.fromEntries(
+      loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
+    )
     authenticated.value = true
   } catch (reason) {
     authenticated.value = false
@@ -218,7 +241,9 @@ async function refresh() {
     ])
     matches.value = loadedMatches
     clubs.value = loadedClubs
-    clubDrafts.value = Object.fromEntries(loadedClubs.map((club) => [club.id, club.prettyName ?? '']))
+    clubDrafts.value = Object.fromEntries(
+      loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
+    )
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -271,6 +296,7 @@ function signOut() {
   clubs.value = []
   clubDrafts.value = {}
   clubQuery.value = ''
+  activeTab.value = 'matches'
   error.value = ''
   success.value = ''
 }
@@ -365,9 +391,49 @@ function signOut() {
           {{ error }}
         </p>
 
+        <div
+          class="admin-tabs mb-[1.125rem] flex gap-1 rounded-xl border border-line bg-control p-1"
+          role="tablist"
+          aria-label="Beheeronderdelen"
+        >
+          <button
+            v-for="tab in adminTabs"
+            :id="`admin-tab-${tab.id}`"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            class="admin-tab min-h-10 flex-1 cursor-pointer rounded-lg border border-transparent bg-transparent px-3 py-2 font-bold text-muted hover:bg-panel hover:text-ink aria-selected:border-line aria-selected:bg-panel aria-selected:text-ink aria-selected:shadow-[0_2px_8px_#0002]"
+            :aria-selected="activeTab === tab.id ? 'true' : 'false'"
+            :aria-controls="`admin-panel-${tab.id}`"
+            :tabindex="activeTab === tab.id ? 0 : -1"
+            @click="selectTab(tab.id)"
+            @keydown.left.prevent="selectAdjacentTab(-1)"
+            @keydown.right.prevent="selectAdjacentTab(1)"
+            @keydown.home.prevent="selectTab('matches', true)"
+            @keydown.end.prevent="selectTab('permissions', true)"
+          >
+            {{ tab.label }}
+            <span
+              v-if="tab.id === 'matches' && matches.length"
+              class="ml-1.5 rounded-full bg-orange px-1.5 py-0.5 text-[.625rem] text-white"
+              aria-hidden="true"
+              >{{ matches.length }}</span
+            >
+            <span
+              v-else-if="tab.id === 'clubs'"
+              class="ml-1.5 rounded-full bg-line px-1.5 py-0.5 text-[.625rem] text-ink"
+              aria-hidden="true"
+              >{{ clubs.length }}</span
+            >
+          </button>
+        </div>
+
         <section
+          v-if="activeTab === 'permissions'"
+          id="admin-panel-permissions"
           class="admin-permissions mb-[1.125rem] border-b border-line pb-[1.125rem]"
           aria-labelledby="admin-permissions-title"
+          role="tabpanel"
         >
           <div class="flex items-end justify-between gap-4 max-[45rem]:flex-col max-[45rem]:items-start">
             <div>
@@ -430,7 +496,13 @@ function signOut() {
           </div>
         </section>
 
-        <section class="mb-[1.125rem] border-b border-line pb-[1.125rem]" aria-labelledby="admin-clubs-title">
+        <section
+          v-if="activeTab === 'clubs'"
+          id="admin-panel-clubs"
+          class="mb-[1.125rem] border-b border-line pb-[1.125rem]"
+          aria-labelledby="admin-clubs-title"
+          role="tabpanel"
+        >
           <div class="flex items-end justify-between gap-4 max-[45rem]:flex-col max-[45rem]:items-start">
             <div>
               <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Clubcatalogus</p>
@@ -447,7 +519,8 @@ function signOut() {
             </label>
           </div>
           <p class="mt-2 mb-3 text-xs leading-normal text-muted">
-            Laat de pretty name leeg om overal de volledige clubnaam te gebruiken.
+            Voor nieuwe clubs wordt een voorstel getoond zonder “BC”. Laat het veld leeg om de volledige naam te
+            gebruiken.
           </p>
           <div class="admin-clubs max-h-[32rem] overflow-y-auto rounded-[10px] border border-line">
             <div
@@ -493,74 +566,81 @@ function signOut() {
           </div>
         </section>
 
-        <p v-if="!matches.length" class="mb-3.5 rounded-lg bg-control p-7 text-center text-[.8125rem] text-muted">
-          Er staan momenteel geen wedstrijden open.
-        </p>
-        <div v-else class="grid gap-3">
-          <article
-            v-for="match in matches"
-            :key="match.id"
-            class="admin-match grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-[1.125rem] rounded-xl border border-line bg-control p-[1.125rem] max-[45rem]:grid-cols-[auto_1fr]"
-          >
-            <div
-              class="rounded-full px-[.5625rem] py-1 text-[.6875rem] font-bold uppercase data-[status='live']:bg-[#e5484d] data-[status='live']:text-white data-[status='open']:bg-[#fff2cc] data-[status='open']:text-[#6b4e00]"
-              :data-status="match.status"
+        <section
+          v-if="activeTab === 'matches'"
+          id="admin-panel-matches"
+          role="tabpanel"
+          aria-labelledby="admin-tab-matches"
+        >
+          <p v-if="!matches.length" class="mb-3.5 rounded-lg bg-control p-7 text-center text-[.8125rem] text-muted">
+            Er staan momenteel geen wedstrijden open.
+          </p>
+          <div v-else class="grid gap-3">
+            <article
+              v-for="match in matches"
+              :key="match.id"
+              class="admin-match grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-[1.125rem] rounded-xl border border-line bg-control p-[1.125rem] max-[45rem]:grid-cols-[auto_1fr]"
             >
-              {{ match.status === 'live' ? 'Live' : 'Open' }}
-            </div>
-            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 text-center max-[45rem]:col-span-2">
-              <strong>{{ match.teams[0].name }}</strong>
-              <span class="font-display text-lg">{{ match.homeScore }} – {{ match.awayScore }}</span>
-              <strong>{{ match.teams[1].name }}</strong>
-            </div>
-            <dl class="m-0 grid gap-1.5 text-xs text-muted max-[45rem]:col-span-2 max-[45rem]:grid-cols-3">
-              <div class="grid gap-0.5">
-                <dt class="font-bold">Gepland</dt>
-                <dd class="m-0">{{ displayTime(match.startsAt) }}</dd>
+              <div
+                class="rounded-full px-[.5625rem] py-1 text-[.6875rem] font-bold uppercase data-[status='live']:bg-[#e5484d] data-[status='live']:text-white data-[status='open']:bg-[#fff2cc] data-[status='open']:text-[#6b4e00]"
+                :data-status="match.status"
+              >
+                {{ match.status === 'live' ? 'Live' : 'Open' }}
               </div>
-              <div class="grid gap-0.5">
-                <dt class="font-bold">Loggen gestart</dt>
-                <dd class="m-0">{{ displayTime(match.createdAt) }}</dd>
+              <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 text-center max-[45rem]:col-span-2">
+                <strong>{{ match.teams[0].name }}</strong>
+                <span class="font-display text-lg">{{ match.homeScore }} – {{ match.awayScore }}</span>
+                <strong>{{ match.teams[1].name }}</strong>
               </div>
-              <div class="grid gap-0.5">
-                <dt class="font-bold">Gestart door</dt>
-                <dd class="m-0">{{ match.startedBy }}</dd>
-              </div>
-            </dl>
-            <details class="col-span-full row-2 border-t border-line pt-[.6875rem] max-[45rem]:row-auto">
-              <summary class="cursor-pointer text-xs font-bold text-muted">
-                {{ match.openEvents.length }} open event{{ match.openEvents.length === 1 ? '' : 's' }}
-              </summary>
-              <p v-if="!match.openEvents.length" class="mt-2.5 text-xs text-muted">
-                Er zijn geen actieve registraties.
-              </p>
-              <ul v-else class="mt-2.5 grid max-h-55 list-none gap-px overflow-y-auto p-0">
-                <li
-                  v-for="event in match.openEvents"
-                  :key="event.id"
-                  class="flex items-center justify-between gap-3 bg-panel px-2.5 py-2 text-xs max-[45rem]:flex-col max-[45rem]:items-start max-[45rem]:gap-[.1875rem]"
-                >
-                  <div class="flex min-w-0 items-center gap-2">
-                    <strong>{{ eventLabel(event.actionType) }}</strong>
-                    <span v-if="event.teamName" class="text-muted">{{ event.teamName }}</span>
-                    <span v-if="event.value" class="text-muted">{{ event.value }}</span>
-                  </div>
-                  <small class="text-right text-muted max-[45rem]:text-left"
-                    >{{ event.trackerName }} · {{ displayTime(event.occurredAt) }}</small
+              <dl class="m-0 grid gap-1.5 text-xs text-muted max-[45rem]:col-span-2 max-[45rem]:grid-cols-3">
+                <div class="grid gap-0.5">
+                  <dt class="font-bold">Gepland</dt>
+                  <dd class="m-0">{{ displayTime(match.startsAt) }}</dd>
+                </div>
+                <div class="grid gap-0.5">
+                  <dt class="font-bold">Loggen gestart</dt>
+                  <dd class="m-0">{{ displayTime(match.createdAt) }}</dd>
+                </div>
+                <div class="grid gap-0.5">
+                  <dt class="font-bold">Gestart door</dt>
+                  <dd class="m-0">{{ match.startedBy }}</dd>
+                </div>
+              </dl>
+              <details class="col-span-full row-2 border-t border-line pt-[.6875rem] max-[45rem]:row-auto">
+                <summary class="cursor-pointer text-xs font-bold text-muted">
+                  {{ match.openEvents.length }} open event{{ match.openEvents.length === 1 ? '' : 's' }}
+                </summary>
+                <p v-if="!match.openEvents.length" class="mt-2.5 text-xs text-muted">
+                  Er zijn geen actieve registraties.
+                </p>
+                <ul v-else class="mt-2.5 grid max-h-55 list-none gap-px overflow-y-auto p-0">
+                  <li
+                    v-for="event in match.openEvents"
+                    :key="event.id"
+                    class="flex items-center justify-between gap-3 bg-panel px-2.5 py-2 text-xs max-[45rem]:flex-col max-[45rem]:items-start max-[45rem]:gap-[.1875rem]"
                   >
-                </li>
-              </ul>
-            </details>
-            <button
-              type="button"
-              class="admin-danger col-4 row-1 min-h-[2.625rem] cursor-pointer rounded-lg border border-[#c65a51] bg-[#c65a51] px-3.5 py-2 font-bold whitespace-nowrap text-white max-[45rem]:col-span-2 max-[45rem]:row-auto disabled:cursor-not-allowed disabled:opacity-55"
-              :disabled="!!closingId"
-              @click="closeMatch(match)"
-            >
-              {{ closingId === match.id ? 'Afsluiten…' : 'Wedstrijd afsluiten' }}
-            </button>
-          </article>
-        </div>
+                    <div class="flex min-w-0 items-center gap-2">
+                      <strong>{{ eventLabel(event.actionType) }}</strong>
+                      <span v-if="event.teamName" class="text-muted">{{ event.teamName }}</span>
+                      <span v-if="event.value" class="text-muted">{{ event.value }}</span>
+                    </div>
+                    <small class="text-right text-muted max-[45rem]:text-left"
+                      >{{ event.trackerName }} · {{ displayTime(event.occurredAt) }}</small
+                    >
+                  </li>
+                </ul>
+              </details>
+              <button
+                type="button"
+                class="admin-danger col-4 row-1 min-h-[2.625rem] cursor-pointer rounded-lg border border-[#c65a51] bg-[#c65a51] px-3.5 py-2 font-bold whitespace-nowrap text-white max-[45rem]:col-span-2 max-[45rem]:row-auto disabled:cursor-not-allowed disabled:opacity-55"
+                :disabled="!!closingId"
+                @click="closeMatch(match)"
+              >
+                {{ closingId === match.id ? 'Afsluiten…' : 'Wedstrijd afsluiten' }}
+              </button>
+            </article>
+          </div>
+        </section>
       </section>
     </section>
   </main>
