@@ -139,4 +139,37 @@ describe('admin page', () => {
     await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-1', 'Cangeroes', 'correct-password'))
     await vi.waitFor(() => expect(document.body.textContent).toContain('is bijgewerkt.'))
   })
+
+  it('filters clubs with pretty names and resets one to the full name', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([
+      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null },
+      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo' },
+    ])
+    vi.mocked(updateAdminClub).mockResolvedValue({
+      id: 'club-2',
+      name: 'BC Apollo',
+      prettyName: null,
+    })
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-clubs')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-clubs')!.click()
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(2))
+
+    const filter = document.querySelector<HTMLInputElement>('#admin-panel-clubs input[type="checkbox"]')!
+    filter.checked = true
+    filter.dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(1))
+    expect(document.querySelector('.admin-clubs form')?.textContent).toContain('BC Apollo')
+
+    document.querySelector<HTMLButtonElement>('.admin-club-reset')!.click()
+    await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-2', '', 'correct-password'))
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(0))
+  })
 })
