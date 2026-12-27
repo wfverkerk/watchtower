@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import type { Team } from '../../domain/game'
 import { useLocale } from '../../i18n/useLocale'
 import { teamColorPalette } from '../../composables/teamColors'
+import { useOpponentTeams } from '../../composables/useOpponentTeams'
+import { prettyClubName } from '../../services/opponentTeams'
 
 const props = defineProps<{
   team: Team
@@ -18,15 +20,16 @@ const emit = defineEmits<{
   'notification-end': [id: number]
 }>()
 const { t, displayTeamName } = useLocale()
+const { teams: opponentTeams } = useOpponentTeams()
 const paletteOpen = ref(false)
 const canChangeColor = computed(() => !props.readOnly && !props.team.zoebas)
+const clubName = computed(() => props.team.club ?? (props.team.zoebas ? 'Zoebas' : ''))
 const clubLabel = computed(() => {
-  const club = props.team.club ?? (props.team.zoebas ? 'Zoebas' : '')
-  return club
+  return prettyClubName(opponentTeams.value, clubName.value)
 })
 const teamLabel = computed(() => {
   const name = displayTeamName(props.team)
-  return clubLabel.value && clubLabel.value.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? '' : name
+  return clubName.value && clubName.value.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? '' : name
 })
 const accessibleScoreLabel = computed(
   () => `${teamLabel.value || clubLabel.value || displayTeamName(props.team)}: ${props.points}`,
@@ -68,8 +71,15 @@ function chooseColor(teamId: string, color: string) {
           ></span>
           <span
             v-if="clubLabel"
-            class="team-club break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75"
+            class="team-club team-club-pretty break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75"
+            :title="props.team.club ?? clubLabel"
             >{{ clubLabel }}</span
+          >
+          <span
+            v-if="clubName"
+            class="team-club team-club-full break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75"
+            :title="clubName"
+            >{{ clubName }}</span
           >
         </div>
         <div v-if="teamLabel || fouls >= 5" class="team-name-row flex max-w-full items-center gap-1.5">
@@ -84,6 +94,7 @@ function chooseColor(teamId: string, color: string) {
             v-if="teamLabel"
             class="team-name w-auto max-w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 text-center font-display text-[var(--team-name-size)] font-semibold text-ink"
             :aria-label="t(side === 'home' ? 'scoreboard.homeName' : 'scoreboard.awayName')"
+            :title="displayTeamName(props.team)"
             >{{ teamLabel }}</span
           >
           <span

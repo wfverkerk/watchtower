@@ -2,11 +2,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type App } from 'vue'
 import AdminPage from './AdminPage.vue'
-import { closeAdminMatch, loadAdminMatches } from '../services/admin'
+import { closeAdminMatch, loadAdminClubs, loadAdminMatches, updateAdminClub } from '../services/admin'
 
 vi.mock('../services/admin', () => ({
   loadAdminMatches: vi.fn(),
+  loadAdminClubs: vi.fn(),
   closeAdminMatch: vi.fn(),
+  updateAdminClub: vi.fn(),
 }))
 
 const match = {
@@ -45,6 +47,7 @@ afterEach(() => {
 describe('admin page', () => {
   it('keeps matches hidden until the password is accepted', async () => {
     vi.mocked(loadAdminMatches).mockRejectedValueOnce(new Error('Invalid admin password.'))
+    vi.mocked(loadAdminClubs).mockResolvedValueOnce([])
     app = createApp(AdminPage)
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -59,6 +62,7 @@ describe('admin page', () => {
 
   it('lists and closes an active match', async () => {
     vi.mocked(loadAdminMatches).mockResolvedValue([match])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
     vi.mocked(closeAdminMatch).mockResolvedValue()
     window.confirm = vi.fn(() => true)
     app = createApp(AdminPage)
@@ -85,5 +89,41 @@ describe('admin page', () => {
     await vi.waitFor(() => expect(closeAdminMatch).toHaveBeenCalledWith('match-1', 'correct-password'))
     await vi.waitFor(() => expect(document.querySelector('.admin-match')).toBeNull())
     expect(document.body.textContent).toContain('is afgesloten.')
+  })
+
+  it('searches clubs and saves a pretty name', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([
+      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null },
+      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo' },
+    ])
+    vi.mocked(updateAdminClub).mockResolvedValue({
+      id: 'club-1',
+      name: 'BC Utrecht Cangeroes',
+      prettyName: 'Cangeroes',
+    })
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('.admin-clubs')).not.toBeNull())
+
+    const search = document.querySelector<HTMLInputElement>('input[type="search"]')!
+    search.value = 'Utrecht'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(1))
+
+    const input = document.querySelector<HTMLInputElement>('.admin-clubs form input[type="text"]')!
+    input.value = 'Cangeroes'
+    input.dispatchEvent(new Event('input'))
+    document
+      .querySelector<HTMLFormElement>('.admin-clubs form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }))
+
+    await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-1', 'Cangeroes', 'correct-password'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('is bijgewerkt.'))
   })
 })

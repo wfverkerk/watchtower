@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref, type App } from 'vue'
+import { useOpponentTeams } from '../../composables/useOpponentTeams'
 import Scoreboard from './Scoreboard.vue'
 
 let app: App | undefined
 afterEach(() => {
   app?.unmount()
   document.body.replaceChildren()
+  useOpponentTeams().teams.value = []
 })
 
 describe('scoreboard teams', () => {
@@ -94,6 +96,41 @@ describe('scoreboard teams', () => {
     expect(away.querySelector('.team-club')?.textContent).toBe("Fanatics '71")
     expect(away.querySelector('.team-name')).toBeNull()
     expect(away.querySelector('.foul-marker')).not.toBeNull()
+  })
+
+  it('uses a catalog pretty name for a long club name', () => {
+    useOpponentTeams().teams.value = [
+      {
+        id: 'cangeroes',
+        name: 'BC Utrecht Cangeroes',
+        prettyName: 'Cangeroes',
+        logoFile: null,
+      },
+    ]
+    app = createApp({
+      render: () =>
+        h(Scoreboard, {
+          teams: [
+            { id: 'home', name: 'X12-1', club: 'Zoebas', color: '#f26a36' },
+            { id: 'away', name: 'X12-1', club: 'BC Utrecht Cangeroes', color: '#5d72d9' },
+          ],
+          scores: [
+            { id: 'home', points: 0 },
+            { id: 'away', points: 0 },
+          ],
+          scoreNotification: null,
+          gameStarted: false,
+          canStart: true,
+          canStartNewMatch: false,
+          youth: false,
+          teamFouls: {},
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const away = document.querySelector<HTMLElement>('.away-score')!
+    expect(away.querySelector('.team-club-pretty')?.textContent).toBe('Cangeroes')
+    expect(away.querySelector('.team-club-full')?.textContent).toBe('BC Utrecht Cangeroes')
   })
 
   it('keeps foul markers and score notifications on their own side', async () => {

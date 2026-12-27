@@ -2,7 +2,7 @@ import { reportError } from './logger'
 import { isRecord } from '../domain/guards'
 import { getSupabaseClient } from './supabaseClient'
 
-export type OpponentTeam = { id: string; name: string; logoFile: string | null }
+export type OpponentTeam = { id: string; name: string; prettyName?: string; logoFile: string | null }
 
 export const opponentTeamsStorageKey = 'watchtower-opponent-teams-v1'
 const logoBucket = 'logos'
@@ -15,6 +15,9 @@ export function parseOpponentTeams(value: unknown): OpponentTeam[] {
         isRecord(team) &&
         typeof team.id === 'string' &&
         typeof team.name === 'string' &&
+        (team.pretty_name === null ||
+          team.pretty_name === undefined ||
+          (typeof team.pretty_name === 'string' && team.pretty_name.trim().length > 0)) &&
         (team.logo_file === null || team.logo_file === undefined || typeof team.logo_file === 'string'),
     )
   ) {
@@ -24,6 +27,7 @@ export function parseOpponentTeams(value: unknown): OpponentTeam[] {
     .map((team) => ({
       id: String(team.id),
       name: String(team.name).trim(),
+      prettyName: typeof team.pretty_name === 'string' ? team.pretty_name.trim() : String(team.name).trim(),
       logoFile: typeof team.logo_file === 'string' ? team.logo_file : null,
     }))
     .filter((team) => team.name)
@@ -43,7 +47,14 @@ function saveCachedOpponentTeams(teams: OpponentTeam[], storage: Pick<Storage, '
   try {
     storage.setItem(
       opponentTeamsStorageKey,
-      JSON.stringify(teams.map((team) => ({ id: team.id, name: team.name, logo_file: team.logoFile }))),
+      JSON.stringify(
+        teams.map((team) => ({
+          id: team.id,
+          name: team.name,
+          pretty_name: team.prettyName,
+          logo_file: team.logoFile,
+        })),
+      ),
     )
   } catch (error) {
     reportError('Failed to cache the opponent teams.', error)
@@ -57,7 +68,7 @@ export async function loadOpponentTeams(): Promise<OpponentTeam[]> {
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await client
       .from('opponent_teams')
-      .select('id,name,logo_file')
+      .select('id,name,pretty_name,logo_file')
       .order('name')
       .range(offset, offset + 999)
     if (error) throw new Error(error.message)
@@ -91,6 +102,10 @@ function normalize(value: string) {
 export function findOpponentTeam(teams: OpponentTeam[], name: string) {
   const key = normalize(name)
   return key ? (teams.find((team) => normalize(team.name) === key) ?? null) : null
+}
+
+export function prettyClubName(teams: OpponentTeam[], name: string) {
+  return findOpponentTeam(teams, name)?.prettyName || name
 }
 
 export function suggestOpponentTeams(teams: OpponentTeam[], query: string, limit = 8) {

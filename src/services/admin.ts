@@ -28,6 +28,12 @@ export type AdminMatch = {
   openEvents: AdminOpenEvent[]
 }
 
+export type AdminClub = {
+  id: string
+  name: string
+  prettyName: string | null
+}
+
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Onjuiste beheerreactie.')
   return value as Record<string, unknown>
@@ -120,4 +126,32 @@ export async function loadAdminMatches(password: string): Promise<AdminMatch[]> 
 
 export async function closeAdminMatch(matchId: string, password: string) {
   await invokeAdminFunction({ action: 'close', matchId, password })
+}
+
+export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
+  const data = await invokeAdminFunction({ action: 'list-clubs', password })
+  if (!Array.isArray(data)) throw new Error('Onjuiste lijst met clubs.')
+  return data.map((value) => {
+    const club = record(value)
+    if (
+      typeof club.id !== 'string' ||
+      typeof club.name !== 'string' ||
+      (club.pretty_name !== null && typeof club.pretty_name !== 'string')
+    ) {
+      throw new Error('Onjuiste club uit de beheerpagina.')
+    }
+    return { id: club.id, name: club.name, prettyName: club.pretty_name as string | null }
+  })
+}
+
+export async function updateAdminClub(clubId: string, prettyName: string, password: string): Promise<AdminClub> {
+  const value = record(await invokeAdminFunction({ action: 'update-club', clubId, prettyName, password }))
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.name !== 'string' ||
+    (value.pretty_name !== null && typeof value.pretty_name !== 'string')
+  ) {
+    throw new Error('Onjuiste bijgewerkte club uit de beheerpagina.')
+  }
+  return { id: value.id, name: value.name, prettyName: value.pretty_name as string | null }
 }
