@@ -1,15 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { closeAdminMatch, loadAdminMatches, type AdminMatch } from '../services/admin'
+import { computed, ref } from 'vue'
+import {
+  closeAdminMatch,
+  loadAdminClubs,
+  loadAdminMatches,
+  updateAdminClub,
+  type AdminClub,
+  type AdminMatch,
+} from '../services/admin'
 import { errorMessage } from '../domain/guards'
+import { useOpponentTeams } from '../composables/useOpponentTeams'
 
 const password = ref('')
 const authenticated = ref(false)
 const matches = ref<AdminMatch[]>([])
+const clubs = ref<AdminClub[]>([])
+const clubDrafts = ref<Record<string, string>>({})
+const clubQuery = ref('')
 const busy = ref(false)
 const closingId = ref('')
+const savingClubId = ref('')
 const error = ref('')
 const success = ref('')
+const { refreshOpponentTeams } = useOpponentTeams()
+
+const filteredClubs = computed(() => {
+  const query = clubQuery.value.trim().toLocaleLowerCase()
+  if (!query) return clubs.value
+  return clubs.value.filter(
+    (club) =>
+      club.name.toLocaleLowerCase().includes(query) || (club.prettyName ?? '').toLocaleLowerCase().includes(query),
+  )
+})
 
 function displayTime(value: string) {
   return new Intl.DateTimeFormat('nl-NL', {
@@ -151,7 +173,7 @@ const permissionRows: { role: string; scope: string; permissions: PermissionCell
       deny,
       deny,
       deny,
-      allow('Kan open wedstrijden bekijken en een sluitverzoek zetten.'),
+      allow('Kan open wedstrijden bekijken, sluiten en de club-weergavenamen beheren.'),
     ],
   },
 ]
@@ -166,11 +188,18 @@ async function signIn() {
   error.value = ''
   success.value = ''
   try {
-    matches.value = await loadAdminMatches(password.value)
+    const [loadedMatches, loadedClubs] = await Promise.all([
+      loadAdminMatches(password.value),
+      loadAdminClubs(password.value),
+    ])
+    matches.value = loadedMatches
+    clubs.value = loadedClubs
+    clubDrafts.value = Object.fromEntries(loadedClubs.map((club) => [club.id, club.prettyName ?? '']))
     authenticated.value = true
   } catch (reason) {
     authenticated.value = false
     matches.value = []
+    clubs.value = []
     error.value = errorMessage(reason)
   } finally {
     busy.value = false
@@ -183,7 +212,13 @@ async function refresh() {
   error.value = ''
   success.value = ''
   try {
-    matches.value = await loadAdminMatches(password.value)
+    const [loadedMatches, loadedClubs] = await Promise.all([
+      loadAdminMatches(password.value),
+      loadAdminClubs(password.value),
+    ])
+    matches.value = loadedMatches
+    clubs.value = loadedClubs
+    clubDrafts.value = Object.fromEntries(loadedClubs.map((club) => [club.id, club.prettyName ?? '']))
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -211,10 +246,31 @@ async function closeMatch(match: AdminMatch) {
   }
 }
 
+async function saveClub(club: AdminClub) {
+  if (savingClubId.value || busy.value) return
+  savingClubId.value = club.id
+  error.value = ''
+  success.value = ''
+  try {
+    const updated = await updateAdminClub(club.id, clubDrafts.value[club.id] ?? '', password.value)
+    clubs.value = clubs.value.map((item) => (item.id === updated.id ? updated : item))
+    clubDrafts.value[updated.id] = updated.prettyName ?? ''
+    success.value = `${updated.name} is bijgewerkt.`
+    await refreshOpponentTeams()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    savingClubId.value = ''
+  }
+}
+
 function signOut() {
   password.value = ''
   authenticated.value = false
   matches.value = []
+  clubs.value = []
+  clubDrafts.value = {}
+  clubQuery.value = ''
   error.value = ''
   success.value = ''
 }
@@ -229,7 +285,7 @@ function signOut() {
         <a class="text-[.8125rem] text-muted no-underline max-[45rem]:row-2" href="./">← Watchtower</a>
         <div class="text-center max-[45rem]:col-span-2 max-[45rem]:row-1">
           <span class="text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Beheer</span>
-          <h1 class="mt-[.1875rem] font-display">Open wedstrijden</h1>
+          <h1 class="mt-[.1875rem] font-display">Watchtower beheren</h1>
         </div>
         <button
           v-if="authenticated"
@@ -250,7 +306,7 @@ function signOut() {
           <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Beveiligde pagina</p>
           <h2 class="mt-[.1875rem] font-display">Beheer toegang</h2>
           <p class="mt-2 text-muted leading-[1.55]">
-            Voer het beheerderswachtwoord in om vastgelopen wedstrijden te bekijken en af te sluiten.
+            Voer het beheerderswachtwoord in om wedstrijden en pretty names van clubs te beheren.
           </p>
         </div>
         <label class="grid gap-[.4375rem] text-[.8125rem] font-bold">
@@ -324,7 +380,7 @@ function signOut() {
           </div>
           <p class="mt-2.5 mb-3 text-xs leading-normal text-muted">
             Rechten gelden per wedstrijd of team. Een coach- of teamrecht geeft niet automatisch toegang tot andere
-            teams. De beheerdersrol op deze pagina is uitsluitend bedoeld om open wedstrijden te ontgrendelen.
+            teams. De beheerdersrol op deze pagina kan open wedstrijden ontgrendelen en weergavenamen beheren.
           </p>
           <div class="overflow-x-auto rounded-[10px] border border-line">
             <table class="w-full min-w-[61.25rem] border-collapse bg-control text-[.6875rem]">
@@ -371,6 +427,69 @@ function signOut() {
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <section class="mb-[1.125rem] border-b border-line pb-[1.125rem]" aria-labelledby="admin-clubs-title">
+          <div class="flex items-end justify-between gap-4 max-[45rem]:flex-col max-[45rem]:items-start">
+            <div>
+              <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Clubcatalogus</p>
+              <h2 id="admin-clubs-title" class="mt-[.1875rem] font-display text-xl">Pretty names</h2>
+            </div>
+            <label class="grid min-w-64 gap-1 text-[.6875rem] font-bold text-muted max-[45rem]:w-full">
+              Zoeken
+              <input
+                v-model="clubQuery"
+                class="min-h-10 rounded-lg border border-line bg-control px-3 py-2 text-ink"
+                type="search"
+                placeholder="Volledige of pretty name"
+              />
+            </label>
+          </div>
+          <p class="mt-2 mb-3 text-xs leading-normal text-muted">
+            Laat de pretty name leeg om overal de volledige clubnaam te gebruiken.
+          </p>
+          <div class="admin-clubs max-h-[32rem] overflow-y-auto rounded-[10px] border border-line">
+            <div
+              class="sticky top-0 z-10 grid grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_auto] gap-3 border-b border-line bg-panel px-3 py-2 text-[.625rem] font-bold text-muted max-[35rem]:hidden"
+            >
+              <span>Volledige naam</span>
+              <span>Pretty name</span>
+              <span>Actie</span>
+            </div>
+            <form
+              v-for="club in filteredClubs"
+              :key="club.id"
+              class="grid grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_auto] items-center gap-3 border-b border-line bg-control p-3 last:border-b-0 max-[35rem]:grid-cols-1"
+              @submit.prevent="saveClub(club)"
+            >
+              <div class="min-w-0">
+                <span class="mb-1 hidden text-[.625rem] font-bold text-muted max-[35rem]:block">Volledige naam</span>
+                <strong class="block truncate" :title="club.name">{{ club.name }}</strong>
+              </div>
+              <label class="grid gap-1">
+                <span class="text-[.625rem] font-bold text-muted max-[35rem]:block min-[35rem]:sr-only"
+                  >Pretty name</span
+                >
+                <input
+                  v-model="clubDrafts[club.id]"
+                  class="min-h-10 min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-ink"
+                  type="text"
+                  maxlength="60"
+                  :placeholder="club.name"
+                />
+              </label>
+              <button
+                type="submit"
+                class="min-h-10 cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
+                :disabled="savingClubId === club.id || (clubDrafts[club.id] ?? '').trim() === (club.prettyName ?? '')"
+              >
+                {{ savingClubId === club.id ? 'Opslaan…' : 'Opslaan' }}
+              </button>
+            </form>
+            <p v-if="!filteredClubs.length" class="m-0 bg-control p-5 text-center text-xs text-muted">
+              Geen clubs gevonden.
+            </p>
           </div>
         </section>
 

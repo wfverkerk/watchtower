@@ -2574,18 +2574,37 @@
     }
   }
 
-  /* iOS zooms into form controls with text smaller than 16px. */
+  /* iOS requires an absolute 16px; 1rem can be smaller on narrow screens. */
   @media (max-width: 43.75rem), (pointer: coarse) {
     #app input:not([type='checkbox']):not([type='radio']),
     #app select,
     #app textarea {
-      @apply [font-size:1rem]!;
+      @apply [font-size:16px]!;
     }
   }
 }
 
 body:has(.app-shell.scoring-live) {
   @apply [background:#18101a];
+}
+
+.team-score {
+  container-name: team-score;
+  container-type: inline-size;
+}
+
+.team-club-pretty {
+  display: none;
+}
+
+@container team-score (max-width: 20rem) {
+  .team-club-full {
+    display: none;
+  }
+
+  .team-club-pretty {
+    display: inline;
+  }
 }
 
 .app-shell.scoring-live {
@@ -2639,7 +2658,8 @@ body:has(.app-shell.scoring-live) {
 
 .scoring-live .team-score {
   --team-name-size: 22px;
-  @apply [width:max-content];
+  @apply [width:100%];
+  @apply [min-width:0];
 }
 
 .scoring-live .home-score {
@@ -2654,6 +2674,26 @@ body:has(.app-shell.scoring-live) {
 
 .scoring-live .team-main {
   @apply [gap:1rem];
+  @apply [width:100%];
+  @apply [min-width:0];
+}
+
+.scoring-live .team-identity,
+.scoring-live .team-club-row,
+.scoring-live .team-name-row {
+  @apply [min-width:0];
+  @apply [max-width:100%];
+}
+
+.scoring-live .team-club,
+.scoring-live .team-name {
+  @apply [overflow:hidden];
+  @apply [text-overflow:ellipsis];
+  @apply [white-space:nowrap];
+}
+
+.scoring-live .score-row {
+  @apply [flex:none];
 }
 
 .scoring-live .team-club,

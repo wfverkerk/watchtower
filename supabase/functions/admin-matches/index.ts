@@ -4,6 +4,8 @@ type AdminRequest = {
   action?: unknown
   password?: unknown
   matchId?: unknown
+  clubId?: unknown
+  prettyName?: unknown
 }
 
 type MatchRow = {
@@ -193,6 +195,32 @@ Deno.serve(async (request) => {
       .is('session_closed_at', null)
     if (error) return jsonResponse({ error: error.message }, 500)
     return jsonResponse({ closed: true })
+  }
+
+  if (body.action === 'list-clubs') {
+    const { data, error } = await supabase
+      .from('opponent_teams')
+      .select('id,name,pretty_name')
+      .order('name')
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data ?? [])
+  }
+
+  if (
+    body.action === 'update-club' &&
+    typeof body.clubId === 'string' &&
+    typeof body.prettyName === 'string'
+  ) {
+    const prettyName = body.prettyName.trim()
+    if (prettyName.length > 60) return jsonResponse({ error: 'Pretty name can be at most 60 characters.' }, 400)
+    const { data, error } = await supabase
+      .from('opponent_teams')
+      .update({ pretty_name: prettyName || null })
+      .eq('id', body.clubId)
+      .select('id,name,pretty_name')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, error.code === 'PGRST116' ? 404 : 500)
+    return jsonResponse(data)
   }
 
   return jsonResponse({ error: 'Invalid action.' }, 400)
