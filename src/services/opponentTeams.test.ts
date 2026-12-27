@@ -5,6 +5,7 @@ import {
   opponentTeamsStorageKey,
   parseOpponentTeams,
   prettyClubName,
+  suggestPrettyClubName,
   suggestOpponentTeams,
 } from './opponentTeams'
 
@@ -20,6 +21,12 @@ describe('opponent teams', () => {
   it('provides a short display name with the full name as a fallback', () => {
     expect(prettyClubName(teams, 'bc utrecht cangeroes')).toBe('Cangeroes')
     expect(prettyClubName(teams, 'Unknown club')).toBe('Unknown club')
+  })
+
+  it('prepares pretty names by removing a standalone BC', () => {
+    expect(suggestPrettyClubName('BC Utrecht Cangeroes')).toBe('Utrecht Cangeroes')
+    expect(suggestPrettyClubName('B.C. Apollo')).toBe('Apollo')
+    expect(suggestPrettyClubName('ABC Sport')).toBe('')
   })
 
   it('suggests prefix and word-prefix matches before other matches, ignoring case and diacritics', () => {

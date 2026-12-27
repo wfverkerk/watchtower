@@ -79,11 +79,17 @@ describe('admin page', () => {
     expect(document.body.textContent).toContain('Gestart door')
     expect(document.body.textContent).toContain('Willem')
     expect(document.body.textContent).toContain('1 open event')
+
+    document.querySelector<HTMLButtonElement>('#admin-tab-permissions')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.admin-permissions table')).not.toBeNull())
     expect(document.querySelector('.admin-permissions table')).not.toBeNull()
     expect(document.body.textContent).toContain('Gebruikers en rechten')
     expect(document.body.textContent).toContain('Actieve scorer')
     expect(document.body.textContent).toContain('Vastlopende wedstrijd sluiten')
     expect(document.querySelectorAll('.admin-permissions tbody tr')).toHaveLength(7)
+
+    document.querySelector<HTMLButtonElement>('#admin-tab-matches')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.admin-match')).not.toBeNull())
     document.querySelector<HTMLButtonElement>('.admin-danger')!.click()
 
     await vi.waitFor(() => expect(closeAdminMatch).toHaveBeenCalledWith('match-1', 'correct-password'))
@@ -109,7 +115,13 @@ describe('admin page', () => {
     password.value = 'correct-password'
     password.dispatchEvent(new Event('input'))
     document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-clubs')).not.toBeNull())
+    expect(document.querySelector('.admin-clubs')).toBeNull()
+    document
+      .querySelector<HTMLButtonElement>('#admin-tab-matches')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     await vi.waitFor(() => expect(document.querySelector('.admin-clubs')).not.toBeNull())
+    expect(document.querySelector('#admin-tab-clubs')?.getAttribute('aria-selected')).toBe('true')
 
     const search = document.querySelector<HTMLInputElement>('input[type="search"]')!
     search.value = 'Utrecht'
@@ -117,6 +129,7 @@ describe('admin page', () => {
     await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(1))
 
     const input = document.querySelector<HTMLInputElement>('.admin-clubs form input[type="text"]')!
+    expect(input.value).toBe('Utrecht Cangeroes')
     input.value = 'Cangeroes'
     input.dispatchEvent(new Event('input'))
     document
