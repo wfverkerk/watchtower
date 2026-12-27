@@ -79,11 +79,17 @@ describe('admin page', () => {
     expect(document.body.textContent).toContain('Gestart door')
     expect(document.body.textContent).toContain('Willem')
     expect(document.body.textContent).toContain('1 open event')
+
+    document.querySelector<HTMLButtonElement>('#admin-tab-permissions')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.admin-permissions table')).not.toBeNull())
     expect(document.querySelector('.admin-permissions table')).not.toBeNull()
     expect(document.body.textContent).toContain('Gebruikers en rechten')
     expect(document.body.textContent).toContain('Actieve scorer')
     expect(document.body.textContent).toContain('Vastlopende wedstrijd sluiten')
     expect(document.querySelectorAll('.admin-permissions tbody tr')).toHaveLength(7)
+
+    document.querySelector<HTMLButtonElement>('#admin-tab-matches')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.admin-match')).not.toBeNull())
     document.querySelector<HTMLButtonElement>('.admin-danger')!.click()
 
     await vi.waitFor(() => expect(closeAdminMatch).toHaveBeenCalledWith('match-1', 'correct-password'))
@@ -109,7 +115,13 @@ describe('admin page', () => {
     password.value = 'correct-password'
     password.dispatchEvent(new Event('input'))
     document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-clubs')).not.toBeNull())
+    expect(document.querySelector('.admin-clubs')).toBeNull()
+    document
+      .querySelector<HTMLButtonElement>('#admin-tab-matches')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     await vi.waitFor(() => expect(document.querySelector('.admin-clubs')).not.toBeNull())
+    expect(document.querySelector('#admin-tab-clubs')?.getAttribute('aria-selected')).toBe('true')
 
     const search = document.querySelector<HTMLInputElement>('input[type="search"]')!
     search.value = 'Utrecht'
@@ -117,6 +129,7 @@ describe('admin page', () => {
     await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(1))
 
     const input = document.querySelector<HTMLInputElement>('.admin-clubs form input[type="text"]')!
+    expect(input.value).toBe('Utrecht Cangeroes')
     input.value = 'Cangeroes'
     input.dispatchEvent(new Event('input'))
     document
@@ -125,5 +138,38 @@ describe('admin page', () => {
 
     await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-1', 'Cangeroes', 'correct-password'))
     await vi.waitFor(() => expect(document.body.textContent).toContain('is bijgewerkt.'))
+  })
+
+  it('filters clubs with pretty names and resets one to the full name', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([
+      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null },
+      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo' },
+    ])
+    vi.mocked(updateAdminClub).mockResolvedValue({
+      id: 'club-2',
+      name: 'BC Apollo',
+      prettyName: null,
+    })
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-clubs')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-clubs')!.click()
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(2))
+
+    const filter = document.querySelector<HTMLInputElement>('#admin-panel-clubs input[type="checkbox"]')!
+    filter.checked = true
+    filter.dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(1))
+    expect(document.querySelector('.admin-clubs form')?.textContent).toContain('BC Apollo')
+
+    document.querySelector<HTMLButtonElement>('.admin-club-reset')!.click()
+    await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-2', '', 'correct-password'))
+    await vi.waitFor(() => expect(document.querySelectorAll('.admin-clubs form')).toHaveLength(0))
   })
 })

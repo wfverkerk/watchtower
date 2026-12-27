@@ -108,6 +108,15 @@ export function prettyClubName(teams: OpponentTeam[], name: string) {
   return findOpponentTeam(teams, name)?.prettyName || name
 }
 
+export function suggestPrettyClubName(name: string) {
+  const bcPattern = /(^|\s)b\.?\s*c\.?(?=\s|$)/i
+  if (!bcPattern.test(name)) return ''
+  return name
+    .replace(/(^|\s)b\.?\s*c\.?(?=\s|$)/gi, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function suggestOpponentTeams(teams: OpponentTeam[], query: string, limit = 8) {
   const key = normalize(query)
   if (!key) return []
