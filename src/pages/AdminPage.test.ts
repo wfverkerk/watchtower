@@ -100,13 +100,14 @@ describe('admin page', () => {
   it('searches clubs and saves a pretty name', async () => {
     vi.mocked(loadAdminMatches).mockResolvedValue([])
     vi.mocked(loadAdminClubs).mockResolvedValue([
-      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null },
-      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo' },
+      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null, logoFile: 'CANGEROES.png' },
+      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo', logoFile: null },
     ])
     vi.mocked(updateAdminClub).mockResolvedValue({
       id: 'club-1',
       name: 'BC Utrecht Cangeroes',
       prettyName: 'Cangeroes',
+      logoFile: 'CANGEROES.png',
     })
     app = createApp(AdminPage)
     app.mount(document.body.appendChild(document.createElement('div')))
@@ -122,6 +123,7 @@ describe('admin page', () => {
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     await vi.waitFor(() => expect(document.querySelector('.admin-clubs')).not.toBeNull())
     expect(document.querySelector('#admin-tab-clubs')?.getAttribute('aria-selected')).toBe('true')
+    expect(document.querySelector('.admin-clubs .team-logo')).not.toBeNull()
 
     const search = document.querySelector<HTMLInputElement>('input[type="search"]')!
     search.value = 'Utrecht'
@@ -143,13 +145,14 @@ describe('admin page', () => {
   it('filters clubs with pretty names and resets one to the full name', async () => {
     vi.mocked(loadAdminMatches).mockResolvedValue([])
     vi.mocked(loadAdminClubs).mockResolvedValue([
-      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null },
-      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo' },
+      { id: 'club-1', name: 'BC Utrecht Cangeroes', prettyName: null, logoFile: 'CANGEROES.png' },
+      { id: 'club-2', name: 'BC Apollo', prettyName: 'Apollo', logoFile: null },
     ])
     vi.mocked(updateAdminClub).mockResolvedValue({
       id: 'club-2',
       name: 'BC Apollo',
       prettyName: null,
+      logoFile: null,
     })
     app = createApp(AdminPage)
     app.mount(document.body.appendChild(document.createElement('div')))

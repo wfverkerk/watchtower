@@ -12,6 +12,7 @@ import { errorMessage } from '../domain/guards'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { suggestPrettyClubName } from '../services/opponentTeams'
 import { usePwaUpdates } from '../composables/usePwaUpdates'
+import TeamLogo from '../features/team-setup/TeamLogo.vue'
 
 type AdminTab = 'matches' | 'clubs' | 'permissions'
 
@@ -63,6 +64,14 @@ const filteredClubs = computed(() => {
         (club.prettyName ?? '').toLocaleLowerCase().includes(query)),
   )
 })
+const clubLogos = computed(() =>
+  clubs.value.map((club) => ({
+    id: club.id,
+    name: club.name,
+    prettyName: club.prettyName ?? undefined,
+    logoFile: club.logoFile,
+  })),
+)
 
 function displayTime(value: string) {
   return new Intl.DateTimeFormat('nl-NL', {
@@ -559,36 +568,65 @@ function signOut() {
             >
               <div class="min-w-0">
                 <span class="mb-1 hidden text-[.625rem] font-bold text-muted max-[35rem]:block">Volledige naam</span>
-                <strong class="block truncate" :title="club.name">{{ club.name }}</strong>
+                <div class="flex min-w-0 items-center gap-2">
+                  <TeamLogo :name="club.name" :teams="clubLogos" placeholder />
+                  <strong class="block truncate" :title="club.name">{{ club.name }}</strong>
+                </div>
               </div>
-              <label class="grid gap-1">
-                <span class="text-[.625rem] font-bold text-muted max-[35rem]:block min-[35rem]:sr-only"
-                  >Pretty name</span
-                >
-                <input
-                  v-model="clubDrafts[club.id]"
-                  class="min-h-10 min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-ink"
-                  type="text"
-                  maxlength="60"
-                  :placeholder="club.name"
-                />
-              </label>
-              <div class="flex items-center gap-2 max-[35rem]:flex-wrap">
+              <div class="flex min-w-0 items-center gap-2">
                 <button
                   v-if="club.prettyName"
                   type="button"
-                  class="admin-club-reset min-h-10 cursor-pointer rounded-lg border border-line bg-transparent px-3.5 py-2 font-bold text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
+                  class="admin-club-reset grid size-10 flex-none cursor-pointer place-items-center rounded-lg border border-line bg-transparent p-0 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
                   :disabled="!!savingClubId"
+                  :title="`Herstel ${club.name} naar de volledige naam`"
+                  :aria-label="`Herstel ${club.name} naar de volledige naam`"
                   @click="resetClub(club)"
                 >
-                  Herstellen
+                  <svg
+                    class="size-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
                 </button>
+                <label class="grid min-w-0 flex-1 gap-1">
+                  <span class="text-[.625rem] font-bold text-muted max-[35rem]:block min-[35rem]:sr-only"
+                    >Pretty name</span
+                  >
+                  <input
+                    v-model="clubDrafts[club.id]"
+                    class="min-h-10 min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-ink"
+                    type="text"
+                    maxlength="60"
+                    :placeholder="club.name"
+                  />
+                </label>
+              </div>
+              <div class="flex items-center justify-end">
                 <button
                   type="submit"
-                  class="min-h-10 cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
+                  class="grid size-10 cursor-pointer place-items-center rounded-lg border border-orange bg-orange p-0 text-white disabled:cursor-not-allowed disabled:opacity-55"
                   :disabled="savingClubId === club.id || (clubDrafts[club.id] ?? '').trim() === (club.prettyName ?? '')"
+                  :title="savingClubId === club.id ? `Opslaan…` : `Sla pretty name van ${club.name} op`"
+                  :aria-label="savingClubId === club.id ? `Opslaan…` : `Sla pretty name van ${club.name} op`"
                 >
-                  {{ savingClubId === club.id ? 'Opslaan…' : 'Opslaan' }}
+                  <svg
+                    class="size-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 3h12l4 4v14H3V3Z" />
+                    <path d="M7 3v6h10V3M7 21v-7h10v7" />
+                  </svg>
                 </button>
               </div>
             </form>

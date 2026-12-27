@@ -32,6 +32,7 @@ export type AdminClub = {
   id: string
   name: string
   prettyName: string | null
+  logoFile: string | null
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -136,11 +137,17 @@ export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
     if (
       typeof club.id !== 'string' ||
       typeof club.name !== 'string' ||
-      (club.pretty_name !== null && typeof club.pretty_name !== 'string')
+      (club.pretty_name !== null && typeof club.pretty_name !== 'string') ||
+      (club.logo_file !== null && club.logo_file !== undefined && typeof club.logo_file !== 'string')
     ) {
       throw new Error('Onjuiste club uit de beheerpagina.')
     }
-    return { id: club.id, name: club.name, prettyName: club.pretty_name as string | null }
+    return {
+      id: club.id,
+      name: club.name,
+      prettyName: club.pretty_name as string | null,
+      logoFile: typeof club.logo_file === 'string' ? club.logo_file : null,
+    }
   })
 }
 
@@ -149,9 +156,15 @@ export async function updateAdminClub(clubId: string, prettyName: string, passwo
   if (
     typeof value.id !== 'string' ||
     typeof value.name !== 'string' ||
-    (value.pretty_name !== null && typeof value.pretty_name !== 'string')
+    (value.pretty_name !== null && typeof value.pretty_name !== 'string') ||
+    (value.logo_file !== null && value.logo_file !== undefined && typeof value.logo_file !== 'string')
   ) {
     throw new Error('Onjuiste bijgewerkte club uit de beheerpagina.')
   }
-  return { id: value.id, name: value.name, prettyName: value.pretty_name as string | null }
+  return {
+    id: value.id,
+    name: value.name,
+    prettyName: value.pretty_name as string | null,
+    logoFile: typeof value.logo_file === 'string' ? value.logo_file : null,
+  }
 }

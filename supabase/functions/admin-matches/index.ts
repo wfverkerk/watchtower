@@ -200,7 +200,7 @@ Deno.serve(async (request) => {
   if (body.action === 'list-clubs') {
     const { data, error } = await supabase
       .from('opponent_teams')
-      .select('id,name,pretty_name')
+      .select('id,name,pretty_name,logo_file')
       .order('name')
     if (error) return jsonResponse({ error: error.message }, 500)
     return jsonResponse(data ?? [])
@@ -217,7 +217,7 @@ Deno.serve(async (request) => {
       .from('opponent_teams')
       .update({ pretty_name: prettyName || null })
       .eq('id', body.clubId)
-      .select('id,name,pretty_name')
+      .select('id,name,pretty_name,logo_file')
       .single()
     if (error) return jsonResponse({ error: error.message }, error.code === 'PGRST116' ? 404 : 500)
     return jsonResponse(data)
