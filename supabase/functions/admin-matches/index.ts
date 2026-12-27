@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
 type AdminRequest = {
   action?: unknown
@@ -20,17 +20,17 @@ type MatchRow = {
   game_data: {
     teams?: { id?: string; name?: string; color?: string }[]
   }
+}
 
-  type EventRow = {
-    id: string
-    match_id: string
-    action_id: string
-    tracker_name: string
-    event_type: 'action_added' | 'action_updated' | 'action_removed'
-    action_data: Record<string, unknown>
-    occurred_at: string
-    sequence_id: number
-  }
+type EventRow = {
+  id: string
+  match_id: string
+  action_id: string
+  tracker_name: string
+  event_type: 'action_added' | 'action_updated' | 'action_removed'
+  action_data: Record<string, unknown>
+  occurred_at: string
+  sequence_id: number
 }
 
 const corsHeaders = {
@@ -59,7 +59,7 @@ function isOpenStatus(status: unknown): status is 'open' | 'live' {
   return status === 'open' || status === 'live'
 }
 
-async function sessionStatus(supabase: ReturnType<typeof createClient>, matchId: string) {
+async function sessionStatus(supabase: SupabaseClient, matchId: string) {
   const { data, error } = await supabase.rpc('session_status', { p_match_id: matchId })
   if (error) throw new Error(error.message)
   return data
