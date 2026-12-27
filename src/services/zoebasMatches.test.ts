@@ -5,30 +5,36 @@ const now = new Date('2026-11-11T18:00:00')
 
 describe('Zoebas match schedule', () => {
   it('parses scheduled and completed match data', () => {
-    expect(parseZoebasMatches({
-      totalCount: 1,
-      items: [{
-        id: 42,
-        date: '2026-11-11T00:00:00',
-        startTime: '18:10:00',
+    expect(
+      parseZoebasMatches({
+        totalCount: 1,
+        items: [
+          {
+            id: 42,
+            date: '2026-11-11T00:00:00',
+            startTime: '18:10:00',
+            homeTeamName: 'Zoebas X12-1',
+            awayTeamName: 'Opponent X12-1',
+            homeScore: 0,
+            awayScore: null,
+            status: 'Scheduled',
+            accommodationName: 'Sporthal',
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        id: '42',
+        date: '2026-11-11',
+        startTime: '18:10',
         homeTeamName: 'Zoebas X12-1',
         awayTeamName: 'Opponent X12-1',
         homeScore: 0,
         awayScore: null,
         status: 'Scheduled',
-        accommodationName: 'Sporthal',
-      }],
-    })).toEqual([{
-      id: '42',
-      date: '2026-11-11',
-      startTime: '18:10',
-      homeTeamName: 'Zoebas X12-1',
-      awayTeamName: 'Opponent X12-1',
-      homeScore: 0,
-      awayScore: null,
-      status: 'Scheduled',
-      venue: 'Sporthal',
-    }])
+        venue: 'Sporthal',
+      },
+    ])
   })
 
   it('recommends the nearest match starting now or within the previous fifteen minutes', () => {
@@ -45,7 +51,14 @@ describe('Zoebas match schedule', () => {
   it('does not recommend a cancelled or distant match', () => {
     const matches = parseZoebasMatches({
       items: [
-        { id: 'cancelled', date: '2026-11-11', startTime: '18:01', homeTeamName: 'Home', awayTeamName: 'Cancelled', status: 'Cancelled' },
+        {
+          id: 'cancelled',
+          date: '2026-11-11',
+          startTime: '18:01',
+          homeTeamName: 'Home',
+          awayTeamName: 'Cancelled',
+          status: 'Cancelled',
+        },
         { id: 'distant', date: '2026-11-11', startTime: '18:20', homeTeamName: 'Home', awayTeamName: 'Distant' },
       ],
     })

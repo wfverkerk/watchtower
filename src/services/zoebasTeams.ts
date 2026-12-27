@@ -11,13 +11,18 @@ export type ZoebasTeam = {
 export const teamCatalogStorageKey = 'watchtower-team-catalog-v1'
 
 export function parseZoebasTeams(value: unknown): ZoebasTeam[] {
-  if (!Array.isArray(value) || !value.every((team) =>
-    isRecord(team)
-      && typeof team.id === 'string'
-      && typeof team.name === 'string'
-      && typeof team.source_team_id === 'string'
-      && Array.isArray(team.player_names)
-      && team.player_names.every((name) => typeof name === 'string'))) {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (team) =>
+        isRecord(team) &&
+        typeof team.id === 'string' &&
+        typeof team.name === 'string' &&
+        typeof team.source_team_id === 'string' &&
+        Array.isArray(team.player_names) &&
+        team.player_names.every((name) => typeof name === 'string'),
+    )
+  ) {
     throw new Error('The Zoebas team catalog returned invalid data.')
   }
   const teams = value.map((team) => ({
@@ -45,7 +50,10 @@ export async function loadZoebasTeams() {
 
 export function saveCachedZoebasTeams(teams: ZoebasTeam[], storage: Pick<Storage, 'setItem'> = window.localStorage) {
   const rows = teams.map((team) => ({
-    id: team.id, name: team.name, source_team_id: team.sourceTeamId, player_names: team.playerNames,
+    id: team.id,
+    name: team.name,
+    source_team_id: team.sourceTeamId,
+    player_names: team.playerNames,
   }))
   parseZoebasTeams(rows)
   storage.setItem(teamCatalogStorageKey, JSON.stringify(rows))

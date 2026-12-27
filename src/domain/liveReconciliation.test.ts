@@ -5,7 +5,8 @@ import type { LiveAction } from '../services/liveMatch'
 
 function item(trackerId: string, action: Partial<GameAction> & Pick<GameAction, 'id' | 'createdAt'>): LiveAction {
   return {
-    trackerId, trackerName: trackerId,
+    trackerId,
+    trackerName: trackerId,
     action: { playerId: null, teamId: 'away', type: 'score', value: 1, period: 1, ...action },
   }
 }
@@ -29,9 +30,20 @@ describe('live score reconciliation', () => {
   it('keeps unmatched scores separate and adds an assist without changing points', () => {
     const game = createInitialGameState()
     const score = item('source', { id: 's1', createdAt: 1000, value: 2 })
-    const other = item('other', { id: 'o1', createdAt: 1001, value: 2, groupId: 'group', shotLocation: { area: 'own' } })
+    const other = item('other', {
+      id: 'o1',
+      createdAt: 1001,
+      value: 2,
+      groupId: 'group',
+      shotLocation: { area: 'own' },
+    })
     const assist = item('other', { id: 'a1', createdAt: 1001, type: 'assist', playerId: 'away-2', groupId: 'group' })
-    const result = reconcileLiveScores(game, 'source', [score, other, assist, item('other', { id: 'o2', createdAt: 1200, value: 3 })])
+    const result = reconcileLiveScores(game, 'source', [
+      score,
+      other,
+      assist,
+      item('other', { id: 'o2', createdAt: 1200, value: 3 }),
+    ])
     expect(result.official).toHaveLength(2)
     expect(result.official[0].action.shotLocation).toEqual({ area: 'own' })
     expect(result.official[1].action.type).toBe('assist')
@@ -46,7 +58,13 @@ describe('live score reconciliation', () => {
       item('other', { id: 'auto', createdAt: 1001 }),
       item('other', { id: 'manual', createdAt: 2001 }),
     ]
-    const link = { sourceId: 'source', contributorId: 'other', contributorActionId: 'manual', mode: 'linked' as const, sourceActionId: 's1' }
+    const link = {
+      sourceId: 'source',
+      contributorId: 'other',
+      contributorActionId: 'manual',
+      mode: 'linked' as const,
+      sourceActionId: 's1',
+    }
     const result = reconcileLiveScores(game, 'source', actions, [link])
     expect(result.official[0].uncertain).toBe(false)
     expect(result.official[1].uncertain).toBe(true)
@@ -64,11 +82,26 @@ describe('live score reconciliation', () => {
     expect(result.additional).toHaveLength(0)
   })
 
-  it('enriches official statistics without changing the score or counting contributors\' other actions twice', () => {
+  it("enriches official statistics without changing the score or counting contributors' other actions twice", () => {
     const game = createInitialGameState()
-    const official = { id: 's1', teamId: 'away', playerId: null, type: 'score' as const, value: 2, period: 1, createdAt: 1000 }
+    const official = {
+      id: 's1',
+      teamId: 'away',
+      playerId: null,
+      type: 'score' as const,
+      value: 2,
+      period: 1,
+      createdAt: 1000,
+    }
     const enriched = enrichOfficialActions({ ...game, actions: [official] }, 'source', [
-      item('other', { id: 'o1', createdAt: 1001, value: 2, playerId: 'away-1', groupId: 'g', shotLocation: { area: 'own' } }),
+      item('other', {
+        id: 'o1',
+        createdAt: 1001,
+        value: 2,
+        playerId: 'away-1',
+        groupId: 'g',
+        shotLocation: { area: 'own' },
+      }),
       item('other', { id: 'a1', createdAt: 1001, type: 'assist', playerId: 'away-2', groupId: 'g' }),
       item('other', { id: 'r1', createdAt: 1002, type: 'rebound', playerId: 'away-1' }),
       item('other', { id: 'o2', createdAt: 5000, value: 3, playerId: 'away-1' }),

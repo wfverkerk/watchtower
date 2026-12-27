@@ -8,9 +8,7 @@ import { createInitialGameState } from '../domain/game'
 function translationKeys(value: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, child]) => {
     const path = prefix ? `${prefix}.${key}` : key
-    return typeof child === 'string'
-      ? [path]
-      : translationKeys(child as Record<string, unknown>, path)
+    return typeof child === 'string' ? [path] : translationKeys(child as Record<string, unknown>, path)
   })
 }
 
@@ -35,22 +33,42 @@ describe('localization', () => {
 
   it('labels each foul type by player role in the activity feed', () => {
     const field = { type: 'foul' as const, value: 1, playerId: 'home-1' }
-    expect(getActionTranslation({ ...field, foulType: 'P' }, 'nl', 2)).toEqual({ key: 'actions.personalFoul', params: { number: 2 } })
+    expect(getActionTranslation({ ...field, foulType: 'P' }, 'nl', 2)).toEqual({
+      key: 'actions.personalFoul',
+      params: { number: 2 },
+    })
     expect(getActionTranslation({ ...field, foulType: 'U' }, 'nl').key).toBe('actions.unsportsmanlikeFoul')
-    expect(getActionTranslation({ ...field, foulType: 'T' }, 'nl')).toEqual({ key: 'actions.technicalFoul', params: { code: 'T' } })
+    expect(getActionTranslation({ ...field, foulType: 'T' }, 'nl')).toEqual({
+      key: 'actions.technicalFoul',
+      params: { code: 'T' },
+    })
     expect(getActionTranslation({ ...field, foulType: 'D' }, 'nl').key).toBe('actions.disqualifyingFoul')
-    expect(getActionTranslation({ ...field, playerId: 'coach-home', foulType: 'D' }, 'nl').key).toBe('actions.disqualifyingFoul')
-    expect(getActionTranslation({ ...field, playerId: 'coach-home', foulType: 'C' }, 'nl')).toEqual({ key: 'actions.technicalFoul', params: { code: 'C' } })
+    expect(getActionTranslation({ ...field, playerId: 'coach-home', foulType: 'D' }, 'nl').key).toBe(
+      'actions.disqualifyingFoul',
+    )
+    expect(getActionTranslation({ ...field, playerId: 'coach-home', foulType: 'C' }, 'nl')).toEqual({
+      key: 'actions.technicalFoul',
+      params: { code: 'C' },
+    })
     expect(getActionTranslation({ ...field, foulType: 'BD' }, 'nl').key).toBe('actions.disqualifyingFoul')
-    expect(getActionTranslation({ ...field, foulType: 'B' }, 'nl')).toEqual({ key: 'actions.technicalFoul', params: { code: 'B' } })
+    expect(getActionTranslation({ ...field, foulType: 'B' }, 'nl')).toEqual({
+      key: 'actions.technicalFoul',
+      params: { code: 'B' },
+    })
     expect(getActionTranslation({ type: 'foul', value: 1 }, 'nl').key).toBe('actions.foul')
   })
 
   it('labels each turnover type and legacy turnovers', () => {
     expect(getActionTranslation({ type: 'turnover', value: 1 }, 'nl').key).toBe('actions.turnover')
-    expect(getActionTranslation({ type: 'turnover', value: 1, turnoverType: 'turnover' }, 'nl').key).toBe('actions.turnover')
-    expect(getActionTranslation({ type: 'turnover', value: 1, turnoverType: 'second_dribble' }, 'nl').key).toBe('actions.secondDribble')
-    expect(getActionTranslation({ type: 'turnover', value: 1, turnoverType: 'travel' }, 'nl').key).toBe('actions.travel')
+    expect(getActionTranslation({ type: 'turnover', value: 1, turnoverType: 'turnover' }, 'nl').key).toBe(
+      'actions.turnover',
+    )
+    expect(getActionTranslation({ type: 'turnover', value: 1, turnoverType: 'second_dribble' }, 'nl').key).toBe(
+      'actions.secondDribble',
+    )
+    expect(getActionTranslation({ type: 'turnover', value: 1, turnoverType: 'travel' }, 'nl').key).toBe(
+      'actions.travel',
+    )
   })
 
   it('creates default team and player names in the selected language', () => {

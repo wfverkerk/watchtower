@@ -22,7 +22,9 @@ function makeLock() {
   return Object.assign(lock, {
     released: false,
     type: 'screen' as const,
-    release: vi.fn(async () => { lock.dispatchEvent(new Event('release')) }),
+    release: vi.fn(async () => {
+      lock.dispatchEvent(new Event('release'))
+    }),
     onrelease: null,
   })
 }
@@ -72,7 +74,12 @@ describe('screen wake lock', () => {
 
   it('releases a request that resolves after the game is paused', async () => {
     let resolveRequest!: (lock: ReturnType<typeof makeLock>) => void
-    const request = vi.fn(() => new Promise<ReturnType<typeof makeLock>>((resolve) => { resolveRequest = resolve }))
+    const request = vi.fn(
+      () =>
+        new Promise<ReturnType<typeof makeLock>>((resolve) => {
+          resolveRequest = resolve
+        }),
+    )
     vi.stubGlobal('navigator', { wakeLock: { request } })
     const enabled = ref(true)
     const status = mount(enabled)

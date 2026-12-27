@@ -30,7 +30,10 @@ describe('live state', () => {
   it('drops the oldest timeline entries when the state grows too large', () => {
     const game = createInitialGameState()
     game.timeline = Array.from({ length: 400 }, (_, index) => ({
-      id: `t${index}`, type: 'substitution' as const, period: 1, createdAt: index,
+      id: `t${index}`,
+      type: 'substitution' as const,
+      period: 1,
+      createdAt: index,
       out: [{ id: 'home-1', name: 'x'.repeat(200), jerseyNumber: '1' }],
       in: [{ id: 'home-2', name: 'y'.repeat(200), jerseyNumber: '2' }],
     }))

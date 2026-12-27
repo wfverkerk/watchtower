@@ -1,14 +1,10 @@
+import { reportError } from '../services/logger'
 import { ref, type Ref } from 'vue'
 import { createInitialGameState, type GameState } from '../domain/game'
 import { errorMessage } from '../domain/guards'
 import { gameStartMs, type ScheduleGame } from '../domain/schedule'
 import { isZoebasName, withStartingColors } from './teamColors'
-import {
-  joinMatchSession,
-  openScheduleSession,
-  transferMatchScorer,
-  type MatchSession,
-} from '../services/sharedMatch'
+import { joinMatchSession, openScheduleSession, transferMatchScorer, type MatchSession } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { activeTimeTravelDays } from '../services/devClock'
 import { trackUsage } from '../services/usageAnalytics'
@@ -46,8 +42,18 @@ export function useScheduleSessionActions(options: Options) {
     return {
       ...state,
       teams: withStartingColors(
-        { id: 'home', name: game.homeTeam, ...(game.homeClub ? { club: game.homeClub } : {}), zoebas: isZoebasName(game.homeClub) || isZoebasName(game.homeTeam) },
-        { id: 'away', name: game.awayTeam, ...(game.awayClub ? { club: game.awayClub } : {}), zoebas: isZoebasName(game.awayClub) || isZoebasName(game.awayTeam) },
+        {
+          id: 'home',
+          name: game.homeTeam,
+          ...(game.homeClub ? { club: game.homeClub } : {}),
+          zoebas: isZoebasName(game.homeClub) || isZoebasName(game.homeTeam),
+        },
+        {
+          id: 'away',
+          name: game.awayTeam,
+          ...(game.awayClub ? { club: game.awayClub } : {}),
+          zoebas: isZoebasName(game.awayClub) || isZoebasName(game.awayTeam),
+        },
       ),
       players: [],
       matchInfo: {
@@ -75,7 +81,7 @@ export function useScheduleSessionActions(options: Options) {
       options.emit('join', joined.link.matchId, trackedSide(game) ?? side, game)
       await options.refresh()
     } catch (reason) {
-      console.error('Failed to open the scheduled session.', reason)
+      reportError('Failed to open the scheduled session.', reason)
       options.error.value = claimMessage(reason)
     }
   }
@@ -102,10 +108,11 @@ export function useScheduleSessionActions(options: Options) {
       const joined = await joinMatchSession(session.id, options.displayName.value)
       const info = await loadMatchScorers(session.id)
       if (!info.scorerId) roleGame.value = { game, sessionId: session.id }
-      else if (info.scorerId === joined.link.trackerId) options.emit('join', session.id, trackedSide(game) ?? 'home', game)
+      else if (info.scorerId === joined.link.trackerId)
+        options.emit('join', session.id, trackedSide(game) ?? 'home', game)
       else options.emit('view', session.id)
     } catch (reason) {
-      console.error('Failed to open the game.', reason)
+      reportError('Failed to open the game.', reason)
       options.error.value = errorMessage(reason)
     } finally {
       checking.value = false
@@ -118,13 +125,15 @@ export function useScheduleSessionActions(options: Options) {
     roleBusy.value = true
     options.error.value = ''
     try {
-      const sessionId = target.sessionId
-        ?? (await openScheduleSession(target.game.id, scheduleGameState(target.game), options.displayName.value)).link.matchId
+      const sessionId =
+        target.sessionId ??
+        (await openScheduleSession(target.game.id, scheduleGameState(target.game), options.displayName.value)).link
+          .matchId
       roleGame.value = null
       trackUsage('feature_used', { screen: 'schedule', action: 'join_as_viewer' })
       options.emit('view', sessionId)
     } catch (reason) {
-      console.error('Failed to open the game for viewing.', reason)
+      reportError('Failed to open the game for viewing.', reason)
       options.error.value = errorMessage(reason)
     } finally {
       roleBusy.value = false
@@ -145,7 +154,7 @@ export function useScheduleSessionActions(options: Options) {
         trackUsage('feature_used', { screen: 'schedule', action: 'join_as_scorer' })
       }
     } catch (reason) {
-      console.error('Failed to become the scorer.', reason)
+      reportError('Failed to become the scorer.', reason)
       options.error.value = claimMessage(reason)
     } finally {
       roleGame.value = null

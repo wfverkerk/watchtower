@@ -14,16 +14,27 @@ vi.mock('./supabaseClient', () => ({
   getSupabaseClient: () => {
     const builder = (table: string) => {
       const chain: Record<string, unknown> = {
-        select: () => chain, eq: () => chain, order: () => chain,
-        single: async () => { realtime.loads++; return { data: { live_tracker_id: null, owner_id: 'owner' }, error: null } },
+        select: () => chain,
+        eq: () => chain,
+        order: () => chain,
+        single: async () => {
+          realtime.loads++
+          return { data: { live_tracker_id: null, owner_id: 'owner' }, error: null }
+        },
         range: async () => ({ data: [], error: null }),
       }
       void table
       return chain
     }
     const channel = {
-      on: (_type: string, _filter: unknown, callback: () => void) => { realtime.handlers.push(callback); return channel },
-      subscribe: (callback: (status: string) => void) => { realtime.status = callback; return channel },
+      on: (_type: string, _filter: unknown, callback: () => void) => {
+        realtime.handlers.push(callback)
+        return channel
+      },
+      subscribe: (callback: (status: string) => void) => {
+        realtime.status = callback
+        return channel
+      },
     }
     return { from: builder, channel: () => channel, removeChannel: realtime.removed }
   },
@@ -59,7 +70,9 @@ describe('live event replay', () => {
     const score: GameAction = { id: 'one', playerId: null, teamId: 'home', type: 'score', value: 2, createdAt: 1 }
     game.actions = [score]
     const result = currentLiveActions(game, {
-      sourceId: 'new-source', ownerId: 'owner', links: [],
+      sourceId: 'new-source',
+      ownerId: 'owner',
+      links: [],
       events: [event(1, 'action_removed', score, 'owner')],
     })
     expect(result).toEqual([])

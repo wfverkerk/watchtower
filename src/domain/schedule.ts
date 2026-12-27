@@ -26,25 +26,31 @@ export type ScheduleBucket = 'open' | 'upcoming' | 'history'
 const namedTestTeams = new Set(['harlem globetrotters', 'washington generals'])
 
 export function isTestScheduleGame(game: Pick<ScheduleGame, 'id' | 'homeTeam' | 'awayTeam'>) {
-  return game.id.startsWith('test-game')
-    || game.id === 'scenario-game'
-    || namedTestTeams.has(game.homeTeam.trim().toLocaleLowerCase())
-    || namedTestTeams.has(game.awayTeam.trim().toLocaleLowerCase())
+  return (
+    game.id.startsWith('test-game') ||
+    game.id === 'scenario-game' ||
+    namedTestTeams.has(game.homeTeam.trim().toLocaleLowerCase()) ||
+    namedTestTeams.has(game.awayTeam.trim().toLocaleLowerCase())
+  )
 }
 
 export function gameStartMs(game: Pick<ScheduleGame, 'date' | 'startTime'>) {
   const [year, month, day] = game.date.split('-').map(Number)
   const [hour, minute] = game.startTime.slice(0, 5).split(':').map(Number)
   const naive = Date.UTC(year, month - 1, day, hour, minute)
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Europe/Amsterdam',
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(new Date(naive)).map((part) => [part.type, Number(part.value)]))
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Amsterdam',
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+      .formatToParts(new Date(naive))
+      .map((part) => [part.type, Number(part.value)]),
+  )
   const represented = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
   return naive - (represented - naive)
 }

@@ -24,6 +24,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm install --global npm@11.21.3
       - run: npm ci
       - name: Verify Supabase configuration
         env:
@@ -34,8 +35,7 @@ jobs:
             echo "::error::Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in GitHub Actions variables."
             exit 1
           fi
-      - run: npm test
-      - run: npm run build
+      - run: npm run check
         env:
           VITE_BASE_PATH: /watchtower/
           VITE_BUILD_ID: ${{ github.sha }}

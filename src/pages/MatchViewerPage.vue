@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reportError } from '../services/logger'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import ActivityPanel from '../features/match/ActivityPanel.vue'
 import FoulMarker from '../features/match/FoulMarker.vue'
@@ -6,7 +7,14 @@ import Scoreboard from '../features/match/Scoreboard.vue'
 import AppNotice from '../ui/AppNotice.vue'
 import ThankYouOverlay from '../features/match/ThankYouOverlay.vue'
 import { errorMessage } from '../domain/guards'
-import { getPeriodTeamFouls, getPlayerFouls, getRecentActions, getScore, getTeamStats, type GameState } from '../domain/game'
+import {
+  getPeriodTeamFouls,
+  getPlayerFouls,
+  getRecentActions,
+  getScore,
+  getTeamStats,
+  type GameState,
+} from '../domain/game'
 import { useLocale } from '../i18n/useLocale'
 import { loadSharedGame } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
@@ -38,20 +46,27 @@ const game = computed<GameState | null>(() => {
     timeline: state?.timeline ?? [],
   }
 })
-const scores = computed(() => game.value ? getScore(game.value) : [])
+const scores = computed(() => (game.value ? getScore(game.value) : []))
 const endOpen = ref(false)
-const endTeams = computed(() => game.value?.teams.map((team, index) => ({
-  id: team.id, name: team.name, points: scores.value[index]?.points ?? 0,
-})) ?? [])
-const playerFouls = computed(() => game.value ? getPlayerFouls(game.value.actions) : {})
-const teamStats = computed(() => game.value ? getTeamStats(game.value) : [])
-const teamFouls = computed(() => game.value ? getPeriodTeamFouls(game.value) : {})
-const recentActions = computed(() => game.value
-  ? getRecentActions(game.value, game.value.actions.length, t('app.unknownPlayer'))
-  : [])
+const endTeams = computed(
+  () =>
+    game.value?.teams.map((team, index) => ({
+      id: team.id,
+      name: team.name,
+      points: scores.value[index]?.points ?? 0,
+    })) ?? [],
+)
+const playerFouls = computed(() => (game.value ? getPlayerFouls(game.value.actions) : {}))
+const teamStats = computed(() => (game.value ? getTeamStats(game.value) : []))
+const teamFouls = computed(() => (game.value ? getPeriodTeamFouls(game.value) : {}))
+const recentActions = computed(() =>
+  game.value ? getRecentActions(game.value, game.value.actions.length, t('app.unknownPlayer')) : [],
+)
 const onCourt = computed(() => game.value?.players.filter((player) => player.isOnCourt) ?? [])
 const started = computed(() => !!game.value && (game.value.gameStarted || (game.value.period ?? 0) > 0))
-const hasActivity = computed(() => !!game.value && (game.value.actions.length > 0 || (game.value.timeline?.length ?? 0) > 0))
+const hasActivity = computed(
+  () => !!game.value && (game.value.actions.length > 0 || (game.value.timeline?.length ?? 0) > 0),
+)
 
 function playerName(playerId: string) {
   return game.value?.players.find((player) => player.id === playerId)?.name ?? t('app.unknownPlayer')
@@ -61,32 +76,52 @@ async function refreshScorer() {
   try {
     scorerName.value = (await loadMatchScorers(props.matchId)).scorerName ?? ''
   } catch (reason) {
-    console.error('Failed to load the scorer.', reason)
+    reportError('Failed to load the scorer.', reason)
   }
 }
 
-watch(() => match.value?.scorerId, () => { void refreshScorer() })
+watch(
+  () => match.value?.scorerId,
+  () => {
+    void refreshScorer()
+  },
+)
 
 // Only a match that ends while the viewer is watching gets the end animation; one that was already finished when opened does not.
 let seenOpen = false
 let endShown = false
-watch(match, (value) => {
-  if (!value) return
-  if (!value.finishedAt) { seenOpen = true; return }
-  if (seenOpen && !endShown) {
-    endShown = true
-    endOpen.value = true
-  }
-}, { flush: 'sync' })
+watch(
+  match,
+  (value) => {
+    if (!value) return
+    if (!value.finishedAt) {
+      seenOpen = true
+      return
+    }
+    if (seenOpen && !endShown) {
+      endShown = true
+      endOpen.value = true
+    }
+  },
+  { flush: 'sync' },
+)
 
 onMounted(async () => {
   try {
     base.value = await loadSharedGame(props.matchId)
-    const cleanup = await watchViewerMatch(props.matchId, (value) => { match.value = value }, (message) => { error.value = message })
+    const cleanup = await watchViewerMatch(
+      props.matchId,
+      (value) => {
+        match.value = value
+      },
+      (message) => {
+        error.value = message
+      },
+    )
     if (unmounted) cleanup()
     else stop = cleanup
   } catch (reason) {
-    console.error('Failed to follow the match.', reason)
+    reportError('Failed to follow the match.', reason)
     error.value = errorMessage(reason)
   }
 })
@@ -98,10 +133,12 @@ onUnmounted(() => {
 
 <template>
   <section class="viewer-page grid gap-2.5">
-    <div class="viewer-bar flex flex-wrap items-center justify-between gap-2">
-      <button type="button" class="text-button" @click="emit('close')">← {{ t('roles.backToGames') }}</button>
-      <span class="viewer-badge rounded-full bg-[#f26a3622] px-2.5 py-1 text-[11px] font-bold text-ink" role="status">
-        {{ t('roles.viewing') }}<template v-if="match && match.scorerId && scorerName"> · {{ t('roles.scorerIs', { name: scorerName }) }}</template>
+    <div class="viewer-bar flex flex-wrap items-center justify-end gap-2">
+      <span class="viewer-badge rounded-full bg-[#f26a3620] px-2.5 py-1 text-xs font-bold text-ink" role="status">
+        {{ t('roles.viewing')
+        }}<template v-if="match && match.scorerId && scorerName">
+          · {{ t('roles.scorerIs', { name: scorerName }) }}</template
+        >
       </span>
     </div>
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
@@ -119,7 +156,9 @@ onUnmounted(() => {
         :period="game.period"
         :youth="game.youth ?? false"
         :team-fouls="teamFouls"
+        :back-label="t('roles.backToGames')"
         read-only
+        @back="emit('close')"
       />
       <section class="court-lineup panel viewer-lineup mt-0 [&_.statistics-hint]:m-0" :aria-label="t('roles.lineup')">
         <ul v-if="started && onCourt.length" class="court-lineup-players" tabindex="0">

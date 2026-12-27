@@ -1,3 +1,4 @@
+import { reportError } from '../services/logger'
 import { ref } from 'vue'
 import { loadCachedOpponentTeams, loadOpponentTeams, type OpponentTeam } from '../services/opponentTeams'
 
@@ -7,9 +8,15 @@ let pending: Promise<void> | null = null
 async function refreshOpponentTeams() {
   if (!navigator.onLine) return
   pending ??= loadOpponentTeams()
-    .then((loaded) => { teams.value = loaded })
-    .catch((error) => { console.error('Failed to load the opponent teams.', error) })
-    .finally(() => { pending = null })
+    .then((loaded) => {
+      teams.value = loaded
+    })
+    .catch((error) => {
+      reportError('Failed to load the opponent teams.', error)
+    })
+    .finally(() => {
+      pending = null
+    })
   return pending
 }
 

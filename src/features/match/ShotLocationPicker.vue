@@ -64,8 +64,10 @@ function moveOpponentSpot(event: KeyboardEvent) {
 
 <template>
   <section class="shot-location-picker min-w-0" :aria-label="t('picker.shotLocation')">
-    <h3 class="mb-1.5 text-[13px] font-bold text-[#6f6d67] dark:text-muted">{{ t('picker.shotLocation') }}</h3>
-    <div class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-[7px] border border-[#9a7958] bg-[#c5aa86]">
+    <h3 class="mb-1.5 text-sm font-bold text-muted">{{ t('picker.shotLocation') }}</h3>
+    <div
+      class="shot-court-board relative aspect-[300/232] overflow-hidden rounded-lg border border-[#9a7958] bg-[#c5aa86]"
+    >
       <button
         class="opponent-court absolute inset-x-0 top-0 bottom-[9%] block w-full touch-manipulation overflow-hidden border-0 bg-transparent p-0"
         type="button"
@@ -88,23 +90,31 @@ function moveOpponentSpot(event: KeyboardEvent) {
           <circle
             v-if="location?.area === 'opponent'"
             class="court-shot-marker"
-            :cx="COURT.left + location.x * COURT.width / 100"
-            :cy="COURT.top + location.y * COURT.height / 100"
+            :cx="COURT.left + (location.x * COURT.width) / 100"
+            :cy="COURT.top + (location.y * COURT.height) / 100"
             r="6"
           />
         </svg>
       </button>
       <button
-        class="backcourt-strip absolute inset-x-0 bottom-0 h-[9%] min-h-5 w-full border-0 bg-transparent px-1 py-0 text-[10px] font-bold text-[#fff3df] [&.selected]:bg-[rgb(71_140_89/90%)] [&.selected]:text-white"
+        class="backcourt-strip absolute inset-x-0 bottom-0 h-[9%] min-h-5 w-full border-0 bg-transparent px-1 py-0 text-2xs font-bold text-[#fff3df] [&.selected]:bg-[rgb(71_140_89/90%)] [&.selected]:text-white"
         :class="{ selected: location?.area === 'own' }"
         type="button"
         :aria-pressed="location?.area === 'own'"
         aria-describedby="shot-location-hint"
         @click="emit('update:location', { area: 'own' })"
-      >{{ t('picker.backcourt') }}</button>
+      >
+        {{ t('picker.backcourt') }}
+      </button>
     </div>
-    <p id="shot-location-hint" class="shot-location-hint mt-[5px] text-[9px] leading-[1.3] text-[#85827b] dark:text-muted">
-      {{ location?.area === 'own' ? t('picker.backcourtSelected') : location?.area === 'opponent' ? t('picker.locationSelected', { x: location.x, y: location.y }) : t('picker.courtInstruction') }}
+    <p id="shot-location-hint" class="shot-location-hint mt-1 text-2xs leading-[1.3] text-muted">
+      {{
+        location?.area === 'own'
+          ? t('picker.backcourtSelected')
+          : location?.area === 'opponent'
+            ? t('picker.locationSelected', { x: location.x, y: location.y })
+            : t('picker.courtInstruction')
+      }}
     </p>
   </section>
 </template>

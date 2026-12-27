@@ -27,10 +27,14 @@ describe('game roster editing', () => {
     game.players = applyGameRoster(game, draft)
 
     expect(game.players.find((item) => item.id === 'home-1')).toMatchObject({
-      name: 'Speler 1', isParticipating: false, isOnCourt: false,
+      name: 'Speler 1',
+      isParticipating: false,
+      isOnCourt: false,
     })
     expect(game.players.find((item) => item.id === 'home-6')).toMatchObject({
-      name: 'Reserve', isParticipating: true, isOnCourt: false,
+      name: 'Reserve',
+      isParticipating: true,
+      isOnCourt: false,
     })
     expect(game.actions[0].playerId).toBe('home-1')
     const restored = parseGameState(JSON.parse(JSON.stringify(game)))
@@ -43,7 +47,13 @@ describe('game roster editing', () => {
   it('does not duplicate migrated players stored with and without a team prefix', () => {
     const game = createInitialGameState()
     const roster = profile()
-    roster.players.unshift({ id: 'home-1', name: 'Speler 1', jerseyNumber: '1', isParticipating: true, isOnCourt: true })
+    roster.players.unshift({
+      id: 'home-1',
+      name: 'Speler 1',
+      jerseyNumber: '1',
+      isParticipating: true,
+      isOnCourt: true,
+    })
     const draft = createGameRosterDraft(game, roster)
     expect(draft.players.filter((player) => player.jerseyNumber === '1')).toHaveLength(1)
   })
@@ -57,7 +67,8 @@ describe('game roster editing', () => {
     expect(player.statisticsPrivate).toBe(true)
     player.name = 'Private name'
     expect(applyGameRoster(game, draft).find((item) => item.id === 'home-1')).toMatchObject({
-      name: 'Speler 1', statisticsPrivate: true,
+      name: 'Speler 1',
+      statisticsPrivate: true,
     })
   })
 })

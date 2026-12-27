@@ -42,14 +42,24 @@ export function parseJerseyNumbers(value: unknown): JerseyNumber[] {
   if (!Array.isArray(value)) throw new Error('Invalid jersey numbers.')
   const positions = new Set<number>()
   return value.map((row: unknown) => {
-    if (typeof row !== 'object' || row === null
-      || !('player_position' in row) || !Number.isSafeInteger(row.player_position)
-      || typeof row.player_position !== 'number' || row.player_position < 1
-      || !('player_name' in row) || typeof row.player_name !== 'string') {
+    if (
+      typeof row !== 'object' ||
+      row === null ||
+      !('player_position' in row) ||
+      !Number.isSafeInteger(row.player_position) ||
+      typeof row.player_position !== 'number' ||
+      row.player_position < 1 ||
+      !('player_name' in row) ||
+      typeof row.player_name !== 'string'
+    ) {
       throw new Error('Invalid jersey numbers.')
     }
-    if (!('jersey_number' in row) || typeof row.jersey_number !== 'string'
-      || !/^\d{1,2}$/.test(row.jersey_number) || positions.has(row.player_position)) {
+    if (
+      !('jersey_number' in row) ||
+      typeof row.jersey_number !== 'string' ||
+      !/^\d{1,2}$/.test(row.jersey_number) ||
+      positions.has(row.player_position)
+    ) {
       throw new Error('Invalid jersey numbers.')
     }
     positions.add(row.player_position)
@@ -60,8 +70,10 @@ export function parseJerseyNumbers(value: unknown): JerseyNumber[] {
 export async function loadJerseyNumbers(teamId: string): Promise<JerseyNumber[]> {
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')
-  const { data, error } = await supabase.from('zoebas_jersey_numbers')
-    .select('player_position,player_name,jersey_number').eq('team_id', teamId)
+  const { data, error } = await supabase
+    .from('zoebas_jersey_numbers')
+    .select('player_position,player_name,jersey_number')
+    .eq('team_id', teamId)
   if (error) throw error
   return parseJerseyNumbers(data)
 }

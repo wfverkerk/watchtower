@@ -23,20 +23,23 @@ function parseScore(value: unknown): number | null {
 }
 
 function parseMatch(value: unknown): ZoebasMatch {
-  if (!isRecord(value)
-    || typeof value.date !== 'string'
-    || typeof value.startTime !== 'string'
-    || typeof value.homeTeamName !== 'string'
-    || typeof value.awayTeamName !== 'string') {
+  if (
+    !isRecord(value) ||
+    typeof value.date !== 'string' ||
+    typeof value.startTime !== 'string' ||
+    typeof value.homeTeamName !== 'string' ||
+    typeof value.awayTeamName !== 'string'
+  ) {
     throw new Error('The Zoebas match schedule returned invalid match data.')
   }
   const date = value.date.slice(0, 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}/.test(value.startTime)) {
     throw new Error('The Zoebas match schedule returned an invalid date or start time.')
   }
-  const id = typeof value.id === 'string' || typeof value.id === 'number'
-    ? String(value.id)
-    : `${date}-${value.startTime}-${value.homeTeamName}-${value.awayTeamName}`
+  const id =
+    typeof value.id === 'string' || typeof value.id === 'number'
+      ? String(value.id)
+      : `${date}-${value.startTime}-${value.homeTeamName}-${value.awayTeamName}`
   return {
     id,
     date,
@@ -82,9 +85,12 @@ async function loadMatches(teamId: string, range: MatchRange, now: Date): Promis
       throw new Error(`The Zoebas ${range} request failed (${response.status}).`)
     }
     const payload: unknown = await response.json()
-    if (!isRecord(payload) || !Array.isArray(payload.items)
-      || (payload.totalCount !== undefined
-        && (typeof payload.totalCount !== 'number' || !Number.isInteger(payload.totalCount) || payload.totalCount < 0))) {
+    if (
+      !isRecord(payload) ||
+      !Array.isArray(payload.items) ||
+      (payload.totalCount !== undefined &&
+        (typeof payload.totalCount !== 'number' || !Number.isInteger(payload.totalCount) || payload.totalCount < 0))
+    ) {
       throw new Error('The Zoebas match schedule returned invalid pagination data.')
     }
     const page = parseZoebasMatches(payload)
@@ -101,25 +107,23 @@ export async function loadZoebasMatches(teamId: string, now = new Date(devNow())
     loadMatches(teamId, 'program', now),
     loadMatches(teamId, 'results', now),
   ])
-  return [...new Map([...program, ...results].map((match) => [match.id, match])).values()]
-    .sort((left, right) => {
-      const leftTime = new Date(`${left.date}T${left.startTime}:00`).getTime()
-      const rightTime = new Date(`${right.date}T${right.startTime}:00`).getTime()
-      return leftTime - rightTime
-    })
+  return [...new Map([...program, ...results].map((match) => [match.id, match])).values()].sort((left, right) => {
+    const leftTime = new Date(`${left.date}T${left.startTime}:00`).getTime()
+    const rightTime = new Date(`${right.date}T${right.startTime}:00`).getTime()
+    return leftTime - rightTime
+  })
 }
 
 export function getRecommendedMatch(matches: ZoebasMatch[], now = new Date(devNow()), windowMinutes = 15) {
   const nowMs = now.getTime()
   const windowMs = windowMinutes * 60_000
-  return matches
-    .map((match) => ({
-      match,
-      distance: Math.abs(new Date(`${match.date}T${match.startTime}:00`).getTime() - nowMs),
-    }))
-    .filter(({ match, distance }) =>
-      match.status !== 'Cancelled'
-      && distance <= windowMs,
-    )
-    .sort((left, right) => left.distance - right.distance)[0]?.match ?? null
+  return (
+    matches
+      .map((match) => ({
+        match,
+        distance: Math.abs(new Date(`${match.date}T${match.startTime}:00`).getTime() - nowMs),
+      }))
+      .filter(({ match, distance }) => match.status !== 'Cancelled' && distance <= windowMs)
+      .sort((left, right) => left.distance - right.distance)[0]?.match ?? null
+  )
 }

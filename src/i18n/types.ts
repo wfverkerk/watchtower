@@ -1,5 +1,5 @@
 export const appLocales = ['nl', 'en', 'cs', 'pl', 'el', 'tr'] as const
-export type AppLocale = typeof appLocales[number]
+export type AppLocale = (typeof appLocales)[number]
 
 export const localeLabels: Record<AppLocale, string> = {
   nl: 'Nederlands',

@@ -18,8 +18,10 @@ export type UsageDashboard = {
 }
 
 function metrics(value: unknown): UsageMetric[] {
-  if (!Array.isArray(value) || !value.every((item) => isRecord(item)
-    && typeof item.key === 'string' && typeof item.count === 'number')) {
+  if (
+    !Array.isArray(value) ||
+    !value.every((item) => isRecord(item) && typeof item.key === 'string' && typeof item.count === 'number')
+  ) {
     throw new Error('Invalid usage dashboard metrics.')
   }
   return value.map((item) => ({ key: String(item.key), count: Number(item.count) }))
@@ -27,12 +29,27 @@ function metrics(value: unknown): UsageMetric[] {
 
 export async function loadUsageDashboard(days = 30): Promise<UsageDashboard> {
   const value = await rpc('product_usage_dashboard', { p_days: days })
-  if (!isRecord(value) || typeof value.days !== 'number' || typeof value.eventCount !== 'number'
-    || typeof value.installationCount !== 'number' || typeof value.sessionCount !== 'number'
-    || !Array.isArray(value.funnels) || !value.funnels.every((flow) =>
-      isRecord(flow) && typeof flow.flow === 'string' && Array.isArray(flow.steps)
-      && flow.steps.every((step) => isRecord(step) && typeof step.step === 'string'
-        && typeof step.count === 'number' && typeof step.drops === 'number'))) {
+  if (
+    !isRecord(value) ||
+    typeof value.days !== 'number' ||
+    typeof value.eventCount !== 'number' ||
+    typeof value.installationCount !== 'number' ||
+    typeof value.sessionCount !== 'number' ||
+    !Array.isArray(value.funnels) ||
+    !value.funnels.every(
+      (flow) =>
+        isRecord(flow) &&
+        typeof flow.flow === 'string' &&
+        Array.isArray(flow.steps) &&
+        flow.steps.every(
+          (step) =>
+            isRecord(step) &&
+            typeof step.step === 'string' &&
+            typeof step.count === 'number' &&
+            typeof step.drops === 'number',
+        ),
+    )
+  ) {
     throw new Error('Invalid usage dashboard.')
   }
   return {
@@ -46,7 +63,9 @@ export async function loadUsageDashboard(days = 30): Promise<UsageDashboard> {
     funnels: value.funnels.map((flow) => ({
       flow: String(flow.flow),
       steps: (flow.steps as Record<string, unknown>[]).map((step) => ({
-        step: String(step.step), count: Number(step.count), drops: Number(step.drops),
+        step: String(step.step),
+        count: Number(step.count),
+        drops: Number(step.drops),
       })),
     })),
   }

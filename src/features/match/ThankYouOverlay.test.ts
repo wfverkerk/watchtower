@@ -4,7 +4,9 @@ import { createApp, h, type App } from 'vue'
 import ThankYouOverlay from './ThankYouOverlay.vue'
 
 let app: App | undefined
-beforeEach(() => { vi.useFakeTimers() })
+beforeEach(() => {
+  vi.useFakeTimers()
+})
 afterEach(() => {
   app?.unmount()
   document.body.replaceChildren()
@@ -12,9 +14,16 @@ afterEach(() => {
 })
 
 function mount(done: () => void) {
-  app = createApp({ render: () => h(ThankYouOverlay, {
-    teams: [{ id: 'home', name: 'Zoebas', points: 52 }, { id: 'away', name: 'Rivalen', points: 48 }], onDone: done,
-  }) })
+  app = createApp({
+    render: () =>
+      h(ThankYouOverlay, {
+        teams: [
+          { id: 'home', name: 'Zoebas', points: 52 },
+          { id: 'away', name: 'Rivalen', points: 48 },
+        ],
+        onDone: done,
+      }),
+  })
   app.mount(document.body.appendChild(document.createElement('div')))
 }
 

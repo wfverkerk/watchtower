@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { findOpponentTeam, loadCachedOpponentTeams, opponentTeamsStorageKey, parseOpponentTeams, suggestOpponentTeams } from './opponentTeams'
+import {
+  findOpponentTeam,
+  loadCachedOpponentTeams,
+  opponentTeamsStorageKey,
+  parseOpponentTeams,
+  prettyClubName,
+  suggestOpponentTeams,
+} from './opponentTeams'
 
 const teams = parseOpponentTeams([
   { id: '1', name: 'Zoebas Mse 1', logo_file: 'ZOEBAS MSE 1.png' },
   { id: '2', name: 'Apollo Amsterdam', logo_file: null },
   { id: '3', name: 'Rap Élan', logo_file: 'RAP ELAN.webp' },
   { id: '4', name: 'Bc Apollo', logo_file: 'BC APOLLO.jpg' },
+  { id: '5', name: 'BC Utrecht Cangeroes', pretty_name: 'Cangeroes', logo_file: null },
 ])
 
 describe('opponent teams', () => {
+  it('provides a short display name with the full name as a fallback', () => {
+    expect(prettyClubName(teams, 'bc utrecht cangeroes')).toBe('Cangeroes')
+    expect(prettyClubName(teams, 'Unknown club')).toBe('Unknown club')
+  })
+
   it('suggests prefix and word-prefix matches before other matches, ignoring case and diacritics', () => {
     expect(suggestOpponentTeams(teams, 'apo').map((team) => team.name)).toEqual(['Apollo Amsterdam', 'Bc Apollo'])
     expect(suggestOpponentTeams(teams, 'ELAN').map((team) => team.name)).toEqual(['Rap Élan'])
@@ -26,6 +39,11 @@ describe('opponent teams', () => {
   it('rejects malformed rows and ignores a corrupt cache', () => {
     expect(() => parseOpponentTeams([{ id: 1, name: 'x' }])).toThrow('invalid data')
     expect(loadCachedOpponentTeams({ getItem: () => '{broken' })).toEqual([])
-    expect(loadCachedOpponentTeams({ getItem: (key) => key === opponentTeamsStorageKey ? JSON.stringify([{ id: '1', name: 'A', logo_file: null }]) : null })).toHaveLength(1)
+    expect(
+      loadCachedOpponentTeams({
+        getItem: (key) =>
+          key === opponentTeamsStorageKey ? JSON.stringify([{ id: '1', name: 'A', logo_file: null }]) : null,
+      }),
+    ).toHaveLength(1)
   })
 })

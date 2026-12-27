@@ -34,19 +34,37 @@ export function buildLiveState(game: GameState): LiveState {
 }
 
 export function parseLiveState(value: unknown): LiveState | null {
-  if (!isRecord(value) || typeof value.teamId !== 'string' || typeof value.period !== 'number'
-    || !Number.isFinite(value.period) || typeof value.youth !== 'boolean' || typeof value.gameStarted !== 'boolean'
-    || !Array.isArray(value.players) || !Array.isArray(value.timeline)) return null
+  if (
+    !isRecord(value) ||
+    typeof value.teamId !== 'string' ||
+    typeof value.period !== 'number' ||
+    !Number.isFinite(value.period) ||
+    typeof value.youth !== 'boolean' ||
+    typeof value.gameStarted !== 'boolean' ||
+    !Array.isArray(value.players) ||
+    !Array.isArray(value.timeline)
+  )
+    return null
   const players: LiveStatePlayer[] = []
   for (const player of value.players) {
-    if (!isRecord(player) || typeof player.id !== 'string' || typeof player.name !== 'string'
-      || typeof player.jerseyNumber !== 'string' || typeof player.isOnCourt !== 'boolean') return null
+    if (
+      !isRecord(player) ||
+      typeof player.id !== 'string' ||
+      typeof player.name !== 'string' ||
+      typeof player.jerseyNumber !== 'string' ||
+      typeof player.isOnCourt !== 'boolean'
+    )
+      return null
     players.push({ id: player.id, name: player.name, jerseyNumber: player.jerseyNumber, isOnCourt: player.isOnCourt })
   }
   try {
     return {
-      teamId: value.teamId, period: value.period, youth: value.youth, gameStarted: value.gameStarted,
-      players, timeline: parseMatchTimeline(value.timeline),
+      teamId: value.teamId,
+      period: value.period,
+      youth: value.youth,
+      gameStarted: value.gameStarted,
+      players,
+      timeline: parseMatchTimeline(value.timeline),
     }
   } catch {
     return null

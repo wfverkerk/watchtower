@@ -1,6 +1,13 @@
+import { reportError } from '../services/logger'
 import { ref, type Ref } from 'vue'
 import { useLocale } from '../i18n/useLocale'
-import { loadJerseyNumbers, reconcileJerseyNumbers, saveJerseyNumbers, type JerseyChange, type JerseyNumber } from '../services/jerseyNumbers'
+import {
+  loadJerseyNumbers,
+  reconcileJerseyNumbers,
+  saveJerseyNumbers,
+  type JerseyChange,
+  type JerseyNumber,
+} from '../services/jerseyNumbers'
 import type { TeamProfile, TeamProfilePlayer } from '../services/teamProfiles'
 import type { ZoebasTeam } from '../services/zoebasTeams'
 
@@ -69,10 +76,16 @@ export function useSharedJerseyNumbers(options: {
           if (options.rosterProfile) rosterBaseline.set(player.id, player.jerseyNumber)
         }
       } else {
-        const local = team.playerNames.map((_, index) =>
-          players.find((item) => item.position === index + 1)?.player.jerseyNumber ?? '',
+        const local = team.playerNames.map(
+          (_, index) => players.find((item) => item.position === index + 1)?.player.jerseyNumber ?? '',
         )
-        const reconciled = reconcileJerseyNumbers(team.playerNames, local, shared, baselines.value[team.id], options.restoredDraft || initializedTeams.has(team.id))
+        const reconciled = reconcileJerseyNumbers(
+          team.playerNames,
+          local,
+          shared,
+          baselines.value[team.id],
+          options.restoredDraft || initializedTeams.has(team.id),
+        )
         if (reconciled.conflict) {
           error.value = t('teamSetup.jerseySaveError')
           return
@@ -85,7 +98,7 @@ export function useSharedJerseyNumbers(options: {
         initializedTeams.add(team.id)
       }
     } catch (cause) {
-      console.error('Failed to load shared jersey numbers.', cause)
+      reportError('Failed to load shared jersey numbers.', cause)
       if (currentRequest === request) error.value = t('teamSetup.jerseyLoadError')
     } finally {
       if (currentRequest === request) loading.value = false
@@ -109,8 +122,11 @@ export function useSharedJerseyNumbers(options: {
     }
     if (options.useLocalOnly?.()) return true
     const changedPlayers = options.rosterProfile
-      ? profile.players.filter((player) =>
-          player.catalogName && rosterBaseline.has(player.id) && player.jerseyNumber !== rosterBaseline.get(player.id),
+      ? profile.players.filter(
+          (player) =>
+            player.catalogName &&
+            rosterBaseline.has(player.id) &&
+            player.jerseyNumber !== rosterBaseline.get(player.id),
         )
       : null
     if (changedPlayers && !changedPlayers.length) return true
@@ -120,7 +136,10 @@ export function useSharedJerseyNumbers(options: {
       return false
     }
     const players = catalogPlayers(team, profile)
-    if (changedPlayers && players.filter(({ player }) => changedPlayers.includes(player)).length !== changedPlayers.length) {
+    if (
+      changedPlayers &&
+      players.filter(({ player }) => changedPlayers.includes(player)).length !== changedPlayers.length
+    ) {
       error.value = t('teamSetup.jerseyLoadError')
       return false
     }
@@ -128,7 +147,7 @@ export function useSharedJerseyNumbers(options: {
       if (changedPlayers && !changedPlayers.includes(player)) return []
       const expected = changedPlayers
         ? rosterBaseline.get(player.id) || null
-        : numbers.value.find((item) => item.position === position && item.name === name)?.number ?? null
+        : (numbers.value.find((item) => item.position === position && item.name === name)?.number ?? null)
       const number = player.jerseyNumber || null
       return number === expected ? [] : [{ position, name, expected, number }]
     })
@@ -141,13 +160,14 @@ export function useSharedJerseyNumbers(options: {
       } else {
         for (const change of changes) {
           numbers.value = numbers.value.filter((item) => item.position !== change.position)
-          if (change.number !== null) numbers.value.push({ position: change.position, name: change.name, number: change.number })
+          if (change.number !== null)
+            numbers.value.push({ position: change.position, name: change.name, number: change.number })
         }
         baselines.value[team.id] = numbers.value
       }
       return true
     } catch (cause) {
-      console.error('Failed to save shared jersey numbers.', cause)
+      reportError('Failed to save shared jersey numbers.', cause)
       error.value = t('teamSetup.jerseySaveError')
       return false
     } finally {

@@ -3,14 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, ref, type App } from 'vue'
 import { createInitialGameState, foulCoachId } from '../domain/game'
 import { saveGameState } from '../services/gameStorage'
-import { loadMatchEvents, saveMatchLink } from '../services/matchEventLog'
-import { loadPendingMatchSnapshots } from '../services/matchSnapshots'
-import { loadLocalMatches } from '../services/localMatches'
+import { loadDurableMatchEvents, saveMatchLink } from '../services/matchEventLog'
+import { loadDurablePendingMatchSnapshots } from '../services/matchSnapshots'
+import { loadDurableLocalMatches } from '../services/localMatches'
 import { saveTeamProfiles } from '../services/teamProfiles'
 import { joinMatchSession, releaseMatchScorer } from '../services/sharedMatch'
 import { loadLiveMatch } from '../services/liveMatch'
 import { loadMatchScorers, restoreMyMatchSnapshot } from '../services/statistics'
 import { uploadLiveState } from '../services/matchLiveState'
+import { resetDurableStorageForTests } from '../services/durableStorage'
 import { useGameSession } from './useGameSession'
 
 vi.mock('../services/supabaseClient', () => ({
@@ -24,19 +25,26 @@ vi.mock('../services/sharedMatch', () => ({
   uploadMatchSnapshot: vi.fn(async () => {}),
 }))
 vi.mock('../services/zoebasTeams', () => ({
-  loadZoebasTeams: vi.fn(async () => []), loadCachedZoebasTeams: vi.fn(() => null), saveCachedZoebasTeams: vi.fn(),
+  loadZoebasTeams: vi.fn(async () => []),
+  loadCachedZoebasTeams: vi.fn(() => null),
+  saveCachedZoebasTeams: vi.fn(),
 }))
 vi.mock('../services/statistics', () => ({ loadMatchScorers: vi.fn(), restoreMyMatchSnapshot: vi.fn() }))
 vi.mock('../services/matchLiveState', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../services/matchLiveState')>(), uploadLiveState: vi.fn(async () => {}),
+  ...(await importOriginal<typeof import('../services/matchLiveState')>()),
+  uploadLiveState: vi.fn(async () => {}),
 }))
-vi.mock('../services/liveMatch', async (importOriginal) => ({ ...await importOriginal<typeof import('../services/liveMatch')>(), loadLiveMatch: vi.fn() }))
+vi.mock('../services/liveMatch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/liveMatch')>()),
+  loadLiveMatch: vi.fn(),
+}))
 
 let app: App | undefined
-afterEach(() => {
+afterEach(async () => {
   app?.unmount()
   document.body.replaceChildren()
   window.localStorage.clear()
+  await resetDurableStorageForTests()
 })
 
 describe('finishing a shared match', () => {
@@ -48,7 +56,12 @@ describe('finishing a shared match', () => {
     saveGameState(game)
     saveMatchLink({ matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' })
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.matchLink.value?.matchId).toBe('match'))
 
@@ -59,8 +72,8 @@ describe('finishing a shared match', () => {
     session.addAction('assist')
     session.selectPlayer('home-1')
     expect(session.game.actions).toHaveLength(1)
-    expect(loadMatchEvents().at(-1)?.action.type).toBe('assist')
-    expect(loadPendingMatchSnapshots()[0].actions).toHaveLength(1)
+    await vi.waitFor(async () => expect((await loadDurableMatchEvents()).at(-1)?.action.type).toBe('assist'))
+    await vi.waitFor(async () => expect((await loadDurablePendingMatchSnapshots())[0].actions).toHaveLength(1))
     session.addAction('score', 1)
     session.selectPlayer('home-1')
     session.addAction('score', 2)
@@ -68,11 +81,36 @@ describe('finishing a shared match', () => {
     session.selectAssist('none')
     session.commitPendingAction()
     session.addOpponentScore(2)
-    expect(session.game.actions.filter((action) => action.type === 'score').map((action) => action.period)).toEqual([1, 1, 1])
+    expect(session.game.actions.filter((action) => action.type === 'score').map((action) => action.period)).toEqual([
+      1, 1, 1,
+    ])
   })
 })
 
 describe('event flows', () => {
+  it('classifies a directly entered rebound as defensive in expert mode', async () => {
+    const game = createInitialGameState()
+    game.gameStarted = true
+    game.period = 1
+    saveGameState(game)
+    let session!: ReturnType<typeof useGameSession>
+    app = createApp({
+      setup() {
+        session = useGameSession(ref(true))
+        return () => h('div')
+      },
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(session.game.gameStarted).toBe(true))
+
+    session.addAction('rebound')
+    session.selectPlayer('home-1')
+
+    expect(session.game.actions).toEqual([
+      expect.objectContaining({ type: 'defensive_rebound', playerId: 'home-1', teamId: 'home' }),
+    ])
+  })
+
   it('shares the roster, lineup and period with viewers and again after a substitution', async () => {
     const game = createInitialGameState()
     game.gameStarted = true
@@ -80,7 +118,12 @@ describe('event flows', () => {
     saveGameState(game)
     saveMatchLink({ matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' })
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
 
     await vi.waitFor(() => expect(uploadLiveState).toHaveBeenCalledTimes(1), { timeout: 3000 })
@@ -99,7 +142,12 @@ describe('event flows', () => {
     game.period = 1
     saveGameState(game)
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(expertMode); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession(expertMode)
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.game.gameStarted).toBe(true))
     return session
@@ -181,7 +229,12 @@ describe('local match preservation', () => {
     game.actions = [{ id: 'score', playerId: 'home-1', teamId: 'home', type: 'score', value: 2, createdAt: 1 }]
     saveGameState(game)
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.teamSetupInitializing.value).toBe(false))
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -189,8 +242,8 @@ describe('local match preservation', () => {
       expect(await session.joinSharedMatch('match', 'Scorer')).toBe(false)
       expect(joinMatchSession).not.toHaveBeenCalled()
       expect(session.game.actions[0].id).toBe('score')
-      expect(session.finishLocalMatch()).toBe(true)
-      expect(loadLocalMatches()[0].game.actions[0].id).toBe('score')
+      expect(await session.finishLocalMatch()).toBe(true)
+      expect((await loadDurableLocalMatches())[0].game.actions[0].id).toBe('score')
       expect(session.game.localFinishedAt).toBeTruthy()
     } finally {
       consoleError.mockRestore()
@@ -207,7 +260,12 @@ describe('registering for the away side', () => {
     saveMatchLink({ matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' })
     vi.mocked(loadMatchScorers).mockResolvedValue({ finishedAt: null, officialTrackerId: null, scorers: [] })
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.matchSyncStatus.value).toBe('synced'))
 
@@ -219,16 +277,19 @@ describe('registering for the away side', () => {
   })
 
   it('opens the saved roster for a scheduled team before the session has players', async () => {
-    saveTeamProfiles([{
-      id: 'zoebas-x14-1',
-      name: 'X14-1',
-      catalogTeamId: 'x14-1',
-      players: [{ id: 'p1', name: 'Jamie', jerseyNumber: '12', isParticipating: true, isOnCourt: false }],
-    }, {
-      id: 'opponent',
-      name: 'Opponent',
-      players: [],
-    }])
+    saveTeamProfiles([
+      {
+        id: 'zoebas-x14-1',
+        name: 'X14-1',
+        catalogTeamId: 'x14-1',
+        players: [{ id: 'p1', name: 'Jamie', jerseyNumber: '12', isParticipating: true, isOnCourt: false }],
+      },
+      {
+        id: 'opponent',
+        name: 'Opponent',
+        players: [],
+      },
+    ])
     const initial = createInitialGameState()
     initial.teams = [
       { id: 'home', name: 'X14-1', color: '#f26a36' },
@@ -236,13 +297,20 @@ describe('registering for the away side', () => {
     ]
     initial.players = []
     const link = { matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' }
-    vi.mocked(joinMatchSession).mockResolvedValue({ link, gameData: initial } as Awaited<ReturnType<typeof joinMatchSession>>)
+    vi.mocked(joinMatchSession).mockResolvedValue({ link, gameData: initial } as Awaited<
+      ReturnType<typeof joinMatchSession>
+    >)
     vi.mocked(restoreMyMatchSnapshot).mockImplementation(async (_id, game) => ({ revision: 0, game }))
     vi.mocked(loadMatchScorers).mockResolvedValue({ finishedAt: null, officialTrackerId: null, scorers: [] })
     vi.mocked(loadLiveMatch).mockResolvedValue({ sourceId: 'owner', ownerId: 'owner', links: [], events: [] })
 
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.teamSetupInitializing.value).toBe(false))
 
@@ -252,26 +320,56 @@ describe('registering for the away side', () => {
     ])
   })
 
-  it('turns the away team into the own team without leaking the other side\'s players or the catalog team', async () => {
+  it("turns the away team into the own team without leaking the other side's players or the catalog team", async () => {
     const initial = createInitialGameState()
     initial.catalogTeamId = 'x12-1'
     const link = { matchId: 'match', trackerId: 'tracker', displayName: 'Scorer' }
-    vi.mocked(joinMatchSession).mockResolvedValue({ link, gameData: initial } as Awaited<ReturnType<typeof joinMatchSession>>)
+    vi.mocked(joinMatchSession).mockResolvedValue({ link, gameData: initial } as Awaited<
+      ReturnType<typeof joinMatchSession>
+    >)
     vi.mocked(restoreMyMatchSnapshot).mockImplementation(async (_id, game) => ({ revision: 0, game }))
     vi.mocked(loadMatchScorers).mockResolvedValue({ finishedAt: null, officialTrackerId: null, scorers: [] })
     vi.mocked(loadLiveMatch).mockResolvedValue({
-      sourceId: 'owner', ownerId: 'owner', links: [],
+      sourceId: 'owner',
+      ownerId: 'owner',
+      links: [],
       events: [
-        { id: 'e1', trackerId: 'owner', trackerName: 'Owner', actionId: 'h1', type: 'action_added', sequence: 1,
-          action: { id: 'h1', playerId: 'home-1', teamId: 'home', type: 'score', value: 2, createdAt: 1 } },
-        { id: 'e2', trackerId: 'owner', trackerName: 'Owner', actionId: 'a1', type: 'action_added', sequence: 2,
-          action: { id: 'a1', playerId: null, teamId: 'away', type: 'score', value: 3, createdAt: 2 } },
-        { id: 'e3', trackerId: 'owner', trackerName: 'Owner', actionId: 'r1', type: 'action_added', sequence: 3,
-          action: { id: 'r1', playerId: 'home-2', teamId: 'home', type: 'rebound', value: 1, createdAt: 3 } },
+        {
+          id: 'e1',
+          trackerId: 'owner',
+          trackerName: 'Owner',
+          actionId: 'h1',
+          type: 'action_added',
+          sequence: 1,
+          action: { id: 'h1', playerId: 'home-1', teamId: 'home', type: 'score', value: 2, createdAt: 1 },
+        },
+        {
+          id: 'e2',
+          trackerId: 'owner',
+          trackerName: 'Owner',
+          actionId: 'a1',
+          type: 'action_added',
+          sequence: 2,
+          action: { id: 'a1', playerId: null, teamId: 'away', type: 'score', value: 3, createdAt: 2 },
+        },
+        {
+          id: 'e3',
+          trackerId: 'owner',
+          trackerName: 'Owner',
+          actionId: 'r1',
+          type: 'action_added',
+          sequence: 3,
+          action: { id: 'r1', playerId: 'home-2', teamId: 'home', type: 'rebound', value: 1, createdAt: 3 },
+        },
       ],
     })
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.teamSetupInitializing.value).toBe(false))
 
@@ -280,24 +378,48 @@ describe('registering for the away side', () => {
     expect(session.game.teams.map((team) => team.color)).toEqual(['#f26a36', '#5d72d9'])
     expect(session.game.catalogTeamId).toBeUndefined()
     expect(session.selectedTeamId.value).toBe('away')
-    expect(session.game.actions).toEqual([{ id: 'h1', playerId: null, teamId: 'home', type: 'score', value: 2, createdAt: 1 }])
-    expect(loadPendingMatchSnapshots()[0].catalogTeamId).toBeNull()
+    expect(session.game.actions).toEqual([
+      { id: 'h1', playerId: null, teamId: 'home', type: 'score', value: 2, createdAt: 1 },
+    ])
+    expect((await loadDurablePendingMatchSnapshots())[0].catalogTeamId).toBeNull()
   })
 })
 
 describe('practice games', () => {
   const home = {
-    id: 'zoebas-x12-1', name: 'X12-1', catalogTeamId: 'x12-1', coaches: [],
-    players: [1, 2].map((number) => ({ id: `p${number}`, name: `Home ${number}`, jerseyNumber: String(number), isParticipating: true, isOnCourt: false })),
+    id: 'zoebas-x12-1',
+    name: 'X12-1',
+    catalogTeamId: 'x12-1',
+    coaches: [],
+    players: [1, 2].map((number) => ({
+      id: `p${number}`,
+      name: `Home ${number}`,
+      jerseyNumber: String(number),
+      isParticipating: true,
+      isOnCourt: false,
+    })),
   }
   const opponent = (count: number) => ({
-    id: 'opponent', name: 'Friends', coaches: [],
-    players: Array.from({ length: count }, (_, index) => ({ id: `o${index}`, name: `Away ${index}`, jerseyNumber: String(index + 10), isParticipating: true, isOnCourt: false })),
+    id: 'opponent',
+    name: 'Friends',
+    coaches: [],
+    players: Array.from({ length: count }, (_, index) => ({
+      id: `o${index}`,
+      name: `Away ${index}`,
+      jerseyNumber: String(index + 10),
+      isParticipating: true,
+      isOnCourt: false,
+    })),
   })
 
   async function mountSession() {
     let session!: ReturnType<typeof useGameSession>
-    app = createApp({ setup() { session = useGameSession(); return () => h('div') } })
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(session.teamSetupInitializing.value).toBe(false))
     return session
@@ -305,7 +427,9 @@ describe('practice games', () => {
 
   it('records the manually entered opponent without a schedule start or end', async () => {
     const session = await mountSession()
-    expect(session.applyTeamSetup([home, opponent(7)], [home.id, 'opponent'], null, 'M16-1', '', true, 'Friends')).toBe(true)
+    expect(
+      await session.applyTeamSetup([home, opponent(7)], [home.id, 'opponent'], null, 'M16-1', '', true, 'Friends'),
+    ).toBe(true)
     expect(session.game.matchInfo).toMatchObject({ kind: 'practice', venue: '' })
     expect(session.game.matchInfo?.id).toMatch(/^practice-/)
     expect(session.game.catalogTeamId).toBe('x12-1')
@@ -317,9 +441,13 @@ describe('practice games', () => {
 
   it('requires opponent players and a club team', async () => {
     const session = await mountSession()
-    expect(session.applyTeamSetup([home, opponent(1)], [home.id, 'opponent'], null, 'Friends', '', true)).toBe(false)
+    expect(await session.applyTeamSetup([home, opponent(1)], [home.id, 'opponent'], null, 'Friends', '', true)).toBe(
+      false,
+    )
     const local = { ...home, id: 'local', catalogTeamId: 'local-1' }
-    expect(session.applyTeamSetup([local, opponent(2)], [local.id, 'opponent'], null, 'Friends', '', true)).toBe(false)
+    expect(await session.applyTeamSetup([local, opponent(2)], [local.id, 'opponent'], null, 'Friends', '', true)).toBe(
+      false,
+    )
     expect(session.game.matchInfo).toBeUndefined()
   })
 })

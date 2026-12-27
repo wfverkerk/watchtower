@@ -22,6 +22,7 @@ function press(key: string, shiftKey = false) {
 afterEach(() => {
   for (const app of apps.splice(0)) app.unmount()
   document.body.replaceChildren()
+  document.body.style.overflow = ''
   vi.restoreAllMocks()
 })
 
@@ -29,27 +30,35 @@ describe('dialog accessibility', () => {
   it('keeps focus inside a modal and returns focus to its opener', async () => {
     const rect = new DOMRect(0, 0, 10, 10)
     const rects = Object.assign([rect], {
-      item: (index: number) => index === 0 ? rect : null,
+      item: (index: number) => (index === 0 ? rect : null),
     })
     vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(rects)
     const opener = document.createElement('button')
     document.body.append(opener)
     opener.focus()
     const open = ref(true)
-    mount(() => open.value
-      ? h(BaseDialog, {
-          backdropClass: 'backdrop',
-          dialogClass: 'dialog',
-          label: 'Test',
-          onClose: () => { open.value = false },
-        }, {
-          default: () => [
-            h('button', { id: 'first' }, 'First'),
-            h('button', { disabled: true }, 'Disabled'),
-            h('button', { id: 'last' }, 'Last'),
-          ],
-        })
-      : h('div'))
+    mount(() =>
+      open.value
+        ? h(
+            BaseDialog,
+            {
+              backdropClass: 'backdrop',
+              dialogClass: 'dialog',
+              label: 'Test',
+              onClose: () => {
+                open.value = false
+              },
+            },
+            {
+              default: () => [
+                h('button', { id: 'first' }, 'First'),
+                h('button', { disabled: true }, 'Disabled'),
+                h('button', { id: 'last' }, 'Last'),
+              ],
+            },
+          )
+        : h('div'),
+    )
     await nextTick()
     const dialog = document.querySelector<HTMLElement>('.dialog')!
     const first = document.querySelector<HTMLElement>('#first')!
@@ -70,14 +79,22 @@ describe('dialog accessibility', () => {
     const modalOpen = ref(true)
     const pageOpen = ref(false)
     const pageClose = vi.fn()
-    mount(() => h('div', [
-      modalOpen.value
-        ? h(BaseDialog, { backdropClass: 'modal-backdrop', dialogClass: 'modal', onClose: () => { modalOpen.value = false } })
-        : null,
-      pageOpen.value
-        ? h(BaseDialog, { backdropClass: 'page', dialogClass: 'content', modal: false, onClose: pageClose })
-        : null,
-    ]))
+    mount(() =>
+      h('div', [
+        modalOpen.value
+          ? h(BaseDialog, {
+              backdropClass: 'modal-backdrop',
+              dialogClass: 'modal',
+              onClose: () => {
+                modalOpen.value = false
+              },
+            })
+          : null,
+        pageOpen.value
+          ? h(BaseDialog, { backdropClass: 'page', dialogClass: 'content', modal: false, onClose: pageClose })
+          : null,
+      ]),
+    )
     await nextTick()
     pageOpen.value = true
     await nextTick()
@@ -93,13 +110,15 @@ describe('dialog accessibility', () => {
     const close = vi.fn()
     const backdrop = ref(false)
     const escape = ref(false)
-    mount(() => h(BaseDialog, {
-      backdropClass: 'backdrop',
-      dialogClass: 'dialog',
-      closeOnBackdrop: backdrop.value,
-      closeOnEscape: escape.value,
-      onClose: close,
-    }))
+    mount(() =>
+      h(BaseDialog, {
+        backdropClass: 'backdrop',
+        dialogClass: 'dialog',
+        closeOnBackdrop: backdrop.value,
+        closeOnEscape: escape.value,
+        onClose: close,
+      }),
+    )
     await nextTick()
     const overlay = document.querySelector<HTMLElement>('.backdrop')!
     overlay.click()
@@ -113,5 +132,17 @@ describe('dialog accessibility', () => {
     overlay.click()
     press('Escape')
     expect(close).toHaveBeenCalledTimes(2)
+  })
+
+  it('locks page scrolling while a modal is open and restores it after closing', async () => {
+    document.body.style.overflow = 'auto'
+    const open = ref(true)
+    mount(() => (open.value ? h(BaseDialog, { label: 'Modal' }) : h('div')))
+
+    await nextTick()
+    expect(document.body.style.overflow).toBe('hidden')
+    open.value = false
+    await nextTick()
+    expect(document.body.style.overflow).toBe('auto')
   })
 })

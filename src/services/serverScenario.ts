@@ -16,7 +16,7 @@ export const serverScenarioNames = [
   'manually-closed',
   'completed-report',
 ] as const
-export type ServerScenarioName = typeof serverScenarioNames[number]
+export type ServerScenarioName = (typeof serverScenarioNames)[number]
 
 type Scenario = {
   name: ServerScenarioName
@@ -39,7 +39,7 @@ const currentDateTime = () => {
 export function activeServerScenario(): ServerScenarioName | null {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null
   const value = new URL(window.location.href).searchParams.get('serverScenario')
-  return serverScenarioNames.includes(value as ServerScenarioName) ? value as ServerScenarioName : null
+  return serverScenarioNames.includes(value as ServerScenarioName) ? (value as ServerScenarioName) : null
 }
 
 export function serverScenarioDescription(name: ServerScenarioName) {
@@ -64,8 +64,15 @@ let state: Scenario | null = null
 export function loadServerScenario(name = activeServerScenario()): Scenario | null {
   if (!name) return null
   if (state?.name === name) return state
-  const inactive = ['foys-live-inactive', 'foys-in-progress', 'foys-unknown-status', 'foys-final', 'manually-closed'].includes(name)
-  const { date, time } = name === 'completed-report' ? dateTimeMinutesAgo(24 * 60) : inactive ? dateTimeMinutesAgo(35) : currentDateTime()
+  const inactive = [
+    'foys-live-inactive',
+    'foys-in-progress',
+    'foys-unknown-status',
+    'foys-final',
+    'manually-closed',
+  ].includes(name)
+  const { date, time } =
+    name === 'completed-report' ? dateTimeMinutesAgo(24 * 60) : inactive ? dateTimeMinutesAgo(35) : currentDateTime()
   const scheduleStatus: Record<ServerScenarioName, string> = {
     empty: '',
     'no-scorer': 'Live',
@@ -79,53 +86,69 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     'manually-closed': 'Live',
     'completed-report': 'Final',
   }
-  const schedule: ScheduleGame[] = name === 'empty' ? [] : [{
-    id: 'scenario-game',
-    kind: 'result',
-    date,
-    startTime: time,
-    homeTeam: 'Cady \'73 X14-1',
-    awayTeam: 'X14-1',
-    homeScore: 18,
-    awayScore: 16,
-    status: scheduleStatus[name],
-    venue: 'Testhal',
-    homeClub: 'Cady \'73',
-    awayClub: 'Zoebas',
-    homeLogoUrl: scenarioLogo('C', '#5d72d9'),
-    awayLogoUrl: scenarioLogo('Z', '#f26a36'),
-  }]
-  const scorerId = name === 'own-scorer' || name === 'empty-roster'
-    ? scenarioUserId
-    : name === 'other-scorer' ? 'scenario-other' : null
-  const sessionStatus = name === 'manually-closed'
-    ? 'closed'
-    : name === 'completed-report' ? 'final' : 'live'
-  const sessions: MatchSession[] = name === 'empty' ? [] : [{
-    id: 'scenario-match',
-    scheduleId: 'scenario-game',
-    startsAt: new Date(devNow() - (name === 'completed-report' ? 24 * 60 : inactive ? 35 : 5) * 60_000).toISOString(),
-    teams: [
-      { id: 'home', name: 'Cady \'73 X14-1', color: '#5d72d9' },
-      { id: 'away', name: 'X14-1', color: '#f26a36' },
-    ],
-    status: sessionStatus,
-    closed: sessionStatus === 'closed' || sessionStatus === 'final',
-    canClose: sessionStatus !== 'final',
-    canReview: false,
-    homeScore: 18,
-    awayScore: 16,
-  }]
-  const players = name === 'empty-roster' ? [] : name === 'completed-report'
-    ? completedReportPlayers()
-    : [
-      { id: 'away-p1', teamId: 'away', name: 'Marley', jerseyNumber: '4', isOnCourt: true },
-      { id: 'away-p2', teamId: 'away', name: 'Stef', jerseyNumber: '5', isOnCourt: true },
-      { id: 'away-p3', teamId: 'away', name: 'Mees', jerseyNumber: '6', isOnCourt: false },
-    ]
+  const schedule: ScheduleGame[] =
+    name === 'empty'
+      ? []
+      : [
+          {
+            id: 'scenario-game',
+            kind: 'result',
+            date,
+            startTime: time,
+            homeTeam: "Cady '73 X14-1",
+            awayTeam: 'X14-1',
+            homeScore: 18,
+            awayScore: 16,
+            status: scheduleStatus[name],
+            venue: 'Testhal',
+            homeClub: "Cady '73",
+            awayClub: 'Zoebas',
+            homeLogoUrl: scenarioLogo('C', '#5d72d9'),
+            awayLogoUrl: scenarioLogo('Z', '#f26a36'),
+          },
+        ]
+  const scorerId =
+    name === 'own-scorer' || name === 'empty-roster'
+      ? scenarioUserId
+      : name === 'other-scorer'
+        ? 'scenario-other'
+        : null
+  const sessionStatus = name === 'manually-closed' ? 'closed' : name === 'completed-report' ? 'final' : 'live'
+  const sessions: MatchSession[] =
+    name === 'empty'
+      ? []
+      : [
+          {
+            id: 'scenario-match',
+            scheduleId: 'scenario-game',
+            startsAt: new Date(
+              devNow() - (name === 'completed-report' ? 24 * 60 : inactive ? 35 : 5) * 60_000,
+            ).toISOString(),
+            teams: [
+              { id: 'home', name: "Cady '73 X14-1", color: '#5d72d9' },
+              { id: 'away', name: 'X14-1', color: '#f26a36' },
+            ],
+            status: sessionStatus,
+            closed: sessionStatus === 'closed' || sessionStatus === 'final',
+            canClose: sessionStatus !== 'final',
+            canReview: false,
+            homeScore: 18,
+            awayScore: 16,
+          },
+        ]
+  const players =
+    name === 'empty-roster'
+      ? []
+      : name === 'completed-report'
+        ? completedReportPlayers()
+        : [
+            { id: 'away-p1', teamId: 'away', name: 'Marley', jerseyNumber: '4', isOnCourt: true },
+            { id: 'away-p2', teamId: 'away', name: 'Stef', jerseyNumber: '5', isOnCourt: true },
+            { id: 'away-p3', teamId: 'away', name: 'Mees', jerseyNumber: '6', isOnCourt: false },
+          ]
   const game: GameState = {
     teams: [
-      { id: 'home', name: 'Cady \'73 X14-1', club: 'Cady \'73', color: '#5d72d9' },
+      { id: 'home', name: "Cady '73 X14-1", club: "Cady '73", color: '#5d72d9' },
       { id: 'away', name: 'X14-1', club: 'Zoebas', zoebas: true, color: '#f26a36' },
     ],
     players,
@@ -248,8 +271,21 @@ function completedReportPlayers() {
 }
 
 function completedReportActions(): GameState['actions'] {
-  const shot = (id: string, teamId: 'home' | 'away', playerId: string, value: 1 | 2 | 3, x: number, y: number, missed = false) => ({
-    id, teamId, playerId, type: missed ? 'missed_shot' as const : 'score' as const, value, createdAt: Number(id.slice(1)),
+  const shot = (
+    id: string,
+    teamId: 'home' | 'away',
+    playerId: string,
+    value: 1 | 2 | 3,
+    x: number,
+    y: number,
+    missed = false,
+  ) => ({
+    id,
+    teamId,
+    playerId,
+    type: missed ? ('missed_shot' as const) : ('score' as const),
+    value,
+    createdAt: Number(id.slice(1)),
     ...(value > 1 ? { shotLocation: { area: 'opponent' as const, x, y } } : {}),
   })
   return [

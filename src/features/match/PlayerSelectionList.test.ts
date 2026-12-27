@@ -23,7 +23,14 @@ describe('player selection list', () => {
     const selected = ref(players.slice(0, 5).map((player) => player.id))
     const select = vi.fn()
     app = createApp({
-      render: () => h(PlayerSelectionList, { players, playerFouls: {}, selectedIds: selected.value, maxSelections: 5, onSelect: select }),
+      render: () =>
+        h(PlayerSelectionList, {
+          players,
+          playerFouls: {},
+          selectedIds: selected.value,
+          maxSelections: 5,
+          onSelect: select,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     let buttons = document.querySelectorAll<HTMLButtonElement>('button')
@@ -42,7 +49,14 @@ describe('player selection list', () => {
     const selected = ref(['none'])
     const select = vi.fn()
     app = createApp({
-      render: () => h(PlayerSelectionList, { players: players.slice(0, 2), playerFouls: {}, selectedIds: selected.value, noAssistPlayerId: 'p1', onSelect: select }),
+      render: () =>
+        h(PlayerSelectionList, {
+          players: players.slice(0, 2),
+          playerFouls: {},
+          selectedIds: selected.value,
+          noAssistPlayerId: 'p1',
+          onSelect: select,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     const buttons = document.querySelectorAll<HTMLButtonElement>('button')

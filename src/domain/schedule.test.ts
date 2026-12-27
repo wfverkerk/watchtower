@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { gameStartMs, groupByDay, groupTeams, isTestScheduleGame, scheduleBucket, winnerSide, type ScheduleGame } from './schedule'
+import {
+  gameStartMs,
+  groupByDay,
+  groupTeams,
+  isTestScheduleGame,
+  scheduleBucket,
+  winnerSide,
+  type ScheduleGame,
+} from './schedule'
 
 const base: ScheduleGame = {
   id: '1',
@@ -17,10 +25,12 @@ const now = new Date(2026, 10, 15, 12, 30).getTime()
 
 describe('schedule buckets', () => {
   it('interprets game times in Amsterdam instead of the device time zone', () => {
-    expect(new Date(gameStartMs({ date: '2026-01-15', startTime: '18:30' })).toISOString())
-      .toBe('2026-01-15T17:30:00.000Z')
-    expect(new Date(gameStartMs({ date: '2026-07-15', startTime: '18:30' })).toISOString())
-      .toBe('2026-07-15T16:30:00.000Z')
+    expect(new Date(gameStartMs({ date: '2026-01-15', startTime: '18:30' })).toISOString()).toBe(
+      '2026-01-15T17:30:00.000Z',
+    )
+    expect(new Date(gameStartMs({ date: '2026-07-15', startTime: '18:30' })).toISOString()).toBe(
+      '2026-07-15T16:30:00.000Z',
+    )
   })
 
   it('keeps planned games of today open until the local day ends', () => {
@@ -33,7 +43,9 @@ describe('schedule buckets', () => {
   it('puts later days in upcoming and earlier or terminal games in history', () => {
     expect(scheduleBucket({ ...base, date: '2026-11-16' }, now)).toBe('upcoming')
     expect(scheduleBucket({ ...base, date: '2026-11-14' }, now)).toBe('history')
-    expect(scheduleBucket({ ...base, kind: 'result', status: 'Final', homeScore: 42, awayScore: 38 }, now)).toBe('history')
+    expect(scheduleBucket({ ...base, kind: 'result', status: 'Final', homeScore: 42, awayScore: 38 }, now)).toBe(
+      'history',
+    )
     expect(scheduleBucket({ ...base, status: 'Cancelled' }, now)).toBe('history')
     expect(scheduleBucket({ ...base, kind: 'result', status: 'Live', homeScore: 42, awayScore: 38 }, now)).toBe('open')
   })
@@ -41,7 +53,10 @@ describe('schedule buckets', () => {
 
 describe('favorite team sections', () => {
   it('groups teams by age group, keeps other codes together and puts test teams in their own section', () => {
-    const sections = groupTeams(['V22-1', 'M12-1', 'M16-2', 'MSE-2', 'U14-1', 'Harlem Globetrotters'], new Set(['Harlem Globetrotters']))
+    const sections = groupTeams(
+      ['V22-1', 'M12-1', 'M16-2', 'MSE-2', 'U14-1', 'Harlem Globetrotters'],
+      new Set(['Harlem Globetrotters']),
+    )
     expect(sections.map((section) => [section.group, section.teams])).toEqual([
       ['young', ['M12-1']],
       ['middle', ['U14-1', 'M16-2']],
@@ -51,16 +66,20 @@ describe('favorite team sections', () => {
   })
 
   it('recognizes the Globetrotters and Generals without a test-game id', () => {
-    expect(isTestScheduleGame({
-      id: 'foys-42',
-      homeTeam: 'Harlem Globetrotters',
-      awayTeam: 'Washington Generals',
-    })).toBe(true)
-    expect(isTestScheduleGame({
-      id: 'normal-42',
-      homeTeam: 'Zoebas X12-1',
-      awayTeam: 'Other X12-1',
-    })).toBe(false)
+    expect(
+      isTestScheduleGame({
+        id: 'foys-42',
+        homeTeam: 'Harlem Globetrotters',
+        awayTeam: 'Washington Generals',
+      }),
+    ).toBe(true)
+    expect(
+      isTestScheduleGame({
+        id: 'normal-42',
+        homeTeam: 'Zoebas X12-1',
+        awayTeam: 'Other X12-1',
+      }),
+    ).toBe(false)
   })
 })
 

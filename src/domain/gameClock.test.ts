@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { clockRemaining, formatClock, isYouthTeam, newPeriodClock, pauseClock, periodDuration, reconcileClock, startClock } from './gameClock'
+import {
+  clockRemaining,
+  formatClock,
+  isYouthTeam,
+  newPeriodClock,
+  pauseClock,
+  periodDuration,
+  reconcileClock,
+  startClock,
+} from './gameClock'
 
 describe('game clock', () => {
   it('classifies teams and selects period and overtime durations', () => {

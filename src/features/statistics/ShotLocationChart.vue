@@ -5,14 +5,15 @@ import { useLocale } from '../../i18n/useLocale'
 
 const props = defineProps<{ actions: GameAction[]; playerId: string }>()
 const { t } = useLocale()
-const shots = computed(() => props.actions.filter((action) =>
-  action.playerId === props.playerId
-  && (action.type === 'score' || action.type === 'missed_shot')
-  && action.value > 1,
-))
-const locatedShots = computed(() => shots.value.filter((shot) =>
-  shot.shotLocation?.area === 'opponent',
-))
+const shots = computed(() =>
+  props.actions.filter(
+    (action) =>
+      action.playerId === props.playerId &&
+      (action.type === 'score' || action.type === 'missed_shot') &&
+      action.value > 1,
+  ),
+)
+const locatedShots = computed(() => shots.value.filter((shot) => shot.shotLocation?.area === 'opponent'))
 const backcourtShots = computed(() => shots.value.filter((shot) => shot.shotLocation?.area === 'own'))
 const unlocatedShots = computed(() => shots.value.filter((shot) => !shot.shotLocation))
 const left = 15
@@ -41,14 +42,16 @@ function markerLabel(shot: GameAction) {
         <circle
           v-if="shot.type === 'score'"
           class="shot-chart-made"
-          :cx="left + (shot.shotLocation?.area === 'opponent' ? shot.shotLocation.x : 50) * width / 100"
-          :cy="top + (shot.shotLocation?.area === 'opponent' ? shot.shotLocation.y : 50) * height / 100"
+          :cx="left + ((shot.shotLocation?.area === 'opponent' ? shot.shotLocation.x : 50) * width) / 100"
+          :cy="top + ((shot.shotLocation?.area === 'opponent' ? shot.shotLocation.y : 50) * height) / 100"
           r="7"
-        ><title>{{ markerLabel(shot) }}</title></circle>
+        >
+          <title>{{ markerLabel(shot) }}</title>
+        </circle>
         <g
           v-else
           class="shot-chart-missed"
-          :transform="`translate(${left + (shot.shotLocation?.area === 'opponent' ? shot.shotLocation.x : 50) * width / 100} ${top + (shot.shotLocation?.area === 'opponent' ? shot.shotLocation.y : 50) * height / 100})`"
+          :transform="`translate(${left + ((shot.shotLocation?.area === 'opponent' ? shot.shotLocation.x : 50) * width) / 100} ${top + ((shot.shotLocation?.area === 'opponent' ? shot.shotLocation.y : 50) * height) / 100})`"
         >
           <title>{{ markerLabel(shot) }} {{ index + 1 }}</title>
           <path d="M -6 -6 L 6 6 M 6 -6 L -6 6" />

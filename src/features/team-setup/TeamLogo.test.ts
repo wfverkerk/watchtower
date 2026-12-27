@@ -5,7 +5,13 @@ import TeamLogo from './TeamLogo.vue'
 import { useOpponentTeams } from '../../composables/useOpponentTeams'
 
 vi.mock('../../services/supabaseClient', () => ({
-  getSupabaseClient: () => ({ storage: { from: () => ({ getPublicUrl: (file: string) => ({ data: { publicUrl: `https://cdn.test/logos/${encodeURIComponent(file)}` } }) }) } }),
+  getSupabaseClient: () => ({
+    storage: {
+      from: () => ({
+        getPublicUrl: (file: string) => ({ data: { publicUrl: `https://cdn.test/logos/${encodeURIComponent(file)}` } }),
+      }),
+    },
+  }),
 }))
 
 let app: App | undefined

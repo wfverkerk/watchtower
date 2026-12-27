@@ -6,10 +6,15 @@ export type EventFlowStep = 'player' | 'assist' | 'rebound' | 'location' | 'foul
 export function getEventFlow(action: { type: StatType; value: number }, expertMode = true): EventFlowStep[] {
   if (!expertMode) return ['player']
   switch (action.type) {
-    case 'score': return action.value > 1 ? ['player', 'assist', 'location'] : ['player']
-    case 'missed_shot': return action.value > 1 ? ['player', 'rebound', 'location'] : ['player', 'rebound']
-    case 'foul': return ['player', 'foulType']
-    case 'turnover': return ['player', 'turnoverType']
-    default: return ['player']
+    case 'score':
+      return action.value > 1 ? ['player', 'assist', 'location'] : ['player']
+    case 'missed_shot':
+      return action.value > 1 ? ['player', 'rebound', 'location'] : ['player', 'rebound']
+    case 'foul':
+      return ['player', 'foulType']
+    case 'turnover':
+      return ['player', 'turnoverType']
+    default:
+      return ['player']
   }
 }
