@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   closeAdminMatch,
   loadAdminClubs,
@@ -11,6 +11,7 @@ import {
 import { errorMessage } from '../domain/guards'
 import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { suggestPrettyClubName } from '../services/opponentTeams'
+import { usePwaUpdates } from '../composables/usePwaUpdates'
 
 type AdminTab = 'matches' | 'clubs' | 'permissions'
 
@@ -27,6 +28,12 @@ const activeTab = ref<AdminTab>('matches')
 const error = ref('')
 const success = ref('')
 const { refreshOpponentTeams } = useOpponentTeams()
+const updateBlocked = computed(() => busy.value || !!savingClubId.value || !!closingId.value)
+const { updateAvailable, updateApp } = usePwaUpdates(updateBlocked)
+
+watch([updateAvailable, updateBlocked], ([available, blocked]) => {
+  if (available && !blocked) void updateApp()
+})
 
 const adminTabs: { id: AdminTab; label: string }[] = [
   { id: 'matches', label: 'Wedstrijden' },
