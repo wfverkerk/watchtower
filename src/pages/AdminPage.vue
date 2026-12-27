@@ -21,6 +21,7 @@ const matches = ref<AdminMatch[]>([])
 const clubs = ref<AdminClub[]>([])
 const clubDrafts = ref<Record<string, string>>({})
 const clubQuery = ref('')
+const onlyPrettyNames = ref(false)
 const busy = ref(false)
 const closingId = ref('')
 const savingClubId = ref('')
@@ -54,10 +55,12 @@ function selectAdjacentTab(direction: -1 | 1) {
 
 const filteredClubs = computed(() => {
   const query = clubQuery.value.trim().toLocaleLowerCase()
-  if (!query) return clubs.value
   return clubs.value.filter(
     (club) =>
-      club.name.toLocaleLowerCase().includes(query) || (club.prettyName ?? '').toLocaleLowerCase().includes(query),
+      (!onlyPrettyNames.value || !!club.prettyName) &&
+      (!query ||
+        club.name.toLocaleLowerCase().includes(query) ||
+        (club.prettyName ?? '').toLocaleLowerCase().includes(query)),
   )
 })
 
@@ -278,13 +281,13 @@ async function closeMatch(match: AdminMatch) {
   }
 }
 
-async function saveClub(club: AdminClub) {
+async function saveClub(club: AdminClub, prettyName = clubDrafts.value[club.id] ?? '') {
   if (savingClubId.value || busy.value) return
   savingClubId.value = club.id
   error.value = ''
   success.value = ''
   try {
-    const updated = await updateAdminClub(club.id, clubDrafts.value[club.id] ?? '', password.value)
+    const updated = await updateAdminClub(club.id, prettyName, password.value)
     clubs.value = clubs.value.map((item) => (item.id === updated.id ? updated : item))
     clubDrafts.value[updated.id] = updated.prettyName ?? ''
     success.value = `${updated.name} is bijgewerkt.`
@@ -296,6 +299,10 @@ async function saveClub(club: AdminClub) {
   }
 }
 
+async function resetClub(club: AdminClub) {
+  await saveClub(club, '')
+}
+
 function signOut() {
   password.value = ''
   authenticated.value = false
@@ -303,6 +310,7 @@ function signOut() {
   clubs.value = []
   clubDrafts.value = {}
   clubQuery.value = ''
+  onlyPrettyNames.value = false
   activeTab.value = 'matches'
   error.value = ''
   success.value = ''
@@ -515,15 +523,21 @@ function signOut() {
               <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Clubcatalogus</p>
               <h2 id="admin-clubs-title" class="mt-[.1875rem] font-display text-xl">Pretty names</h2>
             </div>
-            <label class="grid min-w-64 gap-1 text-[.6875rem] font-bold text-muted max-[45rem]:w-full">
-              Zoeken
-              <input
-                v-model="clubQuery"
-                class="min-h-10 rounded-lg border border-line bg-control px-3 py-2 text-ink"
-                type="search"
-                placeholder="Volledige of pretty name"
-              />
-            </label>
+            <div class="flex items-end gap-3 max-[45rem]:w-full max-[45rem]:items-stretch max-[35rem]:flex-col">
+              <label class="grid min-w-64 gap-1 text-[.6875rem] font-bold text-muted max-[45rem]:w-full">
+                Zoeken
+                <input
+                  v-model="clubQuery"
+                  class="min-h-10 rounded-lg border border-line bg-control px-3 py-2 text-ink"
+                  type="search"
+                  placeholder="Volledige of pretty name"
+                />
+              </label>
+              <label class="flex min-h-10 cursor-pointer items-center gap-2 text-xs font-bold text-muted">
+                <input v-model="onlyPrettyNames" class="size-4 accent-orange" type="checkbox" />
+                Alleen met pretty name
+              </label>
+            </div>
           </div>
           <p class="mt-2 mb-3 text-xs leading-normal text-muted">
             Voor nieuwe clubs wordt een voorstel getoond zonder “BC”. Laat het veld leeg om de volledige naam te
@@ -559,13 +573,24 @@ function signOut() {
                   :placeholder="club.name"
                 />
               </label>
-              <button
-                type="submit"
-                class="min-h-10 cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
-                :disabled="savingClubId === club.id || (clubDrafts[club.id] ?? '').trim() === (club.prettyName ?? '')"
-              >
-                {{ savingClubId === club.id ? 'Opslaan…' : 'Opslaan' }}
-              </button>
+              <div class="flex items-center gap-2 max-[35rem]:flex-wrap">
+                <button
+                  v-if="club.prettyName"
+                  type="button"
+                  class="admin-club-reset min-h-10 cursor-pointer rounded-lg border border-line bg-transparent px-3.5 py-2 font-bold text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
+                  :disabled="!!savingClubId"
+                  @click="resetClub(club)"
+                >
+                  Herstellen
+                </button>
+                <button
+                  type="submit"
+                  class="min-h-10 cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
+                  :disabled="savingClubId === club.id || (clubDrafts[club.id] ?? '').trim() === (club.prettyName ?? '')"
+                >
+                  {{ savingClubId === club.id ? 'Opslaan…' : 'Opslaan' }}
+                </button>
+              </div>
             </form>
             <p v-if="!filteredClubs.length" class="m-0 bg-control p-5 text-center text-xs text-muted">
               Geen clubs gevonden.
