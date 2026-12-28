@@ -1,16 +1,29 @@
 alter table public.opponent_teams
-  add column source_organisation_id uuid,
-  add column source_logo_url text,
-  add constraint opponent_teams_source_logo_url_check
-    check (source_logo_url is null or (source_logo_url like 'https://%' and length(source_logo_url) <= 500));
+  add column if not exists source_organisation_id uuid,
+  add column if not exists source_logo_url text;
 
-create unique index opponent_teams_source_organisation_id_key
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.opponent_teams'::regclass
+      and conname = 'opponent_teams_source_logo_url_check'
+  ) then
+    alter table public.opponent_teams
+      add constraint opponent_teams_source_logo_url_check
+      check (source_logo_url is null or (source_logo_url like 'https://%' and length(source_logo_url) <= 500));
+  end if;
+end;
+$$;
+
+create unique index if not exists opponent_teams_source_organisation_id_key
   on public.opponent_teams (source_organisation_id)
   where source_organisation_id is not null;
 
 alter table public.zoebas_schedule
-  add column home_club_id uuid,
-  add column away_club_id uuid;
+  add column if not exists home_club_id uuid,
+  add column if not exists away_club_id uuid;
 
 with foys_clubs(name, source_logo_url) as (
   select home_club, home_logo_url
