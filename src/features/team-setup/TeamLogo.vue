@@ -10,7 +10,8 @@ const previewPosition = ref<{ left: number; top: number } | null>(null)
 
 const source = computed(() => {
   const team = findOpponentTeam(props.teams ?? sharedTeams.value, props.name)
-  const url = team ? opponentLogoUrl(team) : null
+  const localUrl = team ? opponentLogoUrl({ ...team, sourceLogoUrl: null }) : null
+  const url = localUrl && localUrl !== failedSource.value ? localUrl : (team?.sourceLogoUrl ?? null)
   return url && url !== failedSource.value ? url : null
 })
 

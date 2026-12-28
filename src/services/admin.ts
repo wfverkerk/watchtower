@@ -43,18 +43,7 @@ export type AdminClub = {
   name: string
   prettyName: string | null
   logoFile: string | null
-}
-
-export type AdminClubChange = {
-  name: string
-  sourceLogoUrl: string | null
-  logoFile: string | null
-}
-
-export type AdminClubChanges = {
-  season: string
-  added: AdminClubChange[]
-  missingThisSeason: AdminClubChange[]
+  sourceLogoUrl?: string | null
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -218,7 +207,8 @@ export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
       typeof club.id !== 'string' ||
       typeof club.name !== 'string' ||
       (club.pretty_name !== null && typeof club.pretty_name !== 'string') ||
-      (club.logo_file !== null && club.logo_file !== undefined && typeof club.logo_file !== 'string')
+      (club.logo_file !== null && club.logo_file !== undefined && typeof club.logo_file !== 'string') ||
+      (club.source_logo_url !== null && club.source_logo_url !== undefined && typeof club.source_logo_url !== 'string')
     ) {
       throw new Error('Onjuiste club uit de beheerpagina.')
     }
@@ -227,110 +217,7 @@ export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
       name: club.name,
       prettyName: club.pretty_name as string | null,
       logoFile: typeof club.logo_file === 'string' ? club.logo_file : null,
-    }
-  })
-}
-
-export async function loadAdminClubChanges(password: string): Promise<AdminClubChanges> {
-  let value: unknown
-  try {
-    value = await invokeAdminFunction({ action: 'club-changes', password })
-  } catch (reason) {
-    if (reason instanceof Error && reason.message === 'Invalid action.') {
-      return loadPublicClubChanges()
-    }
-    throw reason
-  }
-  const response = record(value)
-  if (
-    typeof response.season !== 'string' ||
-    !Array.isArray(response.added) ||
-    !Array.isArray(response.missingThisSeason)
-  ) {
-    throw new Error('Onjuiste clubwijzigingen uit de beheerpagina.')
-  }
-  return {
-    season: response.season,
-    added: parseClubChanges(response.added),
-    missingThisSeason: parseClubChanges(response.missingThisSeason),
-  }
-}
-
-async function loadPublicClubChanges(): Promise<AdminClubChanges> {
-  const client = getSupabaseClient()
-  if (!client) throw new Error('Supabase is not configured.')
-  const now = new Date()
-  const date = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Amsterdam',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now)
-  const [year, month] = date.split('-').map(Number)
-  const seasonStartYear = month >= 7 ? year : year - 1
-  const [scheduleResult, clubsResult] = await Promise.all([
-    client
-      .from('zoebas_schedule')
-      .select('home_club,away_club,home_logo_url,away_logo_url')
-      .gte('match_date', `${seasonStartYear}-07-01`),
-    client.from('opponent_teams').select('name,logo_file'),
-  ])
-  if (scheduleResult.error) throw scheduleResult.error
-  if (clubsResult.error) throw clubsResult.error
-  const normalize = (name: string) =>
-    name
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLocaleLowerCase()
-      .replace(/\s+/g, ' ')
-      .trim()
-  const current = new Map<string, AdminClubChange>()
-  for (const match of scheduleResult.data ?? []) {
-    for (const [name, sourceLogoUrl] of [
-      [match.home_club, match.home_logo_url],
-      [match.away_club, match.away_logo_url],
-    ] as const) {
-      if (!name || normalize(name) === 'zoebas') continue
-      const key = normalize(name)
-      const existing = current.get(key)
-      if (!existing || (!existing.sourceLogoUrl && sourceLogoUrl)) {
-        current.set(key, { name, sourceLogoUrl, logoFile: null })
-      }
-    }
-  }
-  const catalog = new Map<string, AdminClubChange>(
-    (clubsResult.data ?? []).map((club) => [
-      normalize(club.name),
-      { name: club.name, sourceLogoUrl: null, logoFile: club.logo_file },
-    ]),
-  )
-  return {
-    season: `${seasonStartYear}/${String(seasonStartYear + 1).slice(-2)}`,
-    added: [...current.entries()]
-      .filter(([key]) => !catalog.has(key))
-      .map(([, club]) => club)
-      .sort((left, right) => left.name.localeCompare(right.name)),
-    missingThisSeason: [...catalog.entries()]
-      .filter(([key]) => !current.has(key))
-      .map(([, club]) => club)
-      .sort((left, right) => left.name.localeCompare(right.name)),
-  }
-}
-
-function parseClubChanges(values: unknown[]): AdminClubChange[] {
-  return values.map((value) => {
-    const club = record(value)
-    if (
-      typeof club.name !== 'string' ||
-      (club.sourceLogoUrl !== null && typeof club.sourceLogoUrl !== 'string') ||
-      (club.logoFile !== null && typeof club.logoFile !== 'string')
-    ) {
-      throw new Error('Onjuiste clubwijziging uit de beheerpagina.')
-    }
-    return {
-      name: club.name,
-      sourceLogoUrl: typeof club.sourceLogoUrl === 'string' ? club.sourceLogoUrl : null,
-      logoFile: typeof club.logoFile === 'string' ? club.logoFile : null,
+      sourceLogoUrl: typeof club.source_logo_url === 'string' ? club.source_logo_url : null,
     }
   })
 }
@@ -341,7 +228,8 @@ export async function updateAdminClub(clubId: string, prettyName: string, passwo
     typeof value.id !== 'string' ||
     typeof value.name !== 'string' ||
     (value.pretty_name !== null && typeof value.pretty_name !== 'string') ||
-    (value.logo_file !== null && value.logo_file !== undefined && typeof value.logo_file !== 'string')
+    (value.logo_file !== null && value.logo_file !== undefined && typeof value.logo_file !== 'string') ||
+    (value.source_logo_url !== null && value.source_logo_url !== undefined && typeof value.source_logo_url !== 'string')
   ) {
     throw new Error('Onjuiste bijgewerkte club uit de beheerpagina.')
   }
@@ -350,5 +238,6 @@ export async function updateAdminClub(clubId: string, prettyName: string, passwo
     name: value.name,
     prettyName: value.pretty_name as string | null,
     logoFile: typeof value.logo_file === 'string' ? value.logo_file : null,
+    sourceLogoUrl: typeof value.source_logo_url === 'string' ? value.source_logo_url : null,
   }
 }
