@@ -24,6 +24,8 @@ export type Row = {
   longitude: number | null
   home_club: string | null
   away_club: string | null
+  home_club_id: string | null
+  away_club_id: string | null
   home_logo_url: string | null
   away_logo_url: string | null
   competition_id: number
@@ -94,6 +96,8 @@ export function toRow(kind: Kind, value: Record<string, unknown>, syncedAt: stri
     longitude: coordinate((value.address as { longitude?: unknown } | undefined)?.longitude, 180),
     home_club: optionalText((value.homeOrganisation as { name?: unknown } | undefined)?.name, 60),
     away_club: optionalText((value.awayOrganisation as { name?: unknown } | undefined)?.name, 60),
+    home_club_id: optionalGuid((value.homeOrganisation as { id?: unknown } | undefined)?.id),
+    away_club_id: optionalGuid((value.awayOrganisation as { id?: unknown } | undefined)?.id),
     home_logo_url: optionalUrl(value.homeLogoUrl),
     away_logo_url: optionalUrl(value.awayLogoUrl),
     competition_id: sourceCompetitionId,

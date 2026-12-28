@@ -45,6 +45,14 @@ describe('team logo', () => {
     expect(mount({ name: 'Onbekend', placeholder: true }).querySelector('.team-logo-empty')).not.toBeNull()
   })
 
+  it('uses the FOYS source logo for a synced catalog club', () => {
+    useOpponentTeams().teams.value = [
+      { id: '1', name: 'SC Amforça', logoFile: null, sourceLogoUrl: 'https://images.example/amforca.png' },
+    ]
+    const image = mount({ name: 'SC Amforça' }).querySelector('img')!
+    expect(image.getAttribute('src')).toBe('https://images.example/amforca.png')
+  })
+
   it('shows a large logo on hover when preview is enabled', async () => {
     useOpponentTeams().teams.value = [{ id: '1', name: 'Apollo', logoFile: 'APOLLO.png' }]
     mount({ name: 'Apollo', preview: true })

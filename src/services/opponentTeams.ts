@@ -2,7 +2,13 @@ import { reportError } from './logger'
 import { isRecord } from '../domain/guards'
 import { getSupabaseClient } from './supabaseClient'
 
-export type OpponentTeam = { id: string; name: string; prettyName?: string; logoFile: string | null }
+export type OpponentTeam = {
+  id: string
+  name: string
+  prettyName?: string
+  logoFile: string | null
+  sourceLogoUrl?: string | null
+}
 
 export const opponentTeamsStorageKey = 'watchtower-opponent-teams-v1'
 const logoBucket = 'logos'
@@ -18,7 +24,10 @@ export function parseOpponentTeams(value: unknown): OpponentTeam[] {
         (team.pretty_name === null ||
           team.pretty_name === undefined ||
           (typeof team.pretty_name === 'string' && team.pretty_name.trim().length > 0)) &&
-        (team.logo_file === null || team.logo_file === undefined || typeof team.logo_file === 'string'),
+        (team.logo_file === null || team.logo_file === undefined || typeof team.logo_file === 'string') &&
+        (team.source_logo_url === null ||
+          team.source_logo_url === undefined ||
+          typeof team.source_logo_url === 'string'),
     )
   ) {
     throw new Error('The opponent team list returned invalid data.')
@@ -29,6 +38,7 @@ export function parseOpponentTeams(value: unknown): OpponentTeam[] {
       name: String(team.name).trim(),
       prettyName: typeof team.pretty_name === 'string' ? team.pretty_name.trim() : String(team.name).trim(),
       logoFile: typeof team.logo_file === 'string' ? team.logo_file : null,
+      sourceLogoUrl: typeof team.source_logo_url === 'string' ? team.source_logo_url : null,
     }))
     .filter((team) => team.name)
 }
@@ -53,6 +63,7 @@ function saveCachedOpponentTeams(teams: OpponentTeam[], storage: Pick<Storage, '
           name: team.name,
           pretty_name: team.prettyName,
           logo_file: team.logoFile,
+          source_logo_url: team.sourceLogoUrl ?? null,
         })),
       ),
     )
@@ -68,7 +79,7 @@ export async function loadOpponentTeams(): Promise<OpponentTeam[]> {
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await client
       .from('opponent_teams')
-      .select('id,name,pretty_name,logo_file')
+      .select('id,name,pretty_name,logo_file,source_logo_url')
       .order('name')
       .range(offset, offset + 999)
     if (error) throw new Error(error.message)
@@ -81,8 +92,8 @@ export async function loadOpponentTeams(): Promise<OpponentTeam[]> {
   return teams
 }
 
-export function opponentLogoUrl(team: Pick<OpponentTeam, 'logoFile'>) {
-  if (!team.logoFile) return null
+export function opponentLogoUrl(team: Pick<OpponentTeam, 'logoFile' | 'sourceLogoUrl'>) {
+  if (!team.logoFile) return team.sourceLogoUrl ?? null
   try {
     return getSupabaseClient()?.storage.from(logoBucket).getPublicUrl(team.logoFile).data.publicUrl ?? null
   } catch {
