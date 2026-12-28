@@ -110,9 +110,11 @@ it('shows a completed match box score and returns to history', async () => {
     '3PM',
     '3PA',
     '3P%',
+    'eFG%',
     'FTM',
     'FTA',
     'FT%',
+    'TS%',
     'OREB',
     'DREB',
     'REB',
@@ -145,9 +147,11 @@ it('shows a completed match box score and returns to history', async () => {
   viewport.dispatchEvent(new Event('scroll'))
   expect(viewport.classList).not.toContain('can-scroll-right')
   expect(viewport.classList).toContain('is-scrolled-right')
-  expect(document.querySelectorAll('.report-player-stats > div')).toHaveLength(12)
+  expect(document.querySelectorAll('.report-player-stats > div')).toHaveLength(14)
   expect(document.querySelector('.report-player-stats')?.textContent).toContain('Veldschoten')
   expect(document.querySelector('.report-player-stats')?.textContent).toContain('Turnovers')
+  expect(document.querySelector('.report-player-stats')?.textContent).toContain('eFG%')
+  expect(document.querySelector('.report-player-stats')?.textContent).toContain('TS%')
   const fieldGoals = [...document.querySelectorAll('.report-player-stats > div')].find((card) =>
     card.textContent?.includes('Veldschoten'),
   )!
