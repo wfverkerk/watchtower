@@ -25,9 +25,7 @@ const props = defineProps<{
   game: ScheduleGame
   session: MatchSession
   initialPlayerId?: string
-  closeLabel?: string
 }>()
-const emit = defineEmits<{ close: [] }>()
 const { t, locale, displayPlayerName, displayTeamName } = useLocale()
 const report = ref<CompletedMatchReport | null>(null)
 const loading = ref(true)
@@ -282,9 +280,7 @@ watch(resolvedMatchId, loadReport)
 
 <template>
   <section class="statistics-page completed-report" :data-match-id="resolvedMatchId">
-    <PageHeader :eyebrow="t('report.eyebrow')" :title="matchTitle">
-      <AppButton @click="emit('close')">{{ closeLabel ?? t('sessions.backToHistory') }}</AppButton>
-    </PageHeader>
+    <PageHeader :eyebrow="t('report.eyebrow')" :title="matchTitle" />
 
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <p v-else-if="loading" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>

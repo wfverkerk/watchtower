@@ -9,7 +9,7 @@ export const commonCopyAliases = {
     'sessions.cancelPick',
   ],
   'common.save': ['userProfile.save', 'controls.save', 'lineup.startPeriod', 'sessions.saveMyTeams'],
-  'common.back': ['teamSetup.back', 'picker.back', 'roles.back', 'sessions.practiceBack'],
+  'common.back': ['teamSetup.back', 'picker.back', 'roles.back'],
   'common.opponent': ['teamSetup.away', 'teamSetup.stepOpponent', 'picker.reboundOpponent'],
   'common.practiceGame': ['statistics.practiceLabel', 'sessions.practiceTitle', 'sessions.practiceBadge'],
   'common.history': ['app.historyTab', 'sessions.historyTitle'],

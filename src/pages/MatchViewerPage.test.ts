@@ -34,8 +34,7 @@ afterEach(() => {
 
 describe('match viewer page', () => {
   it('shows the score, the players on court and the activity without any event buttons', async () => {
-    const close = vi.fn()
-    app = createApp({ render: () => h(MatchViewerPage, { matchId: 'match', onClose: close }) })
+    app = createApp({ render: () => h(MatchViewerPage, { matchId: 'match' }) })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(watchViewerMatch).toHaveBeenCalled())
     const publish = vi.mocked(watchViewerMatch).mock.calls[0][1]
@@ -83,13 +82,11 @@ describe('match viewer page', () => {
     expect(document.querySelector('.team-name')!.textContent).toBe('Zoebas U12')
     await vi.waitFor(() => expect(document.querySelector('.viewer-badge')?.textContent).toContain('Coach Piet'))
 
-    document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!.click()
-    await nextTick()
-    expect(close).toHaveBeenCalled()
+    expect(document.querySelector('.scoreboard-back-button')).toBeNull()
   })
 
   it('shows the final score to a viewer when the match ends during watching, but not when it was already finished', async () => {
-    app = createApp({ render: () => h(MatchViewerPage, { matchId: 'finished-match', onClose: vi.fn() }) })
+    app = createApp({ render: () => h(MatchViewerPage, { matchId: 'finished-match' }) })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(watchViewerMatch).toHaveBeenCalled())
     const publish = vi.mocked(watchViewerMatch).mock.calls.at(-1)![1]

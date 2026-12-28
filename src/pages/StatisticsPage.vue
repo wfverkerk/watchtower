@@ -42,8 +42,9 @@ const props = defineProps<{
   matchLink: MatchLink | null
   syncStatus: string
   currentTeamId?: string
+  backRequest?: number
 }>()
-const emit = defineEmits<{ finished: []; 'match-completed': [] }>()
+const emit = defineEmits<{ finished: []; 'match-completed': []; 'detail-open': [open: boolean] }>()
 const { t } = useLocale()
 const teams = ref<StatisticsTeam[]>([])
 const teamId = ref('')
@@ -225,6 +226,13 @@ watch(
     else void run(refreshScorers)
   },
 )
+watch(openedMatch, (value) => emit('detail-open', !!value), { immediate: true })
+watch(
+  () => props.backRequest,
+  () => {
+    openedMatch.value = null
+  },
+)
 
 async function finishMatch() {
   const link = props.matchLink
@@ -284,8 +292,6 @@ function openMatch(match: StatisticsMatch, localPlayerId: string) {
     :game="openedScheduleGame"
     :session="openedSession"
     :initial-player-id="openedMatch.localPlayerId"
-    :close-label="t('statistics.backToTeamStatistics')"
-    @close="openedMatch = null"
   />
   <section
     v-else

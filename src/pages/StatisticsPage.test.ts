@@ -57,8 +57,17 @@ afterEach(() => {
 
 describe('statistics page', () => {
   it('shows a private player by jersey and calculates game totals and trends', async () => {
+    const backRequest = ref(0)
+    const detailOpen = vi.fn()
     app = createApp({
-      render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local', currentTeamId: 'team' }),
+      render: () =>
+        h(StatisticsPage, {
+          matchLink: null,
+          syncStatus: 'local',
+          currentTeamId: 'team',
+          backRequest: backRequest.value,
+          onDetailOpen: detailOpen,
+        }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
@@ -75,8 +84,12 @@ describe('statistics page', () => {
 
     document.querySelector<HTMLButtonElement>('article button')!.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
-    expect(document.body.textContent).toContain('Terug naar teamstatistieken')
     expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Speler 12')
+    expect(detailOpen).toHaveBeenLastCalledWith(true)
+    backRequest.value += 1
+    await nextTick()
+    expect(document.querySelector('.completed-report')).toBeNull()
+    expect(detailOpen).toHaveBeenLastCalledWith(false)
   })
 
   it('shows statistics for each match after selecting a player', async () => {

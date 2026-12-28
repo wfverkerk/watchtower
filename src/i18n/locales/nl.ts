@@ -367,7 +367,6 @@ export const nlMessages = {
     eyebrow: 'TEAM EN SPELERS',
     title: 'Statistieken',
     back: 'Terug naar wedstrijd',
-    backToTeamStatistics: 'Terug naar teamstatistieken',
     teamSelection: 'Kies een team',
     publicStatisticsHint:
       'Iedereen kan de statistieken van elk team bekijken. Oefenwedstrijden tellen niet mee in de totalen.',
@@ -494,7 +493,6 @@ export const nlMessages = {
     scorerIs: 'Scorer: {name}',
     noScorer: 'Er is nog geen scorer.',
     waiting: 'Wachten op de eerste acties…',
-    backToGames: 'Terug naar wedstrijden',
     lineup: 'Spelers in het veld',
     lineupEmpty: 'Nog geen opstelling bekend.',
   },
@@ -531,7 +529,6 @@ export const nlMessages = {
     loggingStarted: 'Loggen gestart: {date}',
     matchStatisticsTitle: 'Wedstrijdstatistieken',
     matchStatisticsPending: 'De inhoud van deze statistiekenpagina wordt later ingevuld.',
-    backToHistory: 'Terug naar historie',
     myTeams: 'Mijn teams',
     allTeams: 'Alle teams',
     pickMyTeams: 'Kies de teams die je wilt volgen',
@@ -596,16 +593,14 @@ export const nlMessages = {
     missingStart: 'Deze oudere wedstrijd heeft geen vastgelegde aanvangstijd en kan niet worden ingediend.',
     practiceTitle: 'Oefenwedstrijd',
     practiceStart: 'Oefenwedstrijd starten',
-    practiceMenu: 'Oefenwedstrijden en indienen',
     practiceEyebrow: 'BUITEN HET PROGRAMMA',
-    practiceBack: 'Terug',
     localEmpty: 'Er zijn geen lokaal afgesloten wedstrijden op dit apparaat.',
     practiceHint:
       'Registreer een wedstrijd die niet in het programma staat. Je kiest een Zoebas-team en voert de tegenstander en diens spelers zelf in. De wedstrijd wordt op dit apparaat bijgehouden en start en stopt alleen wanneer jij dat doet.',
     practiceBadge: 'Oefenwedstrijd',
     practiceInStatistics: 'Ingediend en toegevoegd aan de teamstatistieken',
     practiceStatisticsHint:
-      'Voor de teamstatistieken heb je toegang tot het team nodig (teamcode of coach). Voeg het team toe via Statistieken en probeer het opnieuw.',
+      'Toevoegen is niet gelukt. Controleer je verbinding en probeer het opnieuw met hetzelfde account waarmee je de wedstrijd hebt ingediend.',
     practiceAddToStatistics: 'Toevoegen aan teamstatistieken',
   },
   sync: {

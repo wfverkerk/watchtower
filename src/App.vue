@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import ScoringWorkspace from './features/match/ScoringWorkspace.vue'
 import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
 import UserProfileDialog from './features/profile/UserProfileDialog.vue'
@@ -18,6 +18,7 @@ import { useUserProfile } from './composables/useUserProfile'
 import { useAppNavigation } from './composables/useAppNavigation'
 import { useAppMatchSessions } from './composables/useAppMatchSessions'
 import AppNotice from './ui/AppNotice.vue'
+import AppIconButton from './ui/AppIconButton.vue'
 import AppTabBar from './ui/AppTabBar.vue'
 import { loadUserDefaults } from './services/userDefaults'
 import { reportError } from './services/logger'
@@ -181,6 +182,38 @@ const {
     pageError.value = ''
   },
 })
+const statisticsDetailOpen = ref(false)
+const statisticsBackRequest = ref(0)
+watch(statisticsOpen, (open) => {
+  if (!open) statisticsDetailOpen.value = false
+})
+const topbarBackVisible = computed(
+  () =>
+    statisticsDetailOpen.value ||
+    !!matchStatistics.value ||
+    practiceOpen.value ||
+    !!viewerMatchId.value ||
+    rosterEditing.value ||
+    (!homeOpen.value && (practiceSetup.value || !teamSetupOpen.value || canCancelTeamSetup.value)),
+)
+
+function goBack() {
+  if (statisticsDetailOpen.value && statisticsOpen.value) {
+    statisticsBackRequest.value += 1
+  } else if (matchStatistics.value) {
+    matchStatistics.value = null
+  } else if (practiceOpen.value) {
+    practiceOpen.value = false
+  } else if (viewerMatchId.value) {
+    viewerMatchId.value = null
+  } else if (rosterEditing.value) {
+    rosterEditing.value = false
+  } else if (teamSetupOpen.value) {
+    cancelSetup()
+  } else if (!homeOpen.value) {
+    homeOpen.value = true
+  }
+}
 const { sharedInitialGame, sharedInitialError, joinSession } = useAppMatchSessions({
   game,
   matchLink,
@@ -272,38 +305,28 @@ function saveRoster(profile: TeamProfile) {
     <header
       v-if="!scheduleLandingVisible"
       class="topbar flex h-14 items-center justify-end max-sm:h-12"
-      :class="{ 'topbar-statistics': statisticsOpen }"
+      :class="{ 'topbar-statistics': statisticsOpen, 'topbar-subpage': topbarBackVisible }"
     >
-      <button
-        v-if="statisticsOpen"
-        class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page"
-        type="button"
-        :aria-label="t('sessions.practiceMenu')"
-        :title="t('sessions.practiceMenu')"
-        data-usage-screen="schedule"
-        data-usage-action="practice_menu"
-        @click="openPracticePage"
+      <AppIconButton
+        v-if="topbarBackVisible"
+        class="topbar-back-button !size-8"
+        :aria-label="t('roles.back')"
+        :title="t('roles.back')"
+        @click="goBack"
       >
-        <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" />
+        <svg
+          class="size-4 fill-none stroke-current"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="m14 5-7 7 7 7M7 12h11" />
         </svg>
-      </button>
+      </AppIconButton>
       <h1 v-if="statisticsOpen" class="topbar-statistics-title">{{ t('statistics.title') }}</h1>
       <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
-        <button
-          v-if="!statisticsOpen"
-          class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page"
-          type="button"
-          :aria-label="t('sessions.practiceMenu')"
-          :title="t('sessions.practiceMenu')"
-          data-usage-screen="schedule"
-          data-usage-action="practice_menu"
-          @click="openPracticePage"
-        >
-          <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" />
-          </svg>
-        </button>
         <span
           v-if="!teamSetupOpen && !homeOpen"
           class="offline-indicator flex items-center gap-2 text-xs text-[#66645e] max-xs:text-2xs"
@@ -362,7 +385,6 @@ function saveRoster(profile: TeamProfile) {
       v-if="matchStatistics && !userProfileOpen"
       :game="matchStatistics.game"
       :session="matchStatistics.session"
-      @close="matchStatistics = null"
     />
 
     <StatisticsPage
@@ -370,8 +392,10 @@ function saveRoster(profile: TeamProfile) {
       :match-link="matchLink"
       :sync-status="matchSyncStatus"
       :current-team-id="game.catalogTeamId"
+      :back-request="statisticsBackRequest"
       @finished="markMatchFinished"
       @match-completed="showThankYou(false)"
+      @detail-open="statisticsDetailOpen = $event"
     />
 
     <PracticePage
@@ -379,7 +403,6 @@ function saveRoster(profile: TeamProfile) {
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :display-name="userProfile.name"
-      @close="practiceOpen = false"
       @start="startPractice"
     />
 
@@ -387,7 +410,6 @@ function saveRoster(profile: TeamProfile) {
       v-else-if="viewerMatchId && userProfile && !userProfileOpen"
       :key="viewerMatchId"
       :match-id="viewerMatchId"
-      @close="viewerMatchId = null"
     />
 
     <UpcomingGamesPage
@@ -486,7 +508,6 @@ function saveRoster(profile: TeamProfile) {
       :next-period-label="nextPeriodLabel"
       :starting-period="startingPeriod"
       :lineup-error="lineupError"
-      @back="homeOpen = true"
       @team-color-change="updateTeamColor"
       @toggle-game="toggleGame"
       @new-match="homeOpen = true"

@@ -59,7 +59,6 @@ function workspaceProps() {
 
 describe('scoring workspace', () => {
   it('forwards scoring controls and navigation events', () => {
-    const back = vi.fn()
     const opponentScore = vi.fn()
     const openLineupEditor = vi.fn()
     const props = workspaceProps()
@@ -69,18 +68,15 @@ describe('scoring workspace', () => {
       render: () =>
         h(ScoringWorkspace, {
           ...props,
-          onBack: back,
           onOpponentScore: opponentScore,
           onOpenLineupEditor: openLineupEditor,
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!.click()
     document.querySelectorAll<HTMLButtonElement>('.opponent-actions button')[1].click()
     document.querySelector<HTMLButtonElement>('.lineup-change-button')!.click()
 
-    expect(back).toHaveBeenCalledOnce()
     expect(opponentScore).toHaveBeenCalledWith(2)
     expect(openLineupEditor).toHaveBeenCalledOnce()
   })

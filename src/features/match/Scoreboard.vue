@@ -27,7 +27,6 @@ const props = defineProps<{
   readOnly?: boolean
   mockupLabels?: boolean
   periodScores?: PeriodScore[]
-  backLabel?: string
 }>()
 
 const periodText = computed(() => {
@@ -100,7 +99,6 @@ const emit = defineEmits<{
   'new-match': []
   'next-period': []
   'finish-match': []
-  back: []
 }>()
 
 function startNextPeriod() {
@@ -120,16 +118,6 @@ function finishMatch() {
     :class="{ 'scoreboard-pregame': !gameStarted && !matchFinished && !readOnly }"
     :aria-label="t('scoreboard.label')"
   >
-    <button
-      v-if="backLabel"
-      class="scoreboard-back-button"
-      type="button"
-      :aria-label="backLabel"
-      :title="backLabel"
-      @click="emit('back')"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
-    </button>
     <TeamScore
       :team="teams[0]"
       side="home"

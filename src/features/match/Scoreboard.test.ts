@@ -12,8 +12,7 @@ afterEach(() => {
 })
 
 describe('scoreboard teams', () => {
-  it('offers the back action when its label is provided', () => {
-    const back = vi.fn()
+  it('does not render page navigation inside the scoreboard', () => {
     app = createApp({
       render: () =>
         h(Scoreboard, {
@@ -31,15 +30,10 @@ describe('scoreboard teams', () => {
           canStartNewMatch: false,
           youth: false,
           teamFouls: {},
-          backLabel: 'Terug naar wedstrijden',
-          onBack: back,
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
-    const button = document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!
-    expect(button.getAttribute('aria-label')).toBe('Terug naar wedstrijden')
-    button.click()
-    expect(back).toHaveBeenCalledOnce()
+    expect(document.querySelector('.topbar-back-button')).toBeNull()
     expect(document.querySelector('.scoreboard-settings-button')).toBeNull()
   })
 

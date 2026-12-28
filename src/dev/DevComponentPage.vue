@@ -427,7 +427,6 @@ const baseProps: Record<string, Record<string, unknown>> = {
     teamFouls: { home: 3, away: 5 },
     periodScores: getPeriodScores({ ...game, period: 2 }),
     mockupLabels: true,
-    backLabel: 'Terug naar wedstrijden',
   },
   ScorerRoleDialog: {
     homeName: 'Zoebas X12-1',
@@ -534,7 +533,6 @@ const baseProps: Record<string, Record<string, unknown>> = {
   AppButton: { variant: 'primary' },
   AppCard: { title: 'Kaarttitel' },
   AppNotice: { tone: 'info' },
-  FormField: {},
   StatusBadge: { status: 'live' },
 }
 
@@ -543,7 +541,6 @@ const slots: Record<string, string> = {
   AppCard: 'Hier staat de inhoud van de kaart.',
   AppNotice: 'Dit is een informatieve melding.',
   BaseDialog: 'Dialooginhoud',
-  FormField: 'Teamcode',
   PageHeader: 'Actie',
   StatusBadge: 'Live',
   TeamLogo: 'Teamlogo',

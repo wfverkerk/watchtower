@@ -363,7 +363,6 @@ export const enMessages = {
     eyebrow: 'TEAM AND PLAYERS',
     title: 'Statistics',
     back: 'Back to game',
-    backToTeamStatistics: 'Back to team statistics',
     teamSelection: 'Choose a team',
     publicStatisticsHint:
       'Everyone can view the statistics of every team. Practice games are excluded from the totals.',
@@ -490,7 +489,6 @@ export const enMessages = {
     scorerIs: 'Scorer: {name}',
     noScorer: 'There is no scorer yet.',
     waiting: 'Waiting for the first actions…',
-    backToGames: 'Back to games',
     lineup: 'Players on court',
     lineupEmpty: 'No lineup known yet.',
   },
@@ -527,7 +525,6 @@ export const enMessages = {
     loggingStarted: 'Logging started: {date}',
     matchStatisticsTitle: 'Match statistics',
     matchStatisticsPending: 'The contents of this statistics page will be added later.',
-    backToHistory: 'Back to history',
     myTeams: 'My teams',
     allTeams: 'All teams',
     pickMyTeams: 'Choose the teams you want to follow',
@@ -592,16 +589,14 @@ export const enMessages = {
     missingStart: 'This older game has no saved start time and cannot be submitted.',
     practiceTitle: 'Practice game',
     practiceStart: 'Start practice game',
-    practiceMenu: 'Practice games and submissions',
     practiceEyebrow: 'OUTSIDE THE SCHEDULE',
-    practiceBack: 'Back',
     localEmpty: 'There are no locally finished games on this device.',
     practiceHint:
       'Record a game that is not on the schedule. Choose a Zoebas team and enter the opponent and its players yourself. The game is tracked on this device and only starts and stops when you do.',
     practiceBadge: 'Practice game',
     practiceInStatistics: 'Submitted and added to the team statistics',
     practiceStatisticsHint:
-      'Team statistics require access to the team (team code or coach). Add the team under Statistics and try again.',
+      'Adding it failed. Check your connection and try again with the same account you used to submit the game.',
     practiceAddToStatistics: 'Add to team statistics',
   },
   sync: {

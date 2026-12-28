@@ -365,7 +365,6 @@ export const csMessages = {
     eyebrow: 'TÝM A HRÁČI',
     title: 'Statistiky',
     back: 'Zpět k zápasu',
-    backToTeamStatistics: 'Zpět ke statistikám týmu',
     teamSelection: 'Vyberte tým',
     publicStatisticsHint:
       'Statistiky každého týmu si může zobrazit kdokoli. Tréninkové zápasy se do součtů nezapočítávají.',
@@ -490,7 +489,6 @@ export const csMessages = {
     scorerIs: 'Zapisovatel: {name}',
     noScorer: 'Zatím není žádný zapisovatel.',
     waiting: 'Čekání na první akce…',
-    backToGames: 'Zpět na zápasy',
     lineup: 'Hráči na hřišti',
     lineupEmpty: 'Sestava zatím není známa.',
   },
@@ -527,7 +525,6 @@ export const csMessages = {
     loggingStarted: 'Záznam zahájen: {date}',
     matchStatisticsTitle: 'Statistiky zápasu',
     matchStatisticsPending: 'Obsah této stránky se statistikami bude doplněn později.',
-    backToHistory: 'Zpět do historie',
     myTeams: 'Moje týmy',
     allTeams: 'Všechny týmy',
     pickMyTeams: 'Vyberte týmy, které chcete sledovat',
@@ -592,16 +589,14 @@ export const csMessages = {
     missingStart: 'Tento starší zápas nemá uložený čas začátku a nelze jej odeslat.',
     practiceTitle: 'Přátelský zápas',
     practiceStart: 'Začít přátelský zápas',
-    practiceMenu: 'Přátelské zápasy a odeslání',
     practiceEyebrow: 'MIMO ROZPIS',
-    practiceBack: 'Zpět',
     localEmpty: 'Na tomto zařízení nejsou žádné místně ukončené zápasy.',
     practiceHint:
       'Zaznamenejte zápas, který není v rozpisu. Vyberete tým Zoebas a soupeře i jeho hráče zadáte sami. Zápas se vede na tomto zařízení a začíná i končí jen tehdy, když to uděláte vy.',
     practiceBadge: 'Přátelský zápas',
     practiceInStatistics: 'Odesláno a přidáno do týmových statistik',
     practiceStatisticsHint:
-      'Pro týmové statistiky potřebujete přístup k týmu (kód týmu nebo trenér). Přidejte tým ve Statistikách a zkuste to znovu.',
+      'Přidání se nepodařilo. Zkontrolujte připojení a zkuste to znovu se stejným účtem, pod kterým jste zápas odeslali.',
     practiceAddToStatistics: 'Přidat do týmových statistik',
   },
   sync: {

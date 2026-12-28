@@ -1440,11 +1440,6 @@
     @apply [justify-self:end];
   }
 
-  .schedule-toolbar > .share-match-button {
-    @apply [grid-column:1];
-    @apply [justify-self:start];
-  }
-
   .responsive-sheet-backdrop {
     @apply [z-index:40]!;
     @apply [padding:2rem_1.125rem]!;
@@ -1819,44 +1814,6 @@
     @apply [line-height:.82];
   }
 
-  .scoreboard-back-button {
-    @apply [position:absolute];
-    @apply [z-index:3];
-    @apply [top:50%];
-    @apply [display:grid];
-    @apply [width:3.75rem];
-    @apply [height:5.625rem];
-    @apply [place-items:center];
-    @apply [padding:0];
-    @apply [border:1px_solid_var(--line)];
-    @apply [border-radius:12px];
-    @apply [color:var(--muted)];
-    @apply [background:color-mix(in_srgb,_var(--panel)_88%,_transparent)];
-    @apply [cursor:pointer];
-    @apply [transform:translateY(-50%)];
-  }
-
-  .scoreboard-back-button {
-    @apply [left:10px];
-  }
-
-  .scoreboard-back-button svg {
-    @apply [width:1.5rem];
-    @apply [height:1.5rem];
-    @apply [fill:none];
-    @apply [stroke:currentColor];
-    @apply [stroke-linecap:round];
-    @apply [stroke-linejoin:round];
-    @apply [stroke-width:1.8];
-  }
-  .scoreboard-back-button:hover {
-    @apply [color:var(--ink)];
-    @apply [border-color:color-mix(in_srgb,_var(--muted)_55%,_var(--line))];
-  }
-  .scoreboard-back-button:focus-visible {
-    @apply [outline:2px_solid_var(--orange)];
-    @apply [outline-offset:2px];
-  }
   .game-header-sticky {
     @apply [position:sticky];
     @apply [top:env(safe-area-inset-top)];
@@ -2166,11 +2123,6 @@
     .game-live .topbar-right {
       @apply [gap:0.3125rem];
     }
-    .game-live .share-match-button {
-      @apply [width:1.8125rem];
-      @apply [height:1.8125rem];
-      @apply [flex-basis:1.8125rem];
-    }
     .game-live .offline-indicator {
       @apply [gap:0.375rem];
       @apply [font-size:0.5625rem];
@@ -2197,7 +2149,6 @@
   .roster-edit,
   .lineup-change-button,
   .action-card,
-  .share-match-button,
   .match-dialog-close {
     @apply [border-color:var(--line)];
   }
@@ -2212,7 +2163,6 @@
   .scoring-player-list h3,
   .lineup-count,
   .action-card,
-  .share-match-button,
   .team-stat-name strong,
   .stat-values,
   .stat-values b,
@@ -2260,8 +2210,7 @@
     @apply [background:rgb(57_120_75_/_90%)];
   }
 
-  .player-choice:hover,
-  .share-match-button:hover {
+  .player-choice:hover {
     @apply [background:var(--hover)];
   }
   .player-choice.selected,
@@ -2717,10 +2666,6 @@ body:has(.app-shell.scoring-live) {
   @apply [font-family:'Barlow',_sans-serif];
 }
 
-.scoring-live .topbar {
-  @apply [display:none];
-}
-
 .scoring-live > .statistics-hint {
   @apply [color:var(--muted)];
 }
@@ -2740,22 +2685,6 @@ body:has(.app-shell.scoring-live) {
   @apply [border-radius:0];
   @apply [background:var(--panel)];
   @apply [box-shadow:none];
-}
-
-.scoring-live .scoreboard-back-button {
-  @apply [top:50%];
-  @apply [border-color:#6f627d];
-  @apply [color:var(--ink-soft)];
-  @apply [background:#34272f];
-}
-
-.scoring-live .scoreboard-back-button {
-  @apply [left:14px];
-}
-
-.scoring-live .scoreboard-back-button:hover {
-  @apply [border-color:#f6ca83];
-  @apply [color:#f6ca83];
 }
 
 .scoring-live .team-score {
@@ -3355,10 +3284,18 @@ body:has(.app-shell.scoring-live) {
   @apply [grid-template-columns:2rem_minmax(0,_1fr)_2rem];
   @apply [justify-items:center];
 }
+.topbar-subpage {
+  @apply [justify-content:space-between];
+}
+.topbar-statistics .topbar-back-button {
+  @apply [grid-column:1];
+}
 .topbar-statistics .topbar-right {
+  @apply [grid-column:3];
   @apply [justify-self:end];
 }
 .topbar-statistics-title {
+  @apply [grid-column:2];
   @apply [margin:0];
   @apply [font-family:var(--font-display)];
   @apply [font-size:1.25rem];
@@ -3380,22 +3317,6 @@ body:has(.app-shell.scoring-live) {
     @apply [min-height:6.5rem];
     @apply [grid-template-columns:minmax(0,_1fr)_60px_minmax(0,_1fr)];
     @apply [padding:0.625rem_0.5rem];
-  }
-
-  .scoring-live .scoreboard-back-button {
-    @apply [top:50%];
-    @apply [width:3.25rem];
-    @apply [height:4.875rem];
-    @apply [border-radius:8px];
-  }
-
-  .scoring-live .scoreboard-back-button {
-    @apply [left:7px];
-  }
-
-  .scoring-live .scoreboard-back-button svg {
-    @apply [width:1.25rem];
-    @apply [height:1.25rem];
   }
 
   .scoring-live .team-main {
@@ -3523,12 +3444,6 @@ body:has(.app-shell.scoring-live) {
     @apply [min-height:5.5rem];
     @apply [grid-template-columns:minmax(0,_1fr)_44px_minmax(0,_1fr)];
     @apply [padding:0.25rem_0.625rem];
-  }
-
-  .scoring-live .scoreboard-back-button {
-    @apply [left:8px];
-    @apply [width:2.5rem];
-    @apply [height:3.75rem];
   }
 
   .scoring-live .team-main {

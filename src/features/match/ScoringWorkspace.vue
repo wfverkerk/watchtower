@@ -65,7 +65,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  back: []
   'team-color-change': [teamId: string, color: string]
   'toggle-game': []
   'new-match': []
@@ -121,8 +120,6 @@ function playerJerseyNumber(playerId: string) {
       :period-scores="periodScores"
       :youth="game.youth ?? false"
       :team-fouls="periodTeamFouls"
-      :back-label="t('roles.backToGames')"
-      @back="emit('back')"
       @team-color-change="(teamId, color) => emit('team-color-change', teamId, color)"
       @toggle-game="emit('toggle-game')"
       @new-match="emit('new-match')"

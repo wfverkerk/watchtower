@@ -193,19 +193,6 @@ function loggingStartedLabel(game: ScheduleGame) {
 <template>
   <section class="sessions-page grid gap-4 pb-8">
     <div class="schedule-toolbar">
-      <button
-        class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page"
-        type="button"
-        :aria-label="t('sessions.practiceMenu')"
-        :title="t('sessions.practiceMenu')"
-        data-usage-screen="schedule"
-        data-usage-action="practice_menu"
-        @click="emit('practice')"
-      >
-        <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" />
-        </svg>
-      </button>
       <div ref="filterRoot" class="landing-toggle schedule-filter">
         <button
           type="button"

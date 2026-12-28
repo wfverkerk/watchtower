@@ -359,7 +359,6 @@ export const trMessages = {
     eyebrow: 'TAKIM VE OYUNCULAR',
     title: 'İstatistikler',
     back: 'Maça dön',
-    backToTeamStatistics: 'Takım istatistiklerine dön',
     teamSelection: 'Takım seçin',
     publicStatisticsHint:
       'Herkes tüm takımların istatistiklerini görüntüleyebilir. Antrenman maçları toplamlara dahil edilmez.',
@@ -487,7 +486,6 @@ export const trMessages = {
     scorerIs: 'Sayı sorumlusu: {name}',
     noScorer: 'Henüz sayı sorumlusu yok.',
     waiting: 'İlk işlemler bekleniyor…',
-    backToGames: 'Maçlara dön',
     lineup: 'Sahadaki oyuncular',
     lineupEmpty: 'Henüz kadro bilinmiyor.',
   },
@@ -524,7 +522,6 @@ export const trMessages = {
     loggingStarted: 'Kayıt başlatıldı: {date}',
     matchStatisticsTitle: 'Maç istatistikleri',
     matchStatisticsPending: 'Bu istatistik sayfasının içeriği daha sonra eklenecektir.',
-    backToHistory: 'Geçmişe dön',
     myTeams: 'Takımlarım',
     allTeams: 'Tüm takımlar',
     pickMyTeams: 'Takip etmek istediğiniz takımları seçin',
@@ -589,16 +586,14 @@ export const trMessages = {
     missingStart: 'Bu eski maçta kayıtlı başlangıç saati yok ve gönderilemez.',
     practiceTitle: 'Antrenman maçı',
     practiceStart: 'Antrenman maçını başlat',
-    practiceMenu: 'Antrenman maçları ve gönderimler',
     practiceEyebrow: 'PROGRAM DIŞI',
-    practiceBack: 'Geri',
     localEmpty: 'Bu cihazda yerel olarak bitirilmiş maç yok.',
     practiceHint:
       'Programda olmayan bir maçı kaydedin. Bir Zoebas takımı seçin ve rakiple oyuncularını kendiniz girin. Maç bu cihazda takip edilir ve yalnızca sizin komutunuzla başlar veya biter.',
     practiceBadge: 'Antrenman maçı',
     practiceInStatistics: 'Gönderildi ve takım istatistiklerine eklendi',
     practiceStatisticsHint:
-      'Takım istatistikleri için takıma erişim gerekir (takım kodu veya antrenör). Takımı İstatistikler bölümünden ekleyin ve yeniden deneyin.',
+      'Ekleme başarısız oldu. Bağlantınızı kontrol edin ve maçı gönderdiğiniz hesapla yeniden deneyin.',
     practiceAddToStatistics: 'Takım istatistiklerine ekle',
   },
   sync: {
