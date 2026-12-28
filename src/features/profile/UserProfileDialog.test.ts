@@ -57,6 +57,32 @@ describe('profile settings', () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ expertMode: true }))
   })
 
+  it('uses the server default during onboarding without overwriting a user choice', async () => {
+    const defaultExpertMode = ref(false)
+    app = createApp({
+      render: () =>
+        h(UserProfileDialog, {
+          profile: null,
+          defaultExpertMode: defaultExpertMode.value,
+          teams: [],
+          error: '',
+          connection: 'online',
+          connectionLabel: 'Verbonden',
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    defaultExpertMode.value = true
+    await nextTick()
+    const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="profile-expert-mode"]')]
+    expect(radios[1].checked).toBe(true)
+
+    radios[0].click()
+    defaultExpertMode.value = false
+    await nextTick()
+    expect(radios[0].checked).toBe(true)
+  })
+
   it('shows the full database connection status in profile settings', () => {
     app = createApp({
       render: () =>

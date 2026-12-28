@@ -8,6 +8,7 @@ type AdminRequest = {
   prettyName?: unknown
   enabled?: unknown
   maxDistanceMetres?: unknown
+  expertMode?: unknown
 }
 
 type MatchRow = {
@@ -127,6 +128,28 @@ Deno.serve(async (request) => {
     const { error } = await supabase
       .from('app_settings')
       .upsert({ key: 'match_location_restriction', value, updated_at: new Date().toISOString() })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(value)
+  }
+
+  if (body.action === 'user-defaults') {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'user_defaults')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data.value)
+  }
+
+  if (body.action === 'user-defaults:update') {
+    if (typeof body.expertMode !== 'boolean') {
+      return jsonResponse({ error: 'Invalid user defaults.' }, 400)
+    }
+    const value = { expertMode: body.expertMode }
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ key: 'user_defaults', value, updated_at: new Date().toISOString() })
     if (error) return jsonResponse({ error: error.message }, 500)
     return jsonResponse(value)
   }

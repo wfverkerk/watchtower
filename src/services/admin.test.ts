@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadAdminLocationPolicy, loadAdminMatches, saveAdminLocationPolicy } from './admin'
+import {
+  loadAdminLocationPolicy,
+  loadAdminMatches,
+  loadAdminUserDefaults,
+  saveAdminLocationPolicy,
+  saveAdminUserDefaults,
+} from './admin'
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
 
@@ -52,6 +58,23 @@ describe('admin match responses', () => {
         password: 'secret',
         enabled: false,
         maxDistanceMetres: 500,
+      },
+    })
+  })
+
+  it('loads and saves user defaults', async () => {
+    invoke.mockResolvedValue({
+      data: { expertMode: true },
+      error: null,
+    })
+
+    await expect(loadAdminUserDefaults('secret')).resolves.toEqual({ expertMode: true })
+    await saveAdminUserDefaults('secret', { expertMode: true })
+    expect(invoke).toHaveBeenLastCalledWith('admin-matches', {
+      body: {
+        action: 'user-defaults:update',
+        password: 'secret',
+        expertMode: true,
       },
     })
   })

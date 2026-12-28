@@ -8,7 +8,7 @@ alter table public.shared_matches
   add column scorer_location_verified_at timestamp with time zone,
   add column scorer_role_released boolean not null default false;
 
-create table public.app_settings (
+create table if not exists public.app_settings (
   key text primary key,
   value jsonb not null,
   updated_at timestamp with time zone not null default now()

@@ -8,6 +8,7 @@ import {
   loadAdminLocationPolicy,
   loadAdminMatches,
   saveAdminLocationPolicy,
+  saveAdminUserDefaults,
   updateAdminClub,
 } from '../services/admin'
 
@@ -18,6 +19,8 @@ vi.mock('../services/admin', () => ({
   updateAdminClub: vi.fn(),
   loadAdminLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
   saveAdminLocationPolicy: vi.fn(async (_password, policy) => policy),
+  loadAdminUserDefaults: vi.fn(async () => ({ expertMode: false })),
+  saveAdminUserDefaults: vi.fn(async (_password, defaults) => defaults),
 }))
 
 const match = {
@@ -123,6 +126,10 @@ describe('admin page', () => {
     const toggle = document.querySelector<HTMLInputElement>('#admin-panel-settings input[type="checkbox"]')!
     expect(toggle.getAttribute('role')).toBe('switch')
     expect(toggle.checked).toBe(true)
+    const expertToggle = document.querySelectorAll<HTMLInputElement>('#admin-panel-settings input[type="checkbox"]')[1]
+    expect(expertToggle.getAttribute('role')).toBe('switch')
+    expect(expertToggle.checked).toBe(false)
+    expertToggle.click()
 
     const distance = document.querySelector<HTMLInputElement>('input[type="number"]')!
     distance.value = '250'
@@ -136,6 +143,7 @@ describe('admin page', () => {
         maxDistanceMetres: 250,
       }),
     )
+    expect(saveAdminUserDefaults).toHaveBeenCalledWith('correct-password', { expertMode: true })
     await vi.waitFor(() => expect(document.body.textContent).toContain('maximaal 250 meter'))
   })
 
@@ -154,7 +162,7 @@ describe('admin page', () => {
     await vi.waitFor(() => expect(document.querySelector('#admin-tab-settings')).not.toBeNull())
     document.querySelector<HTMLButtonElement>('#admin-tab-settings')!.click()
     await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
-    expect(document.body.textContent).toContain('locatie-instellingen niet')
+    expect(document.body.textContent).toContain('instellingen niet')
     expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 

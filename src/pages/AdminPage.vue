@@ -5,7 +5,9 @@ import {
   loadAdminClubs,
   loadAdminLocationPolicy,
   loadAdminMatches,
+  loadAdminUserDefaults,
   saveAdminLocationPolicy,
+  saveAdminUserDefaults,
   updateAdminClub,
   type AdminClub,
   type AdminMatch,
@@ -32,6 +34,7 @@ const savingClubId = ref('')
 const savingLocationPolicy = ref(false)
 const locationRestrictionEnabled = ref(true)
 const locationDistanceMetres = ref(100)
+const defaultExpertMode = ref(false)
 const activeTab = ref<AdminTab>('matches')
 const error = ref('')
 const success = ref('')
@@ -286,11 +289,15 @@ async function refresh() {
 
 async function loadLocationPolicy() {
   try {
-    const policy = await loadAdminLocationPolicy(password.value)
+    const [policy, defaults] = await Promise.all([
+      loadAdminLocationPolicy(password.value),
+      loadAdminUserDefaults(password.value),
+    ])
     locationRestrictionEnabled.value = policy.enabled
     locationDistanceMetres.value = policy.maxDistanceMetres
+    defaultExpertMode.value = defaults.expertMode
   } catch (reason) {
-    error.value = `Wedstrijden zijn geladen, maar locatie-instellingen niet: ${errorMessage(reason)}`
+    error.value = `Wedstrijden zijn geladen, maar instellingen niet: ${errorMessage(reason)}`
   }
 }
 
@@ -344,15 +351,19 @@ async function saveLocationPolicy() {
   error.value = ''
   success.value = ''
   try {
-    const policy = await saveAdminLocationPolicy(password.value, {
-      enabled: locationRestrictionEnabled.value,
-      maxDistanceMetres: distance,
-    })
+    const [policy, defaults] = await Promise.all([
+      saveAdminLocationPolicy(password.value, {
+        enabled: locationRestrictionEnabled.value,
+        maxDistanceMetres: distance,
+      }),
+      saveAdminUserDefaults(password.value, { expertMode: defaultExpertMode.value }),
+    ])
     locationRestrictionEnabled.value = policy.enabled
     locationDistanceMetres.value = policy.maxDistanceMetres
+    defaultExpertMode.value = defaults.expertMode
     success.value = policy.enabled
-      ? `Locatiebeperking opgeslagen: maximaal ${policy.maxDistanceMetres} meter.`
-      : 'Locatiebeperking uitgeschakeld.'
+      ? `Instellingen opgeslagen: locatiebeperking maximaal ${policy.maxDistanceMetres} meter; Expertmodus standaard ${defaults.expertMode ? 'aan' : 'uit'}.`
+      : `Instellingen opgeslagen: locatiebeperking uit; Expertmodus standaard ${defaults.expertMode ? 'aan' : 'uit'}.`
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -698,7 +709,7 @@ function signOut() {
             scorerrol automatisch vrijgegeven.
           </p>
           <form
-            class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_auto] items-end gap-3 max-[45rem]:grid-cols-1"
+            class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_minmax(0,1fr)_auto] items-end gap-3 max-[45rem]:grid-cols-1"
             @submit.prevent="saveLocationPolicy"
           >
             <label
@@ -729,6 +740,25 @@ function signOut() {
                 :disabled="!locationRestrictionEnabled"
                 required
               />
+            </label>
+            <label
+              class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-control px-3"
+            >
+              <input
+                v-model="defaultExpertMode"
+                class="peer sr-only"
+                type="checkbox"
+                role="switch"
+                :aria-checked="defaultExpertMode"
+              />
+              <span
+                class="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
+                aria-hidden="true"
+              ></span>
+              <span class="grid gap-0.5">
+                <strong class="text-sm">Expertmodus standaard aan</strong>
+                <small class="text-xs font-normal text-muted">Voor nieuwe gebruikersprofielen</small>
+              </span>
             </label>
             <AppIconButton
               type="submit"

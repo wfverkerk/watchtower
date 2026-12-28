@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import ScoringWorkspace from './features/match/ScoringWorkspace.vue'
 import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
 import UserProfileDialog from './features/profile/UserProfileDialog.vue'
@@ -19,9 +19,12 @@ import { useAppNavigation } from './composables/useAppNavigation'
 import { useAppMatchSessions } from './composables/useAppMatchSessions'
 import AppNotice from './ui/AppNotice.vue'
 import AppTabBar from './ui/AppTabBar.vue'
+import { loadUserDefaults } from './services/userDefaults'
+import { reportError } from './services/logger'
 
 const { t, locale, formatPeriod } = useLocale()
 const { connection } = useSupabaseConnection()
+const defaultExpertMode = ref(false)
 const connectionLabel = computed(() =>
   t(
     connection.value === 'online'
@@ -40,6 +43,14 @@ const {
   cancelUserProfileEdit,
   resetApp,
 } = useUserProfile(locale, t)
+onMounted(() => {
+  if (userProfile.value) return
+  void loadUserDefaults()
+    .then((defaults) => {
+      defaultExpertMode.value = defaults.expertMode
+    })
+    .catch((reason) => reportError('Failed to load user defaults.', reason))
+})
 const StatisticsPage = defineAsyncComponent(() => import('./pages/StatisticsPage.vue'))
 const MatchStatisticsPage = defineAsyncComponent(() => import('./pages/MatchStatisticsPage.vue'))
 const PracticePage = defineAsyncComponent(() => import('./pages/PracticePage.vue'))
@@ -320,6 +331,7 @@ function saveRoster(profile: TeamProfile) {
       :error="userProfileError"
       :connection="connection"
       :connection-label="connectionLabel"
+      :default-expert-mode="defaultExpertMode"
       @cancel="cancelUserProfileEdit"
       @save="saveUserPreferences"
       @locale-change="previewProfileLocale"

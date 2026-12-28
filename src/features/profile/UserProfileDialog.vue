@@ -14,6 +14,7 @@ const props = defineProps<{
   error: string
   connection: ConnectionState
   connectionLabel: string
+  defaultExpertMode?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,7 +30,8 @@ const name = ref(props.profile?.name ?? '')
 const description = ref(props.profile?.description ?? '')
 const selectedLocale = ref<AppLocale>(props.profile?.locale ?? locale.value)
 const keepScreenAwake = ref(props.profile?.keepScreenAwake ?? true)
-const expertMode = ref(props.profile?.expertMode ?? false)
+const expertMode = ref(props.profile?.expertMode ?? props.defaultExpertMode ?? false)
+const expertModeTouched = ref(false)
 const databasePlayerNames = computed(() => [
   ...new Set(props.teams.flatMap((team) => team.playerNames).filter(Boolean)),
 ])
@@ -44,6 +46,13 @@ watch(
     }
   },
   { immediate: true },
+)
+
+watch(
+  () => props.defaultExpertMode,
+  (value) => {
+    if (!props.profile && !expertModeTouched.value && typeof value === 'boolean') expertMode.value = value
+  },
 )
 
 const descriptionPlaceholder = computed(() =>
@@ -126,7 +135,14 @@ function save() {
       <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
         <legend class="mb-1.5 text-xs font-semibold text-ink">{{ t('userProfile.expertMode') }}</legend>
         <label v-for="option in [false, true]" :key="String(option)" class="profile-language-option ui-selection-label">
-          <input v-model="expertMode" class="sr-only" type="radio" name="profile-expert-mode" :value="option" />
+          <input
+            v-model="expertMode"
+            class="sr-only"
+            type="radio"
+            name="profile-expert-mode"
+            :value="option"
+            @change="expertModeTouched = true"
+          />
           <span>{{ t(option ? 'userProfile.expertModeChoice' : 'userProfile.normalMode') }}</span>
         </label>
         <small class="basis-full text-xs leading-[1.4] text-muted">{{ t('userProfile.expertModeHint') }}</small>

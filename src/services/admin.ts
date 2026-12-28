@@ -21,6 +21,10 @@ export type AdminLocationPolicy = {
   maxDistanceMetres: number
 }
 
+export type AdminUserDefaults = {
+  expertMode: boolean
+}
+
 export type AdminMatch = {
   id: string
   startsAt: string
@@ -164,6 +168,28 @@ function parseLocationPolicy(value: unknown): AdminLocationPolicy {
     throw new Error('Onjuiste locatie-instellingen uit de beheerpagina.')
   }
   return { enabled: policy.enabled, maxDistanceMetres: policy.maxDistanceMetres }
+}
+
+export async function loadAdminUserDefaults(password: string): Promise<AdminUserDefaults> {
+  const value = await invokeAdminFunction({ action: 'user-defaults', password })
+  return parseUserDefaults(value)
+}
+
+export async function saveAdminUserDefaults(password: string, defaults: AdminUserDefaults): Promise<AdminUserDefaults> {
+  const value = await invokeAdminFunction({
+    action: 'user-defaults:update',
+    password,
+    expertMode: defaults.expertMode,
+  })
+  return parseUserDefaults(value)
+}
+
+function parseUserDefaults(value: unknown): AdminUserDefaults {
+  const defaults = record(value)
+  if (typeof defaults.expertMode !== 'boolean') {
+    throw new Error('Onjuiste standaardinstellingen uit de beheerpagina.')
+  }
+  return { expertMode: defaults.expertMode }
 }
 
 export async function loadAdminClubs(password: string): Promise<AdminClub[]> {

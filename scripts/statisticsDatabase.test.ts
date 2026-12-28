@@ -846,6 +846,18 @@ describe('statistics database authorization', () => {
       where key = 'match_location_restriction';`)
   })
 
+  it('exposes configurable user defaults without requiring authentication', async () => {
+    await db.exec(`reset role; update public.app_settings
+      set value = '{"expertMode": true}'::jsonb
+      where key = 'user_defaults'; set role anon;`)
+    const defaults = (await db.query<{ defaults: { expertMode: boolean } }>('select public.user_defaults() defaults'))
+      .rows[0].defaults
+    expect(defaults).toEqual({ expertMode: true })
+    await db.exec(`reset role; update public.app_settings
+      set value = '{"expertMode": false}'::jsonb
+      where key = 'user_defaults';`)
+  })
+
   it('lets only the scorer register and prevents active role takeover while a match is live', async () => {
     const gameData = {
       teams: [
