@@ -2,13 +2,42 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type App } from 'vue'
 import AdminPage from './AdminPage.vue'
-import { closeAdminMatch, loadAdminClubs, loadAdminMatches, updateAdminClub } from '../services/admin'
+import {
+  closeAdminMatch,
+  loadAdminClubChanges,
+  loadAdminClubs,
+  loadAdminLocationPolicy,
+  loadAdminMatches,
+  loadAdminUsageDashboard,
+  saveAdminLocationPolicy,
+  saveAdminUserDefaults,
+  updateAdminClub,
+} from '../services/admin'
 
 vi.mock('../services/admin', () => ({
   loadAdminMatches: vi.fn(),
   loadAdminClubs: vi.fn(),
+  loadAdminClubChanges: vi.fn(async () => ({
+    season: '2026/27',
+    added: [],
+    missingThisSeason: [],
+  })),
   closeAdminMatch: vi.fn(),
   updateAdminClub: vi.fn(),
+  loadAdminLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
+  saveAdminLocationPolicy: vi.fn(async (_password, policy) => policy),
+  loadAdminUsageDashboard: vi.fn(async () => ({
+    days: 30,
+    eventCount: 12,
+    installationCount: 3,
+    sessionCount: 5,
+    topEvents: [],
+    topScreens: [],
+    topActions: [],
+    funnels: [],
+  })),
+  loadAdminUserDefaults: vi.fn(async () => ({ expertMode: false })),
+  saveAdminUserDefaults: vi.fn(async (_password, defaults) => defaults),
 }))
 
 const match = {
@@ -97,6 +126,82 @@ describe('admin page', () => {
     expect(document.body.textContent).toContain('is afgesloten.')
   })
 
+  it('updates the scorer location restriction and distance', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-settings')).not.toBeNull())
+    expect(document.querySelector('#admin-location-title')).toBeNull()
+    document.querySelector<HTMLButtonElement>('#admin-tab-settings')!.click()
+    await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
+    expect(document.querySelectorAll('.admin-setting-row')).toHaveLength(2)
+    expect(document.querySelectorAll('.admin-setting-row')[0].textContent).toContain('Maximale afstand')
+    const toggle = document.querySelector<HTMLInputElement>('#admin-panel-settings input[type="checkbox"]')!
+    expect(toggle.getAttribute('role')).toBe('switch')
+    expect(toggle.checked).toBe(true)
+    const expertToggle = document.querySelectorAll<HTMLInputElement>('#admin-panel-settings input[type="checkbox"]')[1]
+    expect(expertToggle.getAttribute('role')).toBe('switch')
+    expect(expertToggle.checked).toBe(false)
+    expertToggle.click()
+
+    const distance = document.querySelector<HTMLInputElement>('input[type="number"]')!
+    distance.value = '250'
+    distance.dispatchEvent(new Event('input'))
+    const form = document.querySelector<HTMLFormElement>('#admin-panel-settings form')!
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+
+    await vi.waitFor(() =>
+      expect(saveAdminLocationPolicy).toHaveBeenCalledWith('correct-password', {
+        enabled: true,
+        maxDistanceMetres: 250,
+      }),
+    )
+    expect(saveAdminUserDefaults).toHaveBeenCalledWith('correct-password', { expertMode: true })
+    await vi.waitFor(() => expect(document.body.textContent).toContain('maximaal 250 meter'))
+  })
+
+  it('shows app usage analytics behind the admin password', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-usage')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-usage')!.click()
+
+    await vi.waitFor(() => expect(loadAdminUsageDashboard).toHaveBeenCalledWith('correct-password', 30))
+    expect(document.querySelector('.usage-analytics-card')?.textContent).toContain('12')
+  })
+
+  it('keeps the admin page visible when the settings endpoint is not deployed yet', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    vi.mocked(loadAdminLocationPolicy).mockRejectedValueOnce(new Error('Invalid action.'))
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-settings')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-settings')!.click()
+    await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
+    expect(document.body.textContent).toContain('instellingen niet')
+    expect(document.querySelector('input[type="password"]')).toBeNull()
+  })
+
   it('searches clubs and saves a pretty name', async () => {
     vi.mocked(loadAdminMatches).mockResolvedValue([])
     vi.mocked(loadAdminClubs).mockResolvedValue([
@@ -109,6 +214,7 @@ describe('admin page', () => {
       prettyName: 'Cangeroes',
       logoFile: 'CANGEROES.png',
     })
+
     app = createApp(AdminPage)
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -140,6 +246,30 @@ describe('admin page', () => {
 
     await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-1', 'Cangeroes', 'correct-password'))
     await vi.waitFor(() => expect(document.body.textContent).toContain('is bijgewerkt.'))
+  })
+
+  it('shows clubs that were added to or are missing from the current season', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    vi.mocked(loadAdminClubChanges).mockResolvedValue({
+      season: '2026/27',
+      added: [{ name: 'Nieuwe Club', sourceLogoUrl: 'https://example.test/nieuw.png', logoFile: null }],
+      missingThisSeason: [{ name: 'Oude Club', sourceLogoUrl: null, logoFile: 'OUDE.png' }],
+    })
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-clubs')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-clubs')!.click()
+
+    await vi.waitFor(() => expect(document.querySelector('.admin-club-changes')).not.toBeNull())
+    expect(document.querySelector('.admin-club-changes')?.textContent).toContain('Nieuwe Club')
+    expect(document.querySelector('.admin-club-changes')?.textContent).toContain('Oude Club')
+    expect(document.querySelector('.admin-club-changes')?.textContent).toContain('FOYS-logo')
   })
 
   it('filters clubs with pretty names and resets one to the full name', async () => {

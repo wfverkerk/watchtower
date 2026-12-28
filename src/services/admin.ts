@@ -1,4 +1,5 @@
 import { getSupabaseClient } from './supabaseClient'
+import { parseUsageDashboard, type UsageDashboard } from './usageDashboard'
 
 type AdminTeam = {
   id: string
@@ -14,6 +15,15 @@ export type AdminOpenEvent = {
   occurredAt: string
   teamName: string
   value: number
+}
+
+export type AdminLocationPolicy = {
+  enabled: boolean
+  maxDistanceMetres: number
+}
+
+export type AdminUserDefaults = {
+  expertMode: boolean
 }
 
 export type AdminMatch = {
@@ -33,6 +43,18 @@ export type AdminClub = {
   name: string
   prettyName: string | null
   logoFile: string | null
+}
+
+export type AdminClubChange = {
+  name: string
+  sourceLogoUrl: string | null
+  logoFile: string | null
+}
+
+export type AdminClubChanges = {
+  season: string
+  added: AdminClubChange[]
+  missingThisSeason: AdminClubChange[]
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -129,6 +151,64 @@ export async function closeAdminMatch(matchId: string, password: string) {
   await invokeAdminFunction({ action: 'close', matchId, password })
 }
 
+export async function loadAdminUsageDashboard(password: string, days = 30): Promise<UsageDashboard> {
+  return parseUsageDashboard(await invokeAdminFunction({ action: 'usage-dashboard', password, days }))
+}
+
+export async function loadAdminLocationPolicy(password: string): Promise<AdminLocationPolicy> {
+  const value = await invokeAdminFunction({ action: 'location-policy', password })
+  return parseLocationPolicy(value)
+}
+
+export async function saveAdminLocationPolicy(
+  password: string,
+  policy: AdminLocationPolicy,
+): Promise<AdminLocationPolicy> {
+  const value = await invokeAdminFunction({
+    action: 'location-policy:update',
+    password,
+    enabled: policy.enabled,
+    maxDistanceMetres: policy.maxDistanceMetres,
+  })
+  return parseLocationPolicy(value)
+}
+
+function parseLocationPolicy(value: unknown): AdminLocationPolicy {
+  const policy = record(value)
+  if (
+    typeof policy.enabled !== 'boolean' ||
+    typeof policy.maxDistanceMetres !== 'number' ||
+    !Number.isInteger(policy.maxDistanceMetres) ||
+    policy.maxDistanceMetres < 1 ||
+    policy.maxDistanceMetres > 10_000
+  ) {
+    throw new Error('Onjuiste locatie-instellingen uit de beheerpagina.')
+  }
+  return { enabled: policy.enabled, maxDistanceMetres: policy.maxDistanceMetres }
+}
+
+export async function loadAdminUserDefaults(password: string): Promise<AdminUserDefaults> {
+  const value = await invokeAdminFunction({ action: 'user-defaults', password })
+  return parseUserDefaults(value)
+}
+
+export async function saveAdminUserDefaults(password: string, defaults: AdminUserDefaults): Promise<AdminUserDefaults> {
+  const value = await invokeAdminFunction({
+    action: 'user-defaults:update',
+    password,
+    expertMode: defaults.expertMode,
+  })
+  return parseUserDefaults(value)
+}
+
+function parseUserDefaults(value: unknown): AdminUserDefaults {
+  const defaults = record(value)
+  if (typeof defaults.expertMode !== 'boolean') {
+    throw new Error('Onjuiste standaardinstellingen uit de beheerpagina.')
+  }
+  return { expertMode: defaults.expertMode }
+}
+
 export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
   const data = await invokeAdminFunction({ action: 'list-clubs', password })
   if (!Array.isArray(data)) throw new Error('Onjuiste lijst met clubs.')
@@ -147,6 +227,110 @@ export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
       name: club.name,
       prettyName: club.pretty_name as string | null,
       logoFile: typeof club.logo_file === 'string' ? club.logo_file : null,
+    }
+  })
+}
+
+export async function loadAdminClubChanges(password: string): Promise<AdminClubChanges> {
+  let value: unknown
+  try {
+    value = await invokeAdminFunction({ action: 'club-changes', password })
+  } catch (reason) {
+    if (reason instanceof Error && reason.message === 'Invalid action.') {
+      return loadPublicClubChanges()
+    }
+    throw reason
+  }
+  const response = record(value)
+  if (
+    typeof response.season !== 'string' ||
+    !Array.isArray(response.added) ||
+    !Array.isArray(response.missingThisSeason)
+  ) {
+    throw new Error('Onjuiste clubwijzigingen uit de beheerpagina.')
+  }
+  return {
+    season: response.season,
+    added: parseClubChanges(response.added),
+    missingThisSeason: parseClubChanges(response.missingThisSeason),
+  }
+}
+
+async function loadPublicClubChanges(): Promise<AdminClubChanges> {
+  const client = getSupabaseClient()
+  if (!client) throw new Error('Supabase is not configured.')
+  const now = new Date()
+  const date = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Amsterdam',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+  const [year, month] = date.split('-').map(Number)
+  const seasonStartYear = month >= 7 ? year : year - 1
+  const [scheduleResult, clubsResult] = await Promise.all([
+    client
+      .from('zoebas_schedule')
+      .select('home_club,away_club,home_logo_url,away_logo_url')
+      .gte('match_date', `${seasonStartYear}-07-01`),
+    client.from('opponent_teams').select('name,logo_file'),
+  ])
+  if (scheduleResult.error) throw scheduleResult.error
+  if (clubsResult.error) throw clubsResult.error
+  const normalize = (name: string) =>
+    name
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLocaleLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+  const current = new Map<string, AdminClubChange>()
+  for (const match of scheduleResult.data ?? []) {
+    for (const [name, sourceLogoUrl] of [
+      [match.home_club, match.home_logo_url],
+      [match.away_club, match.away_logo_url],
+    ] as const) {
+      if (!name || normalize(name) === 'zoebas') continue
+      const key = normalize(name)
+      const existing = current.get(key)
+      if (!existing || (!existing.sourceLogoUrl && sourceLogoUrl)) {
+        current.set(key, { name, sourceLogoUrl, logoFile: null })
+      }
+    }
+  }
+  const catalog = new Map<string, AdminClubChange>(
+    (clubsResult.data ?? []).map((club) => [
+      normalize(club.name),
+      { name: club.name, sourceLogoUrl: null, logoFile: club.logo_file },
+    ]),
+  )
+  return {
+    season: `${seasonStartYear}/${String(seasonStartYear + 1).slice(-2)}`,
+    added: [...current.entries()]
+      .filter(([key]) => !catalog.has(key))
+      .map(([, club]) => club)
+      .sort((left, right) => left.name.localeCompare(right.name)),
+    missingThisSeason: [...catalog.entries()]
+      .filter(([key]) => !current.has(key))
+      .map(([, club]) => club)
+      .sort((left, right) => left.name.localeCompare(right.name)),
+  }
+}
+
+function parseClubChanges(values: unknown[]): AdminClubChange[] {
+  return values.map((value) => {
+    const club = record(value)
+    if (
+      typeof club.name !== 'string' ||
+      (club.sourceLogoUrl !== null && typeof club.sourceLogoUrl !== 'string') ||
+      (club.logoFile !== null && typeof club.logoFile !== 'string')
+    ) {
+      throw new Error('Onjuiste clubwijziging uit de beheerpagina.')
+    }
+    return {
+      name: club.name,
+      sourceLogoUrl: typeof club.sourceLogoUrl === 'string' ? club.sourceLogoUrl : null,
+      logoFile: typeof club.logoFile === 'string' ? club.logoFile : null,
     }
   })
 }

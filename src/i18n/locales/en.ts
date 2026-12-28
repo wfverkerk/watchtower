@@ -475,6 +475,14 @@ export const enMessages = {
     checking: 'Checking the game…',
     claimFailed: 'You cannot become the scorer. Someone else may have been first.',
     claimMultiple: 'This game already has recordings from several scorers. You can only watch along.',
+    location: {
+      requirement:
+        'Scoring is only available at the game location. Your browser will ask permission to check your location.',
+      unavailable: 'Your current location could not be determined. Scoring is not available.',
+      denied: 'Location access was denied. Allow location access to score this game.',
+      timeout: 'Determining your location took too long. Try again.',
+      tooFar: 'You must be within {distance} metres of the game location to score.',
+    },
     viewing: 'You are watching along',
     scorerIs: 'Scorer: {name}',
     noScorer: 'There is no scorer yet.',

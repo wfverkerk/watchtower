@@ -6,6 +6,10 @@ type AdminRequest = {
   matchId?: unknown
   clubId?: unknown
   prettyName?: unknown
+  enabled?: unknown
+  maxDistanceMetres?: unknown
+  expertMode?: unknown
+  days?: unknown
 }
 
 type MatchRow = {
@@ -31,6 +35,13 @@ type EventRow = {
   action_data: Record<string, unknown>
   occurred_at: string
   sequence_id: number
+}
+
+type ClubScheduleRow = {
+  home_club: string | null
+  away_club: string | null
+  home_logo_url: string | null
+  away_logo_url: string | null
 }
 
 const corsHeaders = {
@@ -100,6 +111,66 @@ Deno.serve(async (request) => {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
+
+  if (body.action === 'location-policy') {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'match_location_restriction')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data.value)
+  }
+
+  if (body.action === 'location-policy:update') {
+    if (
+      typeof body.enabled !== 'boolean' ||
+      typeof body.maxDistanceMetres !== 'number' ||
+      !Number.isInteger(body.maxDistanceMetres) ||
+      body.maxDistanceMetres < 1 ||
+      body.maxDistanceMetres > 10_000
+    ) {
+      return jsonResponse({ error: 'Invalid location policy.' }, 400)
+    }
+    const value = { enabled: body.enabled, maxDistanceMetres: body.maxDistanceMetres }
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ key: 'match_location_restriction', value, updated_at: new Date().toISOString() })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(value)
+  }
+
+  if (body.action === 'user-defaults') {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'user_defaults')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data.value)
+  }
+
+  if (body.action === 'user-defaults:update') {
+    if (typeof body.expertMode !== 'boolean') {
+      return jsonResponse({ error: 'Invalid user defaults.' }, 400)
+    }
+    const value = { expertMode: body.expertMode }
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ key: 'user_defaults', value, updated_at: new Date().toISOString() })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(value)
+  }
+
+  if (body.action === 'usage-dashboard') {
+    const days =
+      typeof body.days === 'number' && Number.isInteger(body.days) && body.days >= 1 && body.days <= 90
+        ? body.days
+        : 30
+    const { data, error } = await supabase.rpc('product_usage_dashboard', { p_days: days })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data)
+  }
 
   if (body.action === 'list') {
     const { data, error } = await supabase
@@ -204,6 +275,64 @@ Deno.serve(async (request) => {
       .order('name')
     if (error) return jsonResponse({ error: error.message }, 500)
     return jsonResponse(data ?? [])
+  }
+
+  if (body.action === 'club-changes') {
+    const now = new Date()
+    const amsterdamDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Amsterdam',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now)
+    const [year, month] = amsterdamDate.split('-').map(Number)
+    const seasonStartYear = month >= 7 ? year : year - 1
+    const seasonStart = `${seasonStartYear}-07-01`
+    const [scheduleResult, clubsResult] = await Promise.all([
+      supabase
+        .from('zoebas_schedule')
+        .select('home_club,away_club,home_logo_url,away_logo_url')
+        .gte('match_date', seasonStart),
+      supabase.from('opponent_teams').select('name,logo_file'),
+    ])
+    if (scheduleResult.error) return jsonResponse({ error: scheduleResult.error.message }, 500)
+    if (clubsResult.error) return jsonResponse({ error: clubsResult.error.message }, 500)
+
+    const normalize = (value: string) =>
+      value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase().replace(/\s+/g, ' ').trim()
+    const current = new Map<string, { name: string; sourceLogoUrl: string | null }>()
+    for (const match of (scheduleResult.data ?? []) as ClubScheduleRow[]) {
+      for (const [name, sourceLogoUrl] of [
+        [match.home_club, match.home_logo_url],
+        [match.away_club, match.away_logo_url],
+      ] as const) {
+        if (!name || normalize(name) === 'zoebas') continue
+        const key = normalize(name)
+        const existing = current.get(key)
+        if (!existing || (!existing.sourceLogoUrl && sourceLogoUrl)) {
+          current.set(key, { name, sourceLogoUrl })
+        }
+      }
+    }
+    const catalog = new Map(
+      (clubsResult.data ?? []).map((club) => [
+        normalize(club.name),
+        { name: club.name, sourceLogoUrl: null, logoFile: club.logo_file },
+      ]),
+    )
+    const added = [...current.entries()]
+      .filter(([key]) => !catalog.has(key))
+      .map(([, club]) => ({ ...club, logoFile: null }))
+      .sort((left, right) => left.name.localeCompare(right.name))
+    const missingThisSeason = [...catalog.entries()]
+      .filter(([key]) => !current.has(key))
+      .map(([, club]) => club)
+      .sort((left, right) => left.name.localeCompare(right.name))
+    return jsonResponse({
+      season: `${seasonStartYear}/${String(seasonStartYear + 1).slice(-2)}`,
+      added,
+      missingThisSeason,
+    })
   }
 
   if (

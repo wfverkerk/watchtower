@@ -1,5 +1,5 @@
 import { reportError } from '../services/logger'
-import { ref, type Ref } from 'vue'
+import { ref, watch, type Ref } from 'vue'
 import { createInitialGameState, type GameState } from '../domain/game'
 import { errorMessage } from '../domain/guards'
 import { gameStartMs, type ScheduleGame } from '../domain/schedule'
@@ -8,6 +8,7 @@ import { joinMatchSession, openScheduleSession, transferMatchScorer, type MatchS
 import { loadMatchScorers } from '../services/statistics'
 import { activeTimeTravelDays } from '../services/devClock'
 import { trackUsage } from '../services/usageAnalytics'
+import { loadMatchLocationPolicy, MatchLocationError, requestMatchLocation } from '../services/matchLocation'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -30,6 +31,19 @@ export function useScheduleSessionActions(options: Options) {
   const roleGame = ref<{ game: ScheduleGame; sessionId: string | null } | null>(null)
   const roleBusy = ref(false)
   const checking = ref(false)
+  const roleLocationRequired = ref(true)
+
+  watch(roleGame, (target) => {
+    if (!target) return
+    roleLocationRequired.value = true
+    void loadMatchLocationPolicy()
+      .then((policy) => {
+        if (roleGame.value === target) roleLocationRequired.value = policy.enabled
+      })
+      .catch((reason) => {
+        reportError('Failed to load the match location policy.', reason)
+      })
+  })
 
   function trackedSide(game: ScheduleGame): 'home' | 'away' | null {
     const home = isZoebasName(game.homeClub) || isZoebasName(game.homeTeam)
@@ -67,23 +81,21 @@ export function useScheduleSessionActions(options: Options) {
   }
 
   function claimMessage(reason: unknown) {
+    if (reason instanceof MatchLocationError) {
+      return options.t(`roles.location.${reason.code}`)
+    }
     const message = errorMessage(reason)
     if (message.includes('several scorers')) return options.t('roles.claimMultiple')
     if (message.includes('not possible')) return options.t('roles.claimFailed')
+    const outside = /within (\d+) metres/i.exec(message)
+    if (outside) return options.t('roles.location.tooFar', { distance: Number(outside[1]) })
+    if (message.includes('location is unavailable')) return options.t('roles.location.unavailable')
     return message
   }
 
-  async function startScheduleSession(game: ScheduleGame, side: 'home' | 'away') {
-    options.error.value = ''
-    try {
-      const joined = await openScheduleSession(game.id, scheduleGameState(game), options.displayName.value)
-      await transferMatchScorer(joined.link.matchId)
-      options.emit('join', joined.link.matchId, trackedSide(game) ?? side, game)
-      await options.refresh()
-    } catch (reason) {
-      reportError('Failed to open the scheduled session.', reason)
-      options.error.value = claimMessage(reason)
-    }
+  async function scorerLocation() {
+    const policy = await loadMatchLocationPolicy()
+    return policy.enabled ? await requestMatchLocation() : undefined
   }
 
   async function tapGame(game: ScheduleGame) {
@@ -108,12 +120,14 @@ export function useScheduleSessionActions(options: Options) {
       const joined = await joinMatchSession(session.id, options.displayName.value)
       const info = await loadMatchScorers(session.id)
       if (!info.scorerId) roleGame.value = { game, sessionId: session.id }
-      else if (info.scorerId === joined.link.trackerId)
+      else if (info.scorerId === joined.link.trackerId) {
+        const location = await scorerLocation()
+        await transferMatchScorer(session.id, location)
         options.emit('join', session.id, trackedSide(game) ?? 'home', game)
-      else options.emit('view', session.id)
+      } else options.emit('view', session.id)
     } catch (reason) {
       reportError('Failed to open the game.', reason)
-      options.error.value = errorMessage(reason)
+      options.error.value = claimMessage(reason)
     } finally {
       checking.value = false
     }
@@ -145,12 +159,20 @@ export function useScheduleSessionActions(options: Options) {
     if (!target || roleBusy.value) return
     roleBusy.value = true
     try {
+      const location = await scorerLocation()
       if (target.sessionId) {
-        await transferMatchScorer(target.sessionId)
+        await transferMatchScorer(target.sessionId, location)
         trackUsage('feature_used', { screen: 'schedule', action: 'join_as_scorer' })
         options.emit('join', target.sessionId, trackedSide(target.game) ?? side, target.game)
       } else {
-        await startScheduleSession(target.game, side)
+        const joined = await openScheduleSession(
+          target.game.id,
+          scheduleGameState(target.game),
+          options.displayName.value,
+        )
+        await transferMatchScorer(joined.link.matchId, location)
+        options.emit('join', joined.link.matchId, trackedSide(target.game) ?? side, target.game)
+        await options.refresh()
         trackUsage('feature_used', { screen: 'schedule', action: 'join_as_scorer' })
       }
     } catch (reason) {
@@ -166,6 +188,7 @@ export function useScheduleSessionActions(options: Options) {
     roleGame,
     roleBusy,
     checking,
+    roleLocationRequired,
     trackedSide,
     tapGame,
     chooseViewer,

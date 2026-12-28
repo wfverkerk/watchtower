@@ -475,6 +475,14 @@ export const plMessages = {
     checking: 'Sprawdzanie meczu…',
     claimFailed: 'Nie możesz zostać protokolantem. Ktoś inny mógł być pierwszy.',
     claimMultiple: 'Ten mecz ma już zapisy od kilku protokolantów. Możesz tylko obserwować.',
+    location: {
+      requirement:
+        'Zapisywanie jest dostępne tylko w miejscu meczu. Przeglądarka poprosi o zgodę na sprawdzenie lokalizacji.',
+      unavailable: 'Nie można ustalić Twojej aktualnej lokalizacji. Zapisywanie jest niedostępne.',
+      denied: 'Odmówiono dostępu do lokalizacji. Zezwól na dostęp, aby zapisywać mecz.',
+      timeout: 'Ustalanie lokalizacji trwało zbyt długo. Spróbuj ponownie.',
+      tooFar: 'Aby zapisywać mecz, musisz być w odległości do {distance} metrów od miejsca meczu.',
+    },
     viewing: 'Obserwujesz mecz',
     scorerIs: 'Protokolant: {name}',
     noScorer: 'Nie ma jeszcze protokolanta.',

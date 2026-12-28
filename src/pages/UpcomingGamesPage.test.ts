@@ -7,7 +7,16 @@ import { joinMatchSession, listMatchSessions, openScheduleSession, transferMatch
 import { loadMatchScorers } from '../services/statistics'
 import { loadSchedule } from '../services/zoebasSchedule'
 import { scheduleTabStorageKey, saveScheduleTab } from '../services/scheduleTab'
+import { loadMatchLocationPolicy, requestMatchLocation } from '../services/matchLocation'
 
+vi.mock('../services/matchLocation', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../services/matchLocation')>()
+  return {
+    ...original,
+    loadMatchLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
+    requestMatchLocation: vi.fn(async () => ({ latitude: 52.1, longitude: 4.3 })),
+  }
+})
 vi.mock('../services/sharedMatch', () => ({
   listMatchSessions: vi.fn(async () => [
     {
@@ -399,7 +408,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() =>
       expect(join).toHaveBeenCalledWith('match', 'away', expect.objectContaining({ id: 'game-a' })),
     )
-    expect(transferMatchScorer).toHaveBeenCalledWith('match')
+    expect(transferMatchScorer).toHaveBeenCalledWith('match', { latitude: 52.1, longitude: 4.3 })
   })
 
   it('automatically records the Zoebas side when Zoebas plays away', async () => {
@@ -529,6 +538,70 @@ describe('upcoming sessions', () => {
     expect(join).not.toHaveBeenCalled()
   })
 
+  it('does not make someone the scorer when location access is denied', async () => {
+    vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null))
+    vi.mocked(requestMatchLocation).mockRejectedValueOnce(
+      new (await import('../services/matchLocation')).MatchLocationError('denied'),
+    )
+    const join = vi.fn()
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+          onJoin: join,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.role-options')).not.toBeNull())
+    document.querySelectorAll<HTMLButtonElement>('.role-option')[0].click()
+    await vi.waitFor(() => expect(document.querySelector('.join-side-picker')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.join-side-option')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.disabled).toBe(false),
+    )
+    document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain('geweigerd'))
+    expect(transferMatchScorer).not.toHaveBeenCalled()
+    expect(join).not.toHaveBeenCalled()
+  })
+
+  it('does not request a browser location when the admin restriction is disabled', async () => {
+    vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null))
+    vi.mocked(loadMatchLocationPolicy)
+      .mockResolvedValueOnce({ enabled: false, maxDistanceMetres: 250 })
+      .mockResolvedValueOnce({ enabled: false, maxDistanceMetres: 250 })
+    const join = vi.fn()
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+          onJoin: join,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.role-options')).not.toBeNull())
+    document.querySelectorAll<HTMLButtonElement>('.role-option')[0].click()
+    await vi.waitFor(() => expect(document.querySelector('.join-side-picker')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.join-side-option')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.disabled).toBe(false),
+    )
+    document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
+    await vi.waitFor(() => expect(join).toHaveBeenCalled())
+    expect(requestMatchLocation).not.toHaveBeenCalled()
+    expect(transferMatchScorer).toHaveBeenCalledWith('match', undefined)
+  })
+
   it('lets you watch a game nobody has started yet: the session opens without a scorer', async () => {
     const now = new Date()
     const pad = (value: number) => String(value).padStart(2, '0')
@@ -617,7 +690,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() =>
       expect(join).toHaveBeenCalledWith('new-match', 'home', expect.objectContaining({ id: 'game-b' })),
     )
-    expect(transferMatchScorer).toHaveBeenCalledWith('new-match')
+    expect(transferMatchScorer).toHaveBeenCalledWith('new-match', { latitude: 52.1, longitude: 4.3 })
     expect(openScheduleSession).toHaveBeenCalledWith(
       'game-b',
       expect.objectContaining({

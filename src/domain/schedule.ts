@@ -11,6 +11,8 @@ export type ScheduleGame = {
   awayScore: number | null
   status: string
   venue: string
+  latitude?: number | null
+  longitude?: number | null
   hasStats?: boolean
   homeClub?: string | null
   awayClub?: string | null

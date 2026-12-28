@@ -477,6 +477,13 @@ export const csMessages = {
     checking: 'Kontrola zápasu…',
     claimFailed: 'Zapisovatelem se nelze stát. Možná vás někdo předběhl.',
     claimMultiple: 'Tento zápas už má záznamy od více zapisovatelů. Můžete jej pouze sledovat.',
+    location: {
+      requirement: 'Zapisovat lze pouze na místě zápasu. Prohlížeč požádá o povolení zkontrolovat vaši polohu.',
+      unavailable: 'Vaši aktuální polohu nelze určit. Zapisování není dostupné.',
+      denied: 'Přístup k poloze byl odepřen. Povolte jej, abyste mohli zapisovat.',
+      timeout: 'Zjišťování polohy trvalo příliš dlouho. Zkuste to znovu.',
+      tooFar: 'Pro zapisování musíte být do {distance} metrů od místa zápasu.',
+    },
     viewing: 'Sledujete zápas',
     scorerIs: 'Zapisovatel: {name}',
     noScorer: 'Zatím není žádný zapisovatel.',
