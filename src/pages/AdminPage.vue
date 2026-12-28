@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   closeAdminMatch,
+  loadAdminClubChanges,
   loadAdminClubs,
   loadAdminLocationPolicy,
   loadAdminMatches,
@@ -11,6 +12,7 @@ import {
   saveAdminUserDefaults,
   updateAdminClub,
   type AdminClub,
+  type AdminClubChanges,
   type AdminMatch,
 } from '../services/admin'
 import { errorMessage } from '../domain/guards'
@@ -28,6 +30,7 @@ const password = ref('')
 const authenticated = ref(false)
 const matches = ref<AdminMatch[]>([])
 const clubs = ref<AdminClub[]>([])
+const clubChanges = ref<AdminClubChanges | null>(null)
 const clubDrafts = ref<Record<string, string>>({})
 const clubQuery = ref('')
 const onlyPrettyNames = ref(false)
@@ -255,6 +258,7 @@ async function signIn() {
     )
     authenticated.value = true
     await loadLocationPolicy()
+    await loadClubChanges()
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -281,6 +285,7 @@ async function refresh() {
       loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
     )
     await loadLocationPolicy()
+    await loadClubChanges()
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -302,6 +307,15 @@ async function loadLocationPolicy() {
     defaultExpertMode.value = defaults.expertMode
   } catch (reason) {
     error.value = `Wedstrijden zijn geladen, maar instellingen niet: ${errorMessage(reason)}`
+  }
+}
+
+async function loadClubChanges() {
+  try {
+    clubChanges.value = await loadAdminClubChanges(password.value)
+  } catch (reason) {
+    clubChanges.value = null
+    error.value = `Clubcatalogus is geladen, maar clubwijzigingen niet: ${errorMessage(reason)}`
   }
 }
 
@@ -619,6 +633,67 @@ function signOut() {
             Voor nieuwe clubs wordt een voorstel getoond zonder “BC”. Laat het veld leeg om de volledige naam te
             gebruiken.
           </p>
+          <section class="admin-club-changes mb-4 rounded-[10px] border border-line bg-page p-3">
+            <div class="flex items-baseline justify-between gap-3">
+              <div>
+                <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Seizoenswijzigingen</p>
+                <h3 class="mt-0.5 font-display text-base">Clubs die aandacht nodig hebben</h3>
+              </div>
+              <span v-if="clubChanges" class="text-xs text-muted">{{ clubChanges.season }}</span>
+            </div>
+            <p v-if="!clubChanges" class="mt-2 mb-0 text-xs text-muted">Clubwijzigingen zijn nog niet beschikbaar.</p>
+            <div v-else class="mt-3 grid grid-cols-2 gap-3 max-[35rem]:grid-cols-1">
+              <div class="rounded-lg border border-line bg-panel p-3">
+                <h4 class="m-0 text-sm">Nieuw in het seizoen</h4>
+                <p class="mt-1 mb-0 text-xs text-muted">Nog niet opgenomen in de clubcatalogus.</p>
+                <ul v-if="clubChanges.added.length" class="mt-2 grid list-none gap-1.5 p-0">
+                  <li
+                    v-for="club in clubChanges.added"
+                    :key="club.name"
+                    class="flex items-center gap-2 rounded-lg bg-page p-2 text-xs"
+                  >
+                    <img
+                      v-if="club.sourceLogoUrl"
+                      class="size-8 flex-none rounded object-contain"
+                      :src="club.sourceLogoUrl"
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span
+                      v-else
+                      class="grid size-8 flex-none place-items-center rounded bg-line text-[.625rem] font-bold text-muted"
+                      aria-hidden="true"
+                      >?</span
+                    >
+                    <strong class="min-w-0 flex-1">{{ club.name }}</strong>
+                    <span class="text-muted">{{ club.sourceLogoUrl ? 'FOYS-logo' : 'Logo nodig' }}</span>
+                  </li>
+                </ul>
+                <p v-else class="mt-2 mb-0 text-xs text-muted">Geen nieuwe clubs gevonden.</p>
+              </div>
+              <div class="rounded-lg border border-line bg-panel p-3">
+                <h4 class="m-0 text-sm">Niet in huidig seizoen</h4>
+                <p class="mt-1 mb-0 text-xs text-muted">Aanwezig in de catalogus, maar niet meer in het programma.</p>
+                <ul v-if="clubChanges.missingThisSeason.length" class="mt-2 grid list-none gap-1.5 p-0">
+                  <li
+                    v-for="club in clubChanges.missingThisSeason"
+                    :key="club.name"
+                    class="flex items-center gap-2 rounded-lg bg-page p-2 text-xs"
+                  >
+                    <TeamLogo
+                      :name="club.name"
+                      :teams="[{ id: club.name, name: club.name, logoFile: club.logoFile }]"
+                      placeholder
+                      preview
+                    />
+                    <strong class="min-w-0 flex-1">{{ club.name }}</strong>
+                    <span class="text-muted">{{ club.logoFile ? 'Logo opgeslagen' : 'Geen logo' }}</span>
+                  </li>
+                </ul>
+                <p v-else class="mt-2 mb-0 text-xs text-muted">Alle catalogusclubs komen dit seizoen voor.</p>
+              </div>
+            </div>
+          </section>
           <div class="admin-clubs max-h-[32rem] overflow-y-auto rounded-[10px] border border-line">
             <div
               class="sticky top-0 z-10 grid grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_auto] gap-3 border-b border-line bg-panel px-3 py-2 text-[.625rem] font-bold text-muted max-[35rem]:hidden"
@@ -636,7 +711,7 @@ function signOut() {
               <div class="min-w-0">
                 <span class="mb-1 hidden text-[.625rem] font-bold text-muted max-[35rem]:block">Volledige naam</span>
                 <div class="flex min-w-0 items-center gap-2">
-                  <TeamLogo :name="club.name" :teams="clubLogos" placeholder />
+                  <TeamLogo :name="club.name" :teams="clubLogos" placeholder preview />
                   <strong class="block truncate" :title="club.name">{{ club.name }}</strong>
                 </div>
               </div>

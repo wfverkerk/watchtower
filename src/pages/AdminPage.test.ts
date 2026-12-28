@@ -4,6 +4,7 @@ import { createApp, type App } from 'vue'
 import AdminPage from './AdminPage.vue'
 import {
   closeAdminMatch,
+  loadAdminClubChanges,
   loadAdminClubs,
   loadAdminLocationPolicy,
   loadAdminMatches,
@@ -16,6 +17,11 @@ import {
 vi.mock('../services/admin', () => ({
   loadAdminMatches: vi.fn(),
   loadAdminClubs: vi.fn(),
+  loadAdminClubChanges: vi.fn(async () => ({
+    season: '2026/27',
+    added: [],
+    missingThisSeason: [],
+  })),
   closeAdminMatch: vi.fn(),
   updateAdminClub: vi.fn(),
   loadAdminLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
@@ -208,6 +214,7 @@ describe('admin page', () => {
       prettyName: 'Cangeroes',
       logoFile: 'CANGEROES.png',
     })
+
     app = createApp(AdminPage)
     app.mount(document.body.appendChild(document.createElement('div')))
 
@@ -239,6 +246,30 @@ describe('admin page', () => {
 
     await vi.waitFor(() => expect(updateAdminClub).toHaveBeenCalledWith('club-1', 'Cangeroes', 'correct-password'))
     await vi.waitFor(() => expect(document.body.textContent).toContain('is bijgewerkt.'))
+  })
+
+  it('shows clubs that were added to or are missing from the current season', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    vi.mocked(loadAdminClubChanges).mockResolvedValue({
+      season: '2026/27',
+      added: [{ name: 'Nieuwe Club', sourceLogoUrl: 'https://example.test/nieuw.png', logoFile: null }],
+      missingThisSeason: [{ name: 'Oude Club', sourceLogoUrl: null, logoFile: 'OUDE.png' }],
+    })
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-clubs')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-clubs')!.click()
+
+    await vi.waitFor(() => expect(document.querySelector('.admin-club-changes')).not.toBeNull())
+    expect(document.querySelector('.admin-club-changes')?.textContent).toContain('Nieuwe Club')
+    expect(document.querySelector('.admin-club-changes')?.textContent).toContain('Oude Club')
+    expect(document.querySelector('.admin-club-changes')?.textContent).toContain('FOYS-logo')
   })
 
   it('filters clubs with pretty names and resets one to the full name', async () => {
