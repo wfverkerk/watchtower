@@ -265,7 +265,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   DialogHeader: { eyebrow: 'Zoebas X12-1', title: 'Kies een speler' },
   EventOptionButton: { label: 'Geen assist', special: true },
   FavoriteTeamEditor: {
-    title: 'Mijn teams',
+    title: 'Favorieten',
     sections,
     selected: ['x12', 'u16'],
     allSelected: false,

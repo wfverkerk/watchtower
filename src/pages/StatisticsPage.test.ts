@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref, type App } from 'vue'
 import { createInitialGameState } from '../domain/game'
 import StatisticsPage from './StatisticsPage.vue'
+import { useFavoriteTeams } from '../composables/useFavoriteTeams'
+import { useTeamScope } from '../composables/useTeamScope'
 
 const api = vi.hoisted(() => ({
   loadStatisticsTeams: vi.fn(),
@@ -20,6 +22,8 @@ vi.mock('../services/serverScenario', () => ({ activeServerScenario: vi.fn(() =>
 let app: App | undefined
 beforeEach(() => {
   vi.resetAllMocks()
+  useFavoriteTeams().setFavorites(['Team'])
+  useTeamScope().selectScope('team:Team')
   api.loadStatisticsTeams.mockResolvedValue([{ id: 'team', name: 'Team', isCoach: false }])
   api.loadStatisticsRoster.mockResolvedValue([{ id: 'one', name: null, jerseyNumber: '12', isPrivate: true }])
   const game = createInitialGameState()
@@ -53,9 +57,64 @@ afterEach(() => {
   document.body.replaceChildren()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  useFavoriteTeams().setFavorites([])
+  useTeamScope().selectScope('all')
 })
 
 describe('statistics page', () => {
+  it('requires a team selection before showing statistics', async () => {
+    useTeamScope().selectScope('all')
+    app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Kies hierboven een team'))
+    expect(document.querySelector('.statistics-metrics')).toBeNull()
+    expect(api.loadStatisticsRoster).not.toHaveBeenCalled()
+  })
+
+  it('loads history and rosters for all favorite teams', async () => {
+    useFavoriteTeams().setFavorites(['Team A', 'Team B'])
+    useTeamScope().selectScope('mine')
+    api.loadStatisticsTeams.mockResolvedValue([
+      { id: 'team-a', name: 'Team A', isCoach: false },
+      { id: 'team-b', name: 'Team B', isCoach: false },
+    ])
+    api.loadStatisticsRoster.mockImplementation(async (teamId: string) => [
+      { id: `${teamId}-player`, name: teamId, jerseyNumber: teamId === 'team-a' ? '1' : '2', isPrivate: true },
+    ])
+    api.loadStatisticsHistory.mockImplementation(async (teamId: string) => {
+      const game = createInitialGameState()
+      game.teams[0].name = teamId === 'team-a' ? 'Team A' : 'Team B'
+      game.players = [{ id: `${teamId}-player`, teamId: 'home', name: '', jerseyNumber: '1', isOnCourt: false }]
+      game.actions = [
+        { id: `${teamId}-action`, playerId: `${teamId}-player`, teamId: 'home', type: 'score', value: 2, createdAt: 1 },
+      ]
+      return [
+        {
+          id: `${teamId}-match`,
+          finishedAt: '2026-01-01T10:00:00Z',
+          trackerId: 'scorer',
+          snapshotUpdatedAt: '2026-01-01T10:00:00Z',
+          matchDate: '2026-01-01',
+          game,
+          links: {},
+          canEdit: true,
+          practice: false,
+        },
+      ]
+    })
+
+    app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(api.loadStatisticsHistory).toHaveBeenCalledTimes(2))
+    expect(api.loadStatisticsRoster).toHaveBeenCalledWith('team-a')
+    expect(api.loadStatisticsRoster).toHaveBeenCalledWith('team-b')
+    expect(document.body.textContent).toContain('team-a')
+    expect(document.body.textContent).toContain('team-b')
+    expect(document.querySelectorAll('select[aria-label^="Koppel speler"]')).toHaveLength(2)
+  })
+
   it('shows a private player by jersey and calculates game totals and trends', async () => {
     const backRequest = ref(0)
     const detailOpen = vi.fn()

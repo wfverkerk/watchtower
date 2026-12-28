@@ -18,6 +18,7 @@ export type StatisticsMatch = {
   links: Record<string, string>
   canEdit: boolean
   practice: boolean
+  statisticsTeamId?: string
 }
 export type CompletedMatchReport = {
   id: string

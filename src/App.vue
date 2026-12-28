@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import ScoringWorkspace from './features/match/ScoringWorkspace.vue'
 import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
 import UserProfileDialog from './features/profile/UserProfileDialog.vue'
+import TeamScopeSelector from './features/schedule/TeamScopeSelector.vue'
 import UpcomingGamesPage from './pages/UpcomingGamesPage.vue'
 import { getPeriodScores, isPracticeGame, type GameAction } from './domain/game'
 import type { TeamProfile } from './services/teamProfiles'
@@ -327,7 +328,10 @@ function saveRoster(profile: TeamProfile) {
           <path d="m14 5-7 7 7 7M7 12h11" />
         </svg>
       </AppIconButton>
-      <h1 v-if="statisticsOpen" class="topbar-statistics-title">{{ t('statistics.title') }}</h1>
+      <div v-if="statisticsOpen" class="topbar-statistics-title">
+        <h1 class="sr-only">{{ t('statistics.title') }}</h1>
+        <TeamScopeSelector />
+      </div>
       <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
         <span
           v-if="!teamSetupOpen && !homeOpen"
