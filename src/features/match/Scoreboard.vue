@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../i18n/useLocale'
 import type { Team } from '../../domain/game'
 import { regulationPeriods } from '../../domain/gameClock'
+import AppIconButton from '../../ui/AppIconButton.vue'
 import TeamScore from './TeamScore.vue'
 
 const { t, formatPeriod } = useLocale()
@@ -118,16 +119,16 @@ function finishMatch() {
     :class="{ 'scoreboard-pregame': !gameStarted && !matchFinished && !readOnly }"
     :aria-label="t('scoreboard.label')"
   >
-    <button
+    <AppIconButton
       v-if="backLabel"
       class="scoreboard-back-button"
-      type="button"
+      :variant="mockupLabels ? 'scoring' : 'secondary'"
       :aria-label="backLabel"
       :title="backLabel"
       @click="emit('back')"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h11" /></svg>
-    </button>
+    </AppIconButton>
     <TeamScore
       :team="teams[0]"
       side="home"

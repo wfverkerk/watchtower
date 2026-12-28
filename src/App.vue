@@ -174,6 +174,7 @@ const {
     game.teams.map((team, index) => ({
       id: team.id,
       name: team.name,
+      ...(team.club || team.zoebas ? { club: team.club ?? 'Zoebas' } : {}),
       points: scores.value[index]?.points ?? 0,
     })),
   openTeamSetup,

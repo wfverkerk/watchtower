@@ -5,7 +5,7 @@ import type { UserProfile } from '../services/userProfile'
 import { trackUsage } from '../services/usageAnalytics'
 
 type ScheduleView = 'upcoming' | 'history'
-type ThankYouTeams = { teams: { id: string; name: string; points: number }[]; practice: boolean }
+type ThankYouTeams = { teams: { id: string; name: string; club?: string; points: number }[]; practice: boolean }
 
 interface AppNavigationOptions {
   userProfile: Readonly<Ref<UserProfile | null>>

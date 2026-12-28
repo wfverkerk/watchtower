@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, ref } from 'vue'
 import { useLocale } from '../../i18n/useLocale'
 import type { EventFlowStep } from '../../domain/eventFlow'
 import type { MatchTimelineEvent } from '../../domain/matchTimeline'
+import AppIconButton from '../../ui/AppIconButton.vue'
 import type {
   FoulType,
   GameAction,
@@ -107,17 +108,27 @@ function playerJerseyNumber(playerId: string) {
 <template>
   <p v-if="localScoreNotice" class="statistics-hint">{{ t('sessions.localScoreNotice') }}</p>
   <div class="content-grid" :class="{ 'timeline-hidden': !timelineVisible }">
-    <button
+    <AppIconButton
       class="timeline-toggle"
-      type="button"
+      variant="scoring"
       :aria-controls="'game-timeline-panel'"
       :aria-expanded="timelineVisible"
       :aria-label="t(timelineVisible ? 'activity.hideTimeline' : 'activity.showTimeline')"
       :title="t(timelineVisible ? 'activity.hideTimeline' : 'activity.showTimeline')"
       @click="timelineVisible = !timelineVisible"
     >
-      <span aria-hidden="true">{{ timelineVisible ? '›' : '‹' }}</span>
-    </button>
+      <svg class="timeline-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <template v-if="!timelineVisible">
+          <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+          <circle cx="12" cy="12" r="2.5" />
+        </template>
+        <template v-else>
+          <path
+            d="m3 3 18 18M10.6 6.2A11.2 11.2 0 0 1 12 6c6 0 9.5 6 9.5 6a16.8 16.8 0 0 1-2.1 2.6M6.1 7.1C3.8 8.8 2.5 12 2.5 12s3.5 6 9.5 6c1.6 0 3-.4 4.2-1"
+          />
+        </template>
+      </svg>
+    </AppIconButton>
     <div class="scoring-main">
       <div
         class="game-header"

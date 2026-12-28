@@ -2,7 +2,7 @@
 withDefaults(
   defineProps<{
     type?: 'button' | 'submit' | 'reset'
-    variant?: 'primary' | 'secondary'
+    variant?: 'primary' | 'secondary' | 'scoring'
   }>(),
   {
     type: 'button',
@@ -18,7 +18,9 @@ withDefaults(
     :class="
       variant === 'primary'
         ? 'border-orange bg-orange text-white'
-        : 'border-line bg-transparent text-muted hover:text-ink'
+        : variant === 'scoring'
+          ? 'scoring-icon-action border-[#6f627d] bg-[#34272f] text-ink-soft'
+          : 'border-line bg-transparent text-muted hover:text-ink'
     "
   >
     <slot />
