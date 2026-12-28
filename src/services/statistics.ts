@@ -238,6 +238,7 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
       !Array.isArray(item.snapshot.teams) ||
       !Array.isArray(item.snapshot.players) ||
       !Array.isArray(item.snapshot.actions) ||
+      !(item.snapshot.timeline === undefined || Array.isArray(item.snapshot.timeline)) ||
       !(item.snapshot.matchDate === null || typeof item.snapshot.matchDate === 'string')
     ) {
       throw new Error('Invalid statistics match.')
@@ -249,9 +250,10 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
         return { ...team, color: '#000000', ...(typeof club === 'string' ? { club } : {}) }
       }),
       players: item.snapshot.players.map((player: unknown) =>
-        isRecord(player) ? { ...player, name: '', isOnCourt: false } : player,
+        isRecord(player) ? { ...player, name: '', isOnCourt: player.isOnCourt === true } : player,
       ),
       actions: item.snapshot.actions,
+      ...(item.snapshot.timeline === undefined ? {} : { timeline: item.snapshot.timeline }),
       gameStarted: false,
     })
     game.actions = enrichOfficialActions(

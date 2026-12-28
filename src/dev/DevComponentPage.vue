@@ -152,8 +152,13 @@ const stats = {
   steals: 1,
   blocks: 1,
   fouls: 2,
+  madeShots: 6,
   missedShots: 3,
   personalFouls: 2,
+  fieldGoals: { made: 6, attempted: 9 },
+  twoPointers: { made: 5, attempted: 7 },
+  threePointers: { made: 1, attempted: 2 },
+  freeThrows: { made: 1, attempted: 2 },
 }
 const teamStats = [
   {
@@ -381,7 +386,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   PlayerStatisticsCard: {
     roster,
-    summaries: [{ player: roster[0]!, games: 1, totals: stats }],
+    summaries: [{ player: roster[0]!, games: 1, totals: stats, plusMinus: 8 }],
     matchCount: 1,
     selectedPlayerId: roster[0]!.id,
     selectedPlayer: roster[0],

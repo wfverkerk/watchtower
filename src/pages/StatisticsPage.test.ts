@@ -63,7 +63,9 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     expect(document.body.textContent).toContain('Iedereen kan de statistieken van elk team bekijken.')
-    const playerButton = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('#12'))!
+    expect(document.body.textContent).toContain('FGM')
+    expect(document.body.textContent).toContain('OREB')
+    const playerButton = document.querySelector<HTMLButtonElement>('.report-player-select')!
     playerButton.click()
     await nextTick()
     expect(document.body.textContent?.replace(/\s+/g, ' ')).toContain('#12 · Totaal · 1 wedstrijden')
@@ -98,7 +100,7 @@ describe('statistics page', () => {
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
-    const playerButton = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('#12'))!
+    const playerButton = document.querySelector<HTMLButtonElement>('.report-player-select')!
     playerButton.click()
     await nextTick()
     const perMatch = [...document.querySelectorAll('article')].map((item) => item.textContent)
@@ -165,8 +167,8 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     const row = document.querySelector('tbody tr')!
-    expect(row.textContent).toContain('1 wedstrijden')
-    expect(row.querySelectorAll('td')[0]?.textContent?.trim()).toBe('2')
+    expect(row.querySelectorAll('td')[17]?.textContent?.trim()).toBe('2')
+    expect(document.body.textContent).toContain('1 wedstrijden')
     const playerButton = row.querySelector('button')!
     playerButton.click()
     await nextTick()

@@ -202,6 +202,28 @@ export function calculatePlayerPlusMinus(game: GameState, playerId: string) {
   return plusMinus
 }
 
+export function sumPlayerBoxScores(items: PlayerBoxScore[]) {
+  const total: PlayerBoxScore = {
+    ...calculatePlayerBoxScore([], ''),
+    offensiveRebounds: 0,
+    defensiveRebounds: 0,
+    fieldGoals: { made: 0, attempted: 0 },
+    twoPointers: { made: 0, attempted: 0 },
+    threePointers: { made: 0, attempted: 0 },
+    freeThrows: { made: 0, attempted: 0 },
+  }
+  for (const item of items) {
+    for (const key of statKeys) total[key] += item[key]
+    total.offensiveRebounds += item.offensiveRebounds
+    total.defensiveRebounds += item.defensiveRebounds
+    for (const key of ['fieldGoals', 'twoPointers', 'threePointers', 'freeThrows'] as const) {
+      total[key].made += item[key].made
+      total[key].attempted += item[key].attempted
+    }
+  }
+  return total
+}
+
 export function matchPlayerId(match: Pick<StatisticsMatch, 'links'>, localId: string, roster: StatisticsPlayer[]) {
   const explicit = match.links[localId]
   if (explicit) return explicit

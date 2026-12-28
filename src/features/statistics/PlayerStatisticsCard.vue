@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { statKeys, type PlayerStats } from '../../domain/statistics'
+import { statKeys, type PlayerBoxScore, type PlayerStats } from '../../domain/statistics'
 import type { StatisticsMatch, StatisticsPlayer } from '../../services/statistics'
 import { useLocale } from '../../i18n/useLocale'
 import AppButton from '../../ui/AppButton.vue'
 import AppCard from '../../ui/AppCard.vue'
+import { computed } from 'vue'
+import BoxScoreTable from './BoxScoreTable.vue'
 import StatisticsMetricGrid from './StatisticsMetricGrid.vue'
 
 type GameStats = { match: StatisticsMatch; stats: PlayerStats }
 type PlayerSummary = {
   player: StatisticsPlayer
   games: number
-  totals: PlayerStats
+  totals: PlayerBoxScore
+  plusMinus: number | null
 }
 
-defineProps<{
+const props = defineProps<{
   roster: StatisticsPlayer[]
   summaries: PlayerSummary[]
   matchCount: number
@@ -30,6 +33,15 @@ const emit = defineEmits<{
   openMatch: [match: StatisticsMatch, localPlayerId: string]
 }>()
 const { t } = useLocale()
+const boxScoreRows = computed(() =>
+  props.summaries.map((summary) => ({
+    id: summary.player.id,
+    name: summary.player.name || t('app.defaultPlayer', { number: summary.player.jerseyNumber || '—' }),
+    jerseyNumber: summary.player.jerseyNumber,
+    stats: summary.totals,
+    plusMinus: summary.plusMinus,
+  })),
+)
 
 function playerLabel(player: StatisticsPlayer, display: (player: StatisticsPlayer) => string) {
   return player.name ? `${display(player)} · #${player.jerseyNumber}` : display(player)
@@ -40,46 +52,14 @@ function playerLabel(player: StatisticsPlayer, display: (player: StatisticsPlaye
   <AppCard :title="t('statistics.players')">
     <p v-if="!roster.length" class="statistics-hint">{{ t('statistics.emptyRoster') }}</p>
     <template v-else>
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold">{{ t('statistics.teamOverview') }}</h3>
-        <p class="statistics-hint">{{ t('statistics.officialGames', { count: matchCount }) }}</p>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-180 border-collapse text-left text-sm">
-          <thead>
-            <tr class="border-b border-line text-xs text-muted">
-              <th class="p-2">{{ t('statistics.player') }}</th>
-              <th v-for="key in statKeys" :key="key" class="p-2 text-right">
-                {{ t(`statistics.metric.${key}`) }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="summary in summaries"
-              :key="summary.player.id"
-              class="border-b border-line last:border-b-0"
-              :class="{ 'bg-page': selectedPlayerId === summary.player.id }"
-            >
-              <th class="p-2 font-normal">
-                <button
-                  class="text-left font-semibold text-orange underline-offset-4 hover:underline"
-                  type="button"
-                  @click="emit('update:selectedPlayerId', summary.player.id)"
-                >
-                  {{ playerLabel(summary.player, displayPlayer) }}
-                </button>
-                <span class="mt-0.5 block text-xs text-muted">
-                  {{ t('statistics.gamesPlayed', { count: summary.games }) }}
-                </span>
-              </th>
-              <td v-for="key in statKeys" :key="key" class="p-2 text-right tabular-nums">
-                {{ summary.totals[key] }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <BoxScoreTable
+        :title="t('statistics.teamOverview')"
+        :meta="t('statistics.officialGames', { count: matchCount })"
+        :rows="boxScoreRows"
+        :selected-id="selectedPlayerId"
+        :info-label="t('report.statisticsAccuracyHint')"
+        @select="emit('update:selectedPlayerId', $event)"
+      />
     </template>
     <template v-if="selectedPlayer">
       <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">

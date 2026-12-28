@@ -253,8 +253,15 @@
   .statistics-page,
   .sessions-page {
     @apply [display:grid];
+    @apply [width:100%];
+    @apply [min-width:0];
+    @apply [max-width:100%];
     @apply [gap:1rem];
     @apply [padding-bottom:2rem];
+  }
+  .statistics-page > * {
+    @apply [min-width:0];
+    @apply [max-width:100%];
   }
   .statistics-card {
     @apply [padding:1.25rem];
@@ -601,33 +608,48 @@
     @apply [color:#fff];
     @apply [background:#356b5f];
   }
-  .report-table-wrap {
-    @apply [overflow-x:auto];
-    @apply [overflow-y:hidden];
+  .report-box-score-shell {
+    @apply [width:100%];
+    @apply [min-width:0];
+    @apply [max-width:100%];
     @apply [border:1px_solid_var(--line)];
     @apply [border-radius:12px];
     @apply [background:var(--panel)];
     @apply [box-shadow:0_4px_18px_#172c2912];
+    @apply [overflow:clip];
+  }
+  .report-table-wrap {
+    @apply [width:100%];
+    @apply [min-width:0];
+    @apply [max-width:100%];
+    @apply [overflow-x:auto];
+    @apply [overflow-y:hidden];
+    @apply [border:0];
+    @apply [border-radius:0_0_12px_12px];
+    @apply [background:var(--panel)];
   }
   .report-table-wrap.can-scroll-right {
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent 100%);
     mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent 100%);
   }
   .report-box-score-heading {
+    @apply [display:flex];
+    @apply [align-items:center];
     @apply [position:sticky];
     @apply [z-index:5];
     @apply [top:0];
-    @apply [margin-bottom:-1px];
     @apply [padding:0.8125rem_1rem];
-    @apply [border:1px_solid_var(--line)];
-    @apply [border-radius:12px_12px_0_0];
+    @apply [border-bottom:1px_solid_var(--line)];
     @apply [color:var(--ink)];
     @apply [background:var(--panel)];
     @apply [font-size:1rem];
     @apply [font-weight:700];
   }
-  .report-box-score-heading + .report-table-wrap {
-    @apply [border-radius:0_0_12px_12px];
+  .report-box-score-heading > small {
+    @apply [margin-left:auto];
+    @apply [color:var(--muted)];
+    @apply [font-size:0.75rem];
+    @apply [font-weight:400];
   }
   .report-box-score {
     @apply [width:100%];
@@ -668,6 +690,7 @@
     @apply [box-shadow:0_6px_10px_-10px_#000000cc];
     @apply [font-size:0.6875rem];
     @apply [letter-spacing:.04em];
+    @apply [border-top:0];
   }
   .report-box-score th:first-child,
   .report-box-score td:first-child {

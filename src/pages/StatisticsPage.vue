@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { reportError } from '../services/logger'
-import PageHeader from '../ui/PageHeader.vue'
-import AppButton from '../ui/AppButton.vue'
 import AppNotice from '../ui/AppNotice.vue'
 import TeamSelectionCard from '../features/statistics/TeamSelectionCard.vue'
 import CurrentMatchCard from '../features/statistics/CurrentMatchCard.vue'
@@ -10,7 +8,14 @@ import StatisticsHistoryCard from '../features/statistics/StatisticsHistoryCard.
 import MatchStatisticsPage from './MatchStatisticsPage.vue'
 import { errorMessage } from '../domain/guards'
 import { computed, onMounted, ref, watch } from 'vue'
-import { matchPlayerId, playerMatchStats, sumPlayerStats } from '../domain/statistics'
+import {
+  calculatePlayerBoxScore,
+  calculatePlayerPlusMinus,
+  matchPlayerId,
+  playerMatchStats,
+  sumPlayerBoxScores,
+  sumPlayerStats,
+} from '../domain/statistics'
 import { fullTeamName } from '../domain/game'
 import { useLocale } from '../i18n/useLocale'
 import type { MatchLink } from '../services/matchEventLog'
@@ -33,8 +38,12 @@ import {
   type StatisticsTeam,
 } from '../services/statistics'
 
-const props = defineProps<{ matchLink: MatchLink | null; syncStatus: string; currentTeamId?: string }>()
-const emit = defineEmits<{ close: []; finished: []; 'match-completed': [] }>()
+const props = defineProps<{
+  matchLink: MatchLink | null
+  syncStatus: string
+  currentTeamId?: string
+}>()
+const emit = defineEmits<{ finished: []; 'match-completed': [] }>()
 const { t } = useLocale()
 const teams = ref<StatisticsTeam[]>([])
 const teamId = ref('')
@@ -64,10 +73,26 @@ const totals = computed(() => sumPlayerStats(playerGames.value.map((item) => ite
 const summaries = computed(() =>
   roster.value.map((player) => {
     const games = officialHistory.value.flatMap((match) => {
-      const stats = playerMatchStats(match, player.id, roster.value)
-      return stats ? [stats] : []
+      const localPlayer = match.game.players.find(
+        (item) => item.teamId === match.game.teams[0].id && matchPlayerId(match, item.id, roster.value) === player.id,
+      )
+      if (!localPlayer) return []
+      return [
+        {
+          stats: calculatePlayerBoxScore(match.game.actions, localPlayer.id),
+          plusMinus: calculatePlayerPlusMinus(match.game, localPlayer.id),
+        },
+      ]
     })
-    return { player, games: games.length, totals: sumPlayerStats(games) }
+    return {
+      player,
+      games: games.length,
+      totals: sumPlayerBoxScores(games.map((game) => game.stats)),
+      plusMinus:
+        games.length && games.every((game) => game.plusMinus !== null)
+          ? games.reduce((sum, game) => sum + game.plusMinus!, 0)
+          : null,
+    }
   }),
 )
 const editableMatches = computed(() => history.value.filter((match) => match.canEdit))
@@ -266,9 +291,6 @@ function openMatch(match: StatisticsMatch, localPlayerId: string) {
     v-else
     class="statistics-page [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-2 [&_select]:text-ink"
   >
-    <PageHeader :eyebrow="t('statistics.eyebrow')" :title="t('statistics.title')">
-      <AppButton @click="emit('close')">{{ t('statistics.back') }}</AppButton>
-    </PageHeader>
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <p v-if="busy" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>
     <TeamSelectionCard :busy="busy" :teams="teams" :team-id="teamId" @update:team-id="teamId = $event" />

@@ -350,7 +350,6 @@ function saveRoster(profile: TeamProfile) {
       :match-link="matchLink"
       :sync-status="matchSyncStatus"
       :current-team-id="game.catalogTeamId"
-      @close="statisticsOpen = false"
       @finished="markMatchFinished"
       @match-completed="showThankYou(false)"
     />
