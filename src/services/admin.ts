@@ -1,4 +1,5 @@
 import { getSupabaseClient } from './supabaseClient'
+import { parseUsageDashboard, type UsageDashboard } from './usageDashboard'
 
 type AdminTeam = {
   id: string
@@ -136,6 +137,10 @@ export async function loadAdminMatches(password: string): Promise<AdminMatch[]> 
 
 export async function closeAdminMatch(matchId: string, password: string) {
   await invokeAdminFunction({ action: 'close', matchId, password })
+}
+
+export async function loadAdminUsageDashboard(password: string, days = 30): Promise<UsageDashboard> {
+  return parseUsageDashboard(await invokeAdminFunction({ action: 'usage-dashboard', password, days }))
 }
 
 export async function loadAdminLocationPolicy(password: string): Promise<AdminLocationPolicy> {

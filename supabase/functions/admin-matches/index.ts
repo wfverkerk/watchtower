@@ -9,6 +9,7 @@ type AdminRequest = {
   enabled?: unknown
   maxDistanceMetres?: unknown
   expertMode?: unknown
+  days?: unknown
 }
 
 type MatchRow = {
@@ -152,6 +153,16 @@ Deno.serve(async (request) => {
       .upsert({ key: 'user_defaults', value, updated_at: new Date().toISOString() })
     if (error) return jsonResponse({ error: error.message }, 500)
     return jsonResponse(value)
+  }
+
+  if (body.action === 'usage-dashboard') {
+    const days =
+      typeof body.days === 'number' && Number.isInteger(body.days) && body.days >= 1 && body.days <= 90
+        ? body.days
+        : 30
+    const { data, error } = await supabase.rpc('product_usage_dashboard', { p_days: days })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data)
   }
 
   if (body.action === 'list') {

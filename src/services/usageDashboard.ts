@@ -29,6 +29,10 @@ function metrics(value: unknown): UsageMetric[] {
 
 export async function loadUsageDashboard(days = 30): Promise<UsageDashboard> {
   const value = await rpc('product_usage_dashboard', { p_days: days })
+  return parseUsageDashboard(value)
+}
+
+export function parseUsageDashboard(value: unknown): UsageDashboard {
   if (
     !isRecord(value) ||
     typeof value.days !== 'number' ||

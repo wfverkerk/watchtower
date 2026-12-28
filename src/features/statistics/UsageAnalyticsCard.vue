@@ -13,12 +13,15 @@ const error = ref('')
 const loading = ref(true)
 const days = ref(30)
 const { t } = useLocale()
+const props = defineProps<{
+  load?: (days: number) => Promise<UsageDashboard>
+}>()
 
 async function refresh() {
   loading.value = true
   error.value = ''
   try {
-    dashboard.value = await loadUsageDashboard(days.value)
+    dashboard.value = await (props.load ?? loadUsageDashboard)(days.value)
     trackUsage('screen_view', { screen: 'usage_dashboard' })
   } catch (reason) {
     reportError('Failed to load product usage analytics.', reason)

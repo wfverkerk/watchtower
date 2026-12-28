@@ -7,6 +7,7 @@ import {
   loadAdminClubs,
   loadAdminLocationPolicy,
   loadAdminMatches,
+  loadAdminUsageDashboard,
   saveAdminLocationPolicy,
   saveAdminUserDefaults,
   updateAdminClub,
@@ -19,6 +20,16 @@ vi.mock('../services/admin', () => ({
   updateAdminClub: vi.fn(),
   loadAdminLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
   saveAdminLocationPolicy: vi.fn(async (_password, policy) => policy),
+  loadAdminUsageDashboard: vi.fn(async () => ({
+    days: 30,
+    eventCount: 12,
+    installationCount: 3,
+    sessionCount: 5,
+    topEvents: [],
+    topScreens: [],
+    topActions: [],
+    funnels: [],
+  })),
   loadAdminUserDefaults: vi.fn(async () => ({ expertMode: false })),
   saveAdminUserDefaults: vi.fn(async (_password, defaults) => defaults),
 }))
@@ -145,6 +156,23 @@ describe('admin page', () => {
     )
     expect(saveAdminUserDefaults).toHaveBeenCalledWith('correct-password', { expertMode: true })
     await vi.waitFor(() => expect(document.body.textContent).toContain('maximaal 250 meter'))
+  })
+
+  it('shows app usage analytics behind the admin password', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-usage')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-usage')!.click()
+
+    await vi.waitFor(() => expect(loadAdminUsageDashboard).toHaveBeenCalledWith('correct-password', 30))
+    expect(document.querySelector('.usage-analytics-card')?.textContent).toContain('12')
   })
 
   it('keeps the admin page visible when the settings endpoint is not deployed yet', async () => {

@@ -15,6 +15,7 @@ beforeAll(async () => {
   await db.exec(`
     create role anon;
     create role authenticated;
+    create role service_role;
     create schema auth;
     create table auth.users (id uuid primary key, is_anonymous boolean not null default false);
     create function auth.uid() returns uuid language sql stable as $$
@@ -76,6 +77,17 @@ describe('statistics database authorization', () => {
     expect(dashboard.sessionCount).toBe(1)
     expect(dashboard.topActions).toContainEqual({ key: 'continue', count: 1 })
     expect(dashboard.funnels[0].steps).toContainEqual(expect.objectContaining({ step: 'stepPlayers', drops: 1 }))
+    await db.exec('reset role;')
+  })
+
+  it('lets the service role read usage analytics for the admin panel', async () => {
+    await db.exec(
+      `reset role; set role service_role; select set_config('request.jwt.claims', '{"role":"service_role"}', false);`,
+    )
+    const dashboard = (
+      await db.query<{ dashboard: { eventCount: number } }>('select public.product_usage_dashboard(30) dashboard')
+    ).rows[0].dashboard
+    expect(dashboard.eventCount).toBeGreaterThanOrEqual(1)
     await db.exec('reset role;')
   })
 

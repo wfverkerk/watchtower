@@ -5,6 +5,7 @@ import {
   loadAdminClubs,
   loadAdminLocationPolicy,
   loadAdminMatches,
+  loadAdminUsageDashboard,
   loadAdminUserDefaults,
   saveAdminLocationPolicy,
   saveAdminUserDefaults,
@@ -18,8 +19,10 @@ import { suggestPrettyClubName } from '../services/opponentTeams'
 import { usePwaUpdates } from '../composables/usePwaUpdates'
 import TeamLogo from '../features/team-setup/TeamLogo.vue'
 import AppIconButton from '../ui/AppIconButton.vue'
+import UsageAnalyticsCard from '../features/statistics/UsageAnalyticsCard.vue'
+import type { UsageDashboard } from '../services/usageDashboard'
 
-type AdminTab = 'matches' | 'clubs' | 'settings' | 'permissions'
+type AdminTab = 'matches' | 'clubs' | 'usage' | 'settings' | 'permissions'
 
 const password = ref('')
 const authenticated = ref(false)
@@ -51,6 +54,7 @@ watch([updateAvailable, updateBlocked], ([available, blocked]) => {
 const adminTabs: { id: AdminTab; label: string }[] = [
   { id: 'matches', label: 'Wedstrijden' },
   { id: 'clubs', label: 'Clubnamen' },
+  { id: 'usage', label: 'Gebruik' },
   { id: 'settings', label: 'Instellingen' },
   { id: 'permissions', label: 'Rechten' },
 ]
@@ -316,6 +320,10 @@ async function closeMatch(match: AdminMatch) {
   } finally {
     closingId.value = ''
   }
+}
+
+function loadAdminUsage(days: number): Promise<UsageDashboard> {
+  return loadAdminUsageDashboard(password.value, days)
 }
 
 async function saveClub(club: AdminClub, prettyName = clubDrafts.value[club.id] ?? '') {
@@ -692,6 +700,10 @@ function signOut() {
               Geen clubs gevonden.
             </p>
           </div>
+        </section>
+
+        <section v-if="activeTab === 'usage'" id="admin-panel-usage" role="tabpanel" aria-labelledby="admin-tab-usage">
+          <UsageAnalyticsCard :load="loadAdminUsage" />
         </section>
 
         <section

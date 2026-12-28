@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   loadAdminLocationPolicy,
   loadAdminMatches,
+  loadAdminUsageDashboard,
   loadAdminUserDefaults,
   saveAdminLocationPolicy,
   saveAdminUserDefaults,
@@ -76,6 +77,27 @@ describe('admin match responses', () => {
         password: 'secret',
         expertMode: true,
       },
+    })
+  })
+
+  it('loads usage analytics for the admin period', async () => {
+    invoke.mockResolvedValue({
+      data: {
+        days: 7,
+        eventCount: 4,
+        installationCount: 2,
+        sessionCount: 3,
+        topEvents: [],
+        topScreens: [],
+        topActions: [],
+        funnels: [],
+      },
+      error: null,
+    })
+
+    await expect(loadAdminUsageDashboard('secret', 7)).resolves.toMatchObject({ days: 7, eventCount: 4 })
+    expect(invoke).toHaveBeenLastCalledWith('admin-matches', {
+      body: { action: 'usage-dashboard', password: 'secret', days: 7 },
     })
   })
 })
