@@ -54,7 +54,6 @@ onMounted(() => {
     .catch((reason) => reportError('Failed to load user defaults.', reason))
 })
 const StatisticsPage = defineAsyncComponent(() => import('./pages/StatisticsPage.vue'))
-const MatchStatisticsPage = defineAsyncComponent(() => import('./pages/MatchStatisticsPage.vue'))
 const PracticePage = defineAsyncComponent(() => import('./pages/PracticePage.vue'))
 const MatchViewerPage = defineAsyncComponent(() => import('./pages/MatchViewerPage.vue'))
 const pageError = ref('')
@@ -150,15 +149,12 @@ const {
   viewerMatchId,
   rosterEditing,
   statisticsOpen,
-  matchStatistics,
   practiceOpen,
   homeOpen,
-  scheduleView,
   practiceSetup,
   thankYou,
   openStatistics,
   openSchedule,
-  openMatchStatistics,
   openPracticePage,
   startPractice,
   cancelSetup,
@@ -193,7 +189,6 @@ watch(statisticsOpen, (open) => {
 const topbarBackVisible = computed(
   () =>
     statisticsDetailOpen.value ||
-    !!matchStatistics.value ||
     practiceOpen.value ||
     !!viewerMatchId.value ||
     rosterEditing.value ||
@@ -203,8 +198,6 @@ const topbarBackVisible = computed(
 function goBack() {
   if (statisticsDetailOpen.value && statisticsOpen.value) {
     statisticsBackRequest.value += 1
-  } else if (matchStatistics.value) {
-    matchStatistics.value = null
   } else if (practiceOpen.value) {
     practiceOpen.value = false
   } else if (viewerMatchId.value) {
@@ -299,7 +292,6 @@ function saveRoster(profile: TeamProfile) {
         !practiceOpen &&
         !statisticsOpen &&
         !viewerMatchId &&
-        !matchStatistics &&
         !teamSetupOpen &&
         !rosterEditing &&
         !userProfileOpen,
@@ -387,17 +379,14 @@ function saveRoster(profile: TeamProfile) {
       @reset="resetApp"
     />
 
-    <MatchStatisticsPage
-      v-if="matchStatistics && !userProfileOpen"
-      :game="matchStatistics.game"
-      :session="matchStatistics.session"
-    />
-
     <StatisticsPage
-      v-else-if="statisticsOpen && !userProfileOpen"
+      v-if="statisticsOpen && !userProfileOpen"
       :match-link="matchLink"
       :sync-status="matchSyncStatus"
       :current-team-id="game.catalogTeamId"
+      :configured="matchSyncConfigured"
+      :has-current-game="hasCurrentGame"
+      :current-match-id="matchLink?.matchId ?? null"
       :back-request="statisticsBackRequest"
       @finished="markMatchFinished"
       @match-completed="showThankYou(false)"
@@ -423,7 +412,6 @@ function saveRoster(profile: TeamProfile) {
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :practice-game="openPracticeGame"
-      :view="scheduleView"
       :display-name="userProfile.name"
       :profile-initial="userProfile.name.trim().charAt(0).toLocaleUpperCase() || '?'"
       :connection="connection"
@@ -431,7 +419,6 @@ function saveRoster(profile: TeamProfile) {
       :current-match-id="matchLink?.matchId ?? null"
       @resume="homeOpen = false"
       @join="joinSession"
-      @statistics="openMatchStatistics"
       @view="viewerMatchId = $event"
       @practice="openPracticePage"
       @settings="userProfileOpen = true"

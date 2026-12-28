@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { useLocale } from '../i18n/useLocale'
 
-type NavigationTab = 'upcoming' | 'history' | 'statistics'
-type ScheduleView = 'upcoming' | 'history'
+type NavigationTab = 'upcoming' | 'statistics'
 
 defineProps<{
   activeTab: NavigationTab
 }>()
 
 const emit = defineEmits<{
-  'open-schedule': [view: ScheduleView]
+  'open-schedule': []
   'open-statistics': []
 }>()
 
@@ -24,7 +23,7 @@ const { t } = useLocale()
         :class="{ 'is-active': activeTab === 'upcoming' }"
         type="button"
         :aria-current="activeTab === 'upcoming' ? 'page' : undefined"
-        @click="emit('open-schedule', 'upcoming')"
+        @click="emit('open-schedule')"
       >
         <span class="app-tab-bar-icon" aria-hidden="true">
           <!-- Basketball silhouette paths based on SVG Repo #71163, SVG Repo License. -->
@@ -56,18 +55,6 @@ const { t } = useLocale()
           </svg>
         </span>
         <span>{{ t('app.upcomingGamesTab') }}</span>
-      </button>
-      <button
-        class="app-tab-bar-item"
-        :class="{ 'is-active': activeTab === 'history' }"
-        type="button"
-        :aria-current="activeTab === 'history' ? 'page' : undefined"
-        @click="emit('open-schedule', 'history')"
-      >
-        <span class="app-tab-bar-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M4.9 5.9A9 9 0 1 1 3 12M3 5v4h4M12 7v5l3.2 2" /></svg>
-        </span>
-        <span>{{ t('app.historyTab') }}</span>
       </button>
       <button
         class="app-tab-bar-item"

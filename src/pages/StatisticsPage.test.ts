@@ -16,8 +16,23 @@ const api = vi.hoisted(() => ({
   linkStatisticsPlayer: vi.fn(),
   selectOfficialScorer: vi.fn(),
 }))
+const historyApi = vi.hoisted(() => ({
+  listMatchSessions: vi.fn(),
+  loadSchedule: vi.fn(),
+  setLiveMatchTracker: vi.fn(),
+}))
+const teamImageApi = vi.hoisted(() => ({ createTeamStatisticsPng: vi.fn() }))
 vi.mock('../services/statistics', () => api)
-vi.mock('../services/serverScenario', () => ({ activeServerScenario: vi.fn(() => null) }))
+vi.mock('../services/serverScenario', () => ({
+  activeServerScenario: vi.fn(() => null),
+  loadServerScenario: vi.fn(() => null),
+}))
+vi.mock('../services/sharedMatch', () => ({
+  listMatchSessions: historyApi.listMatchSessions,
+  setLiveMatchTracker: historyApi.setLiveMatchTracker,
+}))
+vi.mock('../services/zoebasSchedule', () => ({ loadSchedule: historyApi.loadSchedule }))
+vi.mock('../services/teamStatisticsImage', () => teamImageApi)
 
 let app: App | undefined
 beforeEach(() => {
@@ -51,6 +66,9 @@ beforeEach(() => {
     officialTrackerId: null,
     scorers: [{ id: 'scorer', name: 'Scorer', updatedAt: '2026-01-01T10:00:00Z' }],
   })
+  historyApi.listMatchSessions.mockResolvedValue([])
+  historyApi.loadSchedule.mockResolvedValue([])
+  teamImageApi.createTeamStatisticsPng.mockResolvedValue(new Blob(['png'], { type: 'image/png' }))
 })
 afterEach(() => {
   app?.unmount()
@@ -115,8 +133,11 @@ describe('statistics page', () => {
     expect(document.querySelectorAll('select[aria-label^="Koppel speler"]')).toHaveLength(2)
   })
 
-  it('shows a private player by jersey and calculates game totals and trends', async () => {
-    const backRequest = ref(0)
+  it('focuses at most one player without showing extra player details', async () => {
+    api.loadStatisticsRoster.mockResolvedValue([
+      { id: 'one', name: null, jerseyNumber: '12', isPrivate: true },
+      { id: 'two', name: 'Other player', jerseyNumber: '13', isPrivate: false },
+    ])
     const detailOpen = vi.fn()
     app = createApp({
       render: () =>
@@ -124,34 +145,66 @@ describe('statistics page', () => {
           matchLink: null,
           syncStatus: 'local',
           currentTeamId: 'team',
-          backRequest: backRequest.value,
           onDetailOpen: detailOpen,
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
-    expect(document.body.textContent).toContain('Iedereen kan de statistieken van elk team bekijken.')
+    expect(document.body.textContent).not.toContain('Iedereen kan de statistieken van elk team bekijken.')
+    expect(document.body.textContent).not.toContain('Spelerstatistieken')
     expect(document.body.textContent).toContain('FGM')
     expect(document.body.textContent).toContain('OREB')
-    const playerButton = document.querySelector<HTMLButtonElement>('.report-player-select')!
-    playerButton.click()
+    expect(document.querySelector('.report-stat-info')?.getAttribute('aria-label')).toContain(
+      'Oefenwedstrijden tellen niet mee in de totalen.',
+    )
+    document.querySelector<HTMLButtonElement>('.report-stat-info')!.click()
     await nextTick()
-    expect(document.body.textContent?.replace(/\s+/g, ' ')).toContain('#12 · Totaal · 1 wedstrijden')
-    expect(document.querySelector('.statistics-metrics strong')?.textContent).toBe('3')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(
+      'Oefenwedstrijden tellen niet mee in de totalen.',
+    )
+    const playerRows = [...document.querySelectorAll<HTMLTableRowElement>('tbody tr')]
+    const playerRow = playerRows[0]
+    const otherRow = playerRows[1]
+    const playerButton = playerRow.querySelector<HTMLButtonElement>('button.report-player-select')!
+    expect(playerRow.querySelectorAll('td')[17]?.textContent?.trim()).toBe('3')
     expect(document.body.textContent).toContain('#12')
     expect(document.body.textContent).not.toContain('Gedeelde spelerslijst beheren')
 
-    document.querySelector<HTMLButtonElement>('article button')!.click()
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
-    expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Speler 12')
-    expect(detailOpen).toHaveBeenLastCalledWith(true)
-    backRequest.value += 1
+    playerButton.click()
     await nextTick()
+    expect(playerRow.dataset.selected).toBe('true')
+    expect(playerButton.getAttribute('aria-pressed')).toBe('true')
+
+    otherRow.querySelector<HTMLButtonElement>('button.report-player-select')!.click()
+    await nextTick()
+    expect(document.querySelectorAll('tbody tr[data-selected="true"]')).toHaveLength(1)
+    expect(playerRow.dataset.selected).toBe('false')
+    expect(otherRow.dataset.selected).toBe('true')
+
+    otherRow.querySelector<HTMLButtonElement>('button.report-player-select')!.click()
+    await nextTick()
+    expect(document.querySelectorAll('tbody tr[data-selected="true"]')).toHaveLength(0)
     expect(document.querySelector('.completed-report')).toBeNull()
-    expect(detailOpen).toHaveBeenLastCalledWith(false)
+    expect(document.querySelector('.statistics-metrics')).toBeNull()
+    expect(detailOpen).not.toHaveBeenCalledWith(true)
+
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    const exportButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent === 'Exporteer PNG',
+    )!
+    exportButton.click()
+    await vi.waitFor(() =>
+      expect(teamImageApi.createTeamStatisticsPng).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Team',
+          subtitle: 'Teamoverzicht',
+          rows: expect.arrayContaining([expect.objectContaining({ name: 'Speler 12', jerseyNumber: '12' })]),
+        }),
+      ),
+    )
   })
 
-  it('shows statistics for each match after selecting a player', async () => {
+  it('sums all official games in the team overview without adding per-player match details', async () => {
     const game = createInitialGameState()
     game.players = [{ id: 'home-one', teamId: 'home', name: '', jerseyNumber: '12', isOnCourt: false }]
     game.actions = [{ id: 'action', playerId: 'home-one', teamId: 'home', type: 'score', value: 2, createdAt: 1 }]
@@ -170,14 +223,80 @@ describe('statistics page', () => {
     app = createApp({
       render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local', currentTeamId: 'team' }),
     })
+
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
-    const playerButton = document.querySelector<HTMLButtonElement>('.report-player-select')!
-    playerButton.click()
-    await nextTick()
-    const perMatch = [...document.querySelectorAll('article')].map((item) => item.textContent)
-    expect(perMatch.slice(0, 2).join(' ')).toContain('2026-01-01')
-    expect(perMatch.slice(0, 2).join(' ')).toContain('2026-01-02')
+    const row = document.querySelector<HTMLTableRowElement>('tbody tr')!
+    expect(row.querySelectorAll('td')[17]?.textContent?.trim()).toBe('4')
+    expect(row.querySelector('button.report-player-select')).not.toBeNull()
+    expect(document.querySelector('.statistics-metrics')).toBeNull()
+  })
+
+  it('shows the full game history below team statistics and opens available reports', async () => {
+    historyApi.loadSchedule.mockResolvedValue([
+      {
+        id: 'with-report',
+        kind: 'result',
+        date: '2026-01-02',
+        startTime: '19:00',
+        homeTeam: 'Team',
+        awayTeam: 'Opponent',
+        homeScore: 60,
+        awayScore: 50,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+      {
+        id: 'without-report',
+        kind: 'result',
+        date: '2026-01-01',
+        startTime: '19:00',
+        homeTeam: 'Team',
+        awayTeam: 'Other opponent',
+        homeScore: 48,
+        awayScore: 55,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+    ])
+    historyApi.listMatchSessions.mockResolvedValue([
+      {
+        id: 'match',
+        scheduleId: 'with-report',
+        startsAt: '2026-01-02T19:00:00.000Z',
+        teams: [
+          { id: 'home', name: 'Team', color: '#000', zoebas: true },
+          { id: 'away', name: 'Opponent', color: '#fff' },
+        ],
+        status: 'final',
+        closed: true,
+        canClose: false,
+        canReview: true,
+      },
+    ])
+    const detailOpen = vi.fn()
+    app = createApp({
+      render: () =>
+        h(StatisticsPage, {
+          matchLink: null,
+          syncStatus: 'local',
+          currentTeamId: 'team',
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          onDetailOpen: detailOpen,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelectorAll('.schedule-game')).toHaveLength(2))
+    const rows = [...document.querySelectorAll('.schedule-game')]
+    expect(document.querySelectorAll('.schedule-open-trigger')).toHaveLength(1)
+    expect(rows[1].textContent).toContain('Geen statistieken')
+
+    rows[0].querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
+    expect(detailOpen).toHaveBeenLastCalledWith(true)
   })
 
   it('requires synchronization before finishing and submits the selected scorer', async () => {
@@ -240,12 +359,7 @@ describe('statistics page', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     const row = document.querySelector('tbody tr')!
     expect(row.querySelectorAll('td')[17]?.textContent?.trim()).toBe('2')
-    expect(document.body.textContent).toContain('1 wedstrijden')
-    const playerButton = row.querySelector('button')!
-    playerButton.click()
-    await nextTick()
-    expect(document.body.textContent).toContain('Totaal · 1 wedstrijden')
-    expect(document.body.textContent).toContain('2026-01-01 ·')
-    expect(document.body.textContent).not.toContain('2026-01-02 ·')
+    expect(row.querySelector('button.report-player-select')).not.toBeNull()
+    expect(document.body.textContent).not.toContain('Totaal · 1 wedstrijden')
   })
 })

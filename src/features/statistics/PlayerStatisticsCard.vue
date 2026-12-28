@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { statKeys, type PlayerBoxScore, type PlayerStats } from '../../domain/statistics'
-import type { StatisticsMatch, StatisticsPlayer } from '../../services/statistics'
+import type { PlayerBoxScore } from '../../domain/statistics'
+import type { StatisticsPlayer } from '../../services/statistics'
 import { useLocale } from '../../i18n/useLocale'
-import AppButton from '../../ui/AppButton.vue'
-import AppCard from '../../ui/AppCard.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BoxScoreTable from './BoxScoreTable.vue'
-import StatisticsMetricGrid from './StatisticsMetricGrid.vue'
+import { createTeamStatisticsPng } from '../../services/teamStatisticsImage'
+import { reportError } from '../../services/logger'
 
-type GameStats = { match: StatisticsMatch; stats: PlayerStats }
 type PlayerSummary = {
   player: StatisticsPlayer
   games: number
@@ -19,20 +17,13 @@ type PlayerSummary = {
 const props = defineProps<{
   roster: StatisticsPlayer[]
   summaries: PlayerSummary[]
-  matchCount: number
-  selectedPlayerId: string
-  selectedPlayer?: StatisticsPlayer
-  playerGames: GameStats[]
-  totals: PlayerStats
-  matchLabel: (match: StatisticsMatch) => string
-  displayPlayer: (player: StatisticsPlayer) => string
+  teamName: string
 }>()
 
-const emit = defineEmits<{
-  'update:selectedPlayerId': [value: string]
-  openMatch: [match: StatisticsMatch, localPlayerId: string]
-}>()
-const { t } = useLocale()
+const { t, locale } = useLocale()
+const focusedPlayerId = ref('')
+const exporting = ref(false)
+const exportError = ref('')
 const boxScoreRows = computed(() =>
   props.summaries.map((summary) => ({
     id: summary.player.id,
@@ -43,63 +34,68 @@ const boxScoreRows = computed(() =>
   })),
 )
 
-function playerLabel(player: StatisticsPlayer, display: (player: StatisticsPlayer) => string) {
-  return player.name ? `${display(player)} · #${player.jerseyNumber}` : display(player)
+function toggleFocusedPlayer(playerId: string) {
+  focusedPlayerId.value = focusedPlayerId.value === playerId ? '' : playerId
+}
+
+function exportFileName() {
+  const team = props.teamName
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '')
+  return `${team || 'team'}-statistieken.png`
+}
+
+async function exportPng() {
+  if (exporting.value) return
+  exporting.value = true
+  exportError.value = ''
+  try {
+    const blob = await createTeamStatisticsPng({
+      title: props.teamName,
+      subtitle: t('statistics.teamOverview'),
+      playerLabel: t('statistics.player'),
+      dateLabel: new Date().toLocaleDateString(locale.value),
+      rows: boxScoreRows.value.map((row) => ({
+        name: row.name,
+        jerseyNumber: row.jerseyNumber,
+        stats: row.stats,
+        plusMinus: row.plusMinus,
+      })),
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = exportFileName()
+    link.hidden = true
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch (reason) {
+    reportError('Failed to export team statistics.', reason)
+    exportError.value = t('statistics.exportFailed')
+  } finally {
+    exporting.value = false
+  }
 }
 </script>
 
 <template>
-  <AppCard :title="t('statistics.players')">
+  <section>
     <p v-if="!roster.length" class="statistics-hint">{{ t('statistics.emptyRoster') }}</p>
     <template v-else>
       <BoxScoreTable
         :title="t('statistics.teamOverview')"
-        :meta="t('statistics.officialGames', { count: matchCount })"
         :rows="boxScoreRows"
-        :selected-id="selectedPlayerId"
-        :info-label="t('report.statisticsAccuracyHint')"
-        @select="emit('update:selectedPlayerId', $event)"
+        :selected-id="focusedPlayerId"
+        :action-label="exporting ? t('statistics.exportingPng') : t('statistics.exportPng')"
+        :action-busy="exporting"
+        :info-label="`${t('report.statisticsAccuracyHint')} ${t('statistics.practiceExcludedFromTotals')}`"
+        @select="toggleFocusedPlayer"
+        @export="exportPng"
       />
+      <p v-if="exportError" class="statistics-hint" role="alert">{{ exportError }}</p>
     </template>
-    <template v-if="selectedPlayer">
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-        <h3 class="text-sm font-semibold">
-          {{ playerLabel(selectedPlayer, displayPlayer) }} ·
-          {{ t('statistics.lifetime', { count: playerGames.length }) }}
-        </h3>
-        <AppButton @click="emit('update:selectedPlayerId', '')">{{ t('statistics.teamOverview') }}</AppButton>
-      </div>
-      <StatisticsMetricGrid
-        :items="statKeys.map((key) => ({ key, value: totals[key], label: t(`statistics.metric.${key}`) }))"
-      />
-      <h3 class="my-2.5 mt-5 text-sm">{{ t('statistics.perMatch') }}</h3>
-      <p v-if="!playerGames.length" class="statistics-hint">{{ t('statistics.noGames') }}</p>
-      <article
-        v-for="item in playerGames"
-        :key="item.match.id"
-        class="border-t border-line py-3.5 [&_.statistics-metrics]:mt-2.5"
-      >
-        <button
-          type="button"
-          class="text-left font-semibold text-orange underline-offset-4 hover:underline"
-          @click="
-            emit(
-              'openMatch',
-              item.match,
-              item.match.game.players.find(
-                (player) =>
-                  player.teamId === item.match.game.teams[0]?.id &&
-                  (item.match.links[player.id] ?? `home-${selectedPlayerId}`) === selectedPlayerId,
-              )?.id ?? '',
-            )
-          "
-        >
-          {{ matchLabel(item.match) }} →
-        </button>
-        <StatisticsMetricGrid
-          :items="statKeys.map((key) => ({ key, value: item.stats[key], label: t(`statistics.metric.${key}`) }))"
-        />
-      </article>
-    </template>
-  </AppCard>
+  </section>
 </template>

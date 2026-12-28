@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { PlayerBoxScore } from '../../domain/statistics'
 import { useLocale } from '../../i18n/useLocale'
 
@@ -13,46 +13,77 @@ type BoxScoreRow = {
 
 type Column = {
   label: string
+  description: string
   value: (stats: PlayerBoxScore) => number | string
   leading?: boolean
 }
 
-const props = defineProps<{
-  title: string
-  rows: BoxScoreRow[]
-  selectedId?: string
-  totals?: { stats: PlayerBoxScore; plusMinus: number | null }
-  meta?: string
-  infoLabel: string
-}>()
-const emit = defineEmits<{ select: [id: string] }>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    rows: BoxScoreRow[]
+    selectedId?: string
+    selectable?: boolean
+    totals?: { stats: PlayerBoxScore; plusMinus: number | null }
+    meta?: string
+    actionLabel?: string
+    actionBusy?: boolean
+    infoLabel: string
+  }>(),
+  {
+    selectable: true,
+    selectedId: '',
+    totals: undefined,
+    meta: '',
+    actionLabel: '',
+    actionBusy: false,
+  },
+)
+const emit = defineEmits<{ select: [id: string]; export: [] }>()
 const { t } = useLocale()
 const viewport = ref<HTMLElement | null>(null)
+const infoHovered = ref(false)
+const infoFocused = ref(false)
+const infoPinned = ref(false)
+const infoVisible = computed(() => infoHovered.value || infoFocused.value || infoPinned.value)
+const infoId = useId()
+const activeHeaderTooltip = ref('')
+const pinnedHeaderTooltip = ref('')
+const headerTooltipPrefix = useId()
 let resizeObserver: ResizeObserver | null = null
 
 const splitPercentage = (made: number, attempted: number) => (attempted ? (made * 100) / attempted : 0).toFixed(1)
 const columns: Column[] = [
-  { label: 'FGM', value: (stats) => stats.fieldGoals.made },
-  { label: 'FGA', value: (stats) => stats.fieldGoals.attempted },
-  { label: 'FG%', value: (stats) => splitPercentage(stats.fieldGoals.made, stats.fieldGoals.attempted) },
-  { label: '3PM', value: (stats) => stats.threePointers.made },
-  { label: '3PA', value: (stats) => stats.threePointers.attempted },
+  { label: 'FGM', description: 'Field Goals Made', value: (stats) => stats.fieldGoals.made },
+  { label: 'FGA', description: 'Field Goals Attempted', value: (stats) => stats.fieldGoals.attempted },
+  {
+    label: 'FG%',
+    description: 'Field Goal Percentage',
+    value: (stats) => splitPercentage(stats.fieldGoals.made, stats.fieldGoals.attempted),
+  },
+  { label: '3PM', description: 'Three-Point Field Goals Made', value: (stats) => stats.threePointers.made },
+  { label: '3PA', description: 'Three-Point Field Goals Attempted', value: (stats) => stats.threePointers.attempted },
   {
     label: '3P%',
+    description: 'Three-Point Field Goal Percentage',
     value: (stats) => splitPercentage(stats.threePointers.made, stats.threePointers.attempted),
   },
-  { label: 'FTM', value: (stats) => stats.freeThrows.made },
-  { label: 'FTA', value: (stats) => stats.freeThrows.attempted },
-  { label: 'FT%', value: (stats) => splitPercentage(stats.freeThrows.made, stats.freeThrows.attempted) },
-  { label: 'OREB', value: (stats) => stats.offensiveRebounds },
-  { label: 'DREB', value: (stats) => stats.defensiveRebounds },
-  { label: 'REB', value: (stats) => stats.rebounds },
-  { label: 'AST', value: (stats) => stats.assists },
-  { label: 'STL', value: (stats) => stats.steals },
-  { label: 'BLK', value: (stats) => stats.blocks },
-  { label: 'TO', value: (stats) => stats.turnovers },
-  { label: 'PF', value: (stats) => stats.fouls },
-  { label: 'PTS', value: (stats) => stats.points, leading: true },
+  { label: 'FTM', description: 'Free Throws Made', value: (stats) => stats.freeThrows.made },
+  { label: 'FTA', description: 'Free Throws Attempted', value: (stats) => stats.freeThrows.attempted },
+  {
+    label: 'FT%',
+    description: 'Free Throw Percentage',
+    value: (stats) => splitPercentage(stats.freeThrows.made, stats.freeThrows.attempted),
+  },
+  { label: 'OREB', description: 'Offensive Rebounds', value: (stats) => stats.offensiveRebounds },
+  { label: 'DREB', description: 'Defensive Rebounds', value: (stats) => stats.defensiveRebounds },
+  { label: 'REB', description: 'Total Rebounds', value: (stats) => stats.rebounds },
+  { label: 'AST', description: 'Assists', value: (stats) => stats.assists },
+  { label: 'STL', description: 'Steals', value: (stats) => stats.steals },
+  { label: 'BLK', description: 'Blocks', value: (stats) => stats.blocks },
+  { label: 'TO', description: 'Turnovers', value: (stats) => stats.turnovers },
+  { label: 'PF', description: 'Personal Fouls', value: (stats) => stats.fouls },
+  { label: 'PTS', description: 'Points', value: (stats) => stats.points, leading: true },
 ]
 
 function plusMinusLabel(value: number | null) {
@@ -65,6 +96,35 @@ function updateScrollEdges() {
   if (!element) return
   element.classList.toggle('can-scroll-right', element.scrollLeft + element.clientWidth < element.scrollWidth - 1)
   element.classList.toggle('is-scrolled-right', element.scrollLeft > 1)
+}
+
+function closeInfo() {
+  infoHovered.value = false
+  infoFocused.value = false
+  infoPinned.value = false
+}
+
+function toggleInfo() {
+  if (infoPinned.value) closeInfo()
+  else infoPinned.value = true
+}
+
+function showHeaderTooltip(key: string) {
+  activeHeaderTooltip.value = key
+}
+
+function hideHeaderTooltip(key: string) {
+  if (pinnedHeaderTooltip.value !== key && activeHeaderTooltip.value === key) activeHeaderTooltip.value = ''
+}
+
+function toggleHeaderTooltip(key: string) {
+  pinnedHeaderTooltip.value = pinnedHeaderTooltip.value === key ? '' : key
+  activeHeaderTooltip.value = pinnedHeaderTooltip.value
+}
+
+function closeHeaderTooltip() {
+  activeHeaderTooltip.value = ''
+  pinnedHeaderTooltip.value = ''
 }
 
 onMounted(() => {
@@ -87,25 +147,129 @@ watch(
   <section class="report-box-score-shell">
     <div class="report-box-score-heading">
       <span>{{ title }}</span>
-      <button type="button" class="report-stat-info" :aria-label="infoLabel" :title="infoLabel">i</button>
-      <small v-if="meta">{{ meta }}</small>
+      <span class="report-stat-info-wrap">
+        <button
+          type="button"
+          class="report-stat-info"
+          :aria-label="infoLabel"
+          :aria-describedby="infoVisible ? infoId : undefined"
+          :aria-expanded="infoVisible"
+          @click="toggleInfo"
+          @mouseenter="infoHovered = true"
+          @mouseleave="infoHovered = false"
+          @focus="infoFocused = true"
+          @blur="infoFocused = false"
+          @keydown.esc.stop="closeInfo"
+        >
+          i
+        </button>
+        <span v-if="infoVisible" :id="infoId" class="report-stat-tooltip" role="tooltip">{{ infoLabel }}</span>
+      </span>
+      <button v-if="actionLabel" type="button" class="report-export" :disabled="actionBusy" @click="emit('export')">
+        {{ actionLabel }}
+      </button>
+      <small v-else-if="meta">{{ meta }}</small>
     </div>
     <div ref="viewport" class="report-table-wrap" @scroll="updateScrollEdges">
       <table class="report-box-score" :aria-label="title">
         <thead>
           <tr>
-            <th>{{ t('statistics.player') }}</th>
-            <th v-for="column in columns" :key="column.label">{{ column.label }}</th>
-            <th>+/-</th>
+            <th>
+              <button
+                type="button"
+                class="report-column-help"
+                :aria-describedby="activeHeaderTooltip === 'player' ? `${headerTooltipPrefix}-player` : undefined"
+                :aria-expanded="activeHeaderTooltip === 'player'"
+                @mouseenter="showHeaderTooltip('player')"
+                @mouseleave="hideHeaderTooltip('player')"
+                @focus="showHeaderTooltip('player')"
+                @blur="hideHeaderTooltip('player')"
+                @click="toggleHeaderTooltip('player')"
+                @keydown.esc.stop="closeHeaderTooltip"
+              >
+                {{ t('statistics.player') }}
+              </button>
+              <span
+                v-if="activeHeaderTooltip === 'player'"
+                :id="`${headerTooltipPrefix}-player`"
+                class="report-column-tooltip"
+                role="tooltip"
+                >{{ t('statistics.player') }}</span
+              >
+            </th>
+            <th v-for="(column, index) in columns" :key="column.label">
+              <button
+                type="button"
+                class="report-column-help"
+                :aria-describedby="activeHeaderTooltip === column.label ? `${headerTooltipPrefix}-${index}` : undefined"
+                :aria-expanded="activeHeaderTooltip === column.label"
+                @mouseenter="showHeaderTooltip(column.label)"
+                @mouseleave="hideHeaderTooltip(column.label)"
+                @focus="showHeaderTooltip(column.label)"
+                @blur="hideHeaderTooltip(column.label)"
+                @click="toggleHeaderTooltip(column.label)"
+                @keydown.esc.stop="closeHeaderTooltip"
+              >
+                {{ column.label }}
+              </button>
+              <span
+                v-if="activeHeaderTooltip === column.label"
+                :id="`${headerTooltipPrefix}-${index}`"
+                class="report-column-tooltip"
+                role="tooltip"
+                >{{ column.description }}</span
+              >
+            </th>
+            <th>
+              <button
+                type="button"
+                class="report-column-help"
+                :aria-describedby="
+                  activeHeaderTooltip === 'plus-minus' ? `${headerTooltipPrefix}-plus-minus` : undefined
+                "
+                :aria-expanded="activeHeaderTooltip === 'plus-minus'"
+                @mouseenter="showHeaderTooltip('plus-minus')"
+                @mouseleave="hideHeaderTooltip('plus-minus')"
+                @focus="showHeaderTooltip('plus-minus')"
+                @blur="hideHeaderTooltip('plus-minus')"
+                @click="toggleHeaderTooltip('plus-minus')"
+                @keydown.esc.stop="closeHeaderTooltip"
+              >
+                +/-
+              </button>
+              <span
+                v-if="activeHeaderTooltip === 'plus-minus'"
+                :id="`${headerTooltipPrefix}-plus-minus`"
+                class="report-column-tooltip"
+                role="tooltip"
+                >Plus/Minus</span
+              >
+            </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in rows" :key="row.id" :data-selected="selectedId === row.id" @click="emit('select', row.id)">
+          <tr
+            v-for="row in rows"
+            :key="row.id"
+            :data-selected="selectable && selectedId === row.id"
+            :class="{ 'is-selectable': selectable }"
+            @click="selectable && emit('select', row.id)"
+          >
             <th scope="row">
-              <button type="button" class="report-player-select" @click.stop="emit('select', row.id)">
+              <button
+                v-if="selectable"
+                type="button"
+                class="report-player-select"
+                :aria-pressed="selectedId === row.id"
+                @click.stop="emit('select', row.id)"
+              >
                 <span class="report-jersey">{{ row.jerseyNumber || '—' }}</span>
                 {{ row.name }}
               </button>
+              <span v-else class="report-player-select is-static">
+                <span class="report-jersey">{{ row.jerseyNumber || '—' }}</span>
+                {{ row.name }}
+              </span>
             </th>
             <td v-for="column in columns" :key="column.label" :class="{ 'report-leading': column.leading }">
               {{ column.value(row.stats) }}
