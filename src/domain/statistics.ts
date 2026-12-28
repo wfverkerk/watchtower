@@ -14,6 +14,22 @@ export type PlayerStats = {
 }
 
 export type ShootingSplit = { made: number; attempted: number }
+export type ShootingBenchmark = 'twoPoint' | 'threePoint' | 'freeThrow'
+export type ShootingBenchmarkLevel = 'danger' | 'warning' | 'success' | 'gold'
+
+const shootingBenchmarkThresholds: Record<ShootingBenchmark, [number, number, number]> = {
+  twoPoint: [30, 40, 50],
+  threePoint: [20, 30, 40],
+  freeThrow: [60, 70, 90],
+}
+
+export function shootingBenchmarkLevel(percentage: number, benchmark: ShootingBenchmark): ShootingBenchmarkLevel {
+  const [danger, warning, gold] = shootingBenchmarkThresholds[benchmark]
+  if (percentage < danger) return 'danger'
+  if (percentage < warning) return 'warning'
+  if (percentage < gold) return 'success'
+  return 'gold'
+}
 
 export type PlayerBoxScore = PlayerStats & {
   offensiveRebounds: number

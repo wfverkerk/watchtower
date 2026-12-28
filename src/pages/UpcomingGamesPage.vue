@@ -2,8 +2,8 @@
 import ScorerRoleDialog from '../features/schedule/ScorerRoleDialog.vue'
 import ScheduleSide from '../features/schedule/ScheduleSide.vue'
 import ScheduleGameCard from '../features/schedule/ScheduleGameCard.vue'
-import TeamScopeSelector from '../features/schedule/TeamScopeSelector.vue'
 import ScheduleDayList from '../features/schedule/ScheduleDayList.vue'
+import TeamScopeSelector from '../features/schedule/TeamScopeSelector.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppCard from '../ui/AppCard.vue'
 import AppNotice from '../ui/AppNotice.vue'
@@ -20,7 +20,6 @@ import {
   type ServerScenarioName,
 } from '../services/serverScenario'
 import { useScheduleSessionActions } from '../composables/useScheduleSessionActions'
-import type { MatchSession } from '../services/sharedMatch'
 import { loadScheduleTab, saveScheduleTab } from '../services/scheduleTab'
 import { trackUsage } from '../services/usageAnalytics'
 import type { ConnectionState } from '../composables/useSupabaseConnection'
@@ -44,15 +43,14 @@ const props = defineProps<{
   connectionLabel?: string
   currentMatchId: string | null
   practiceGame?: OpenPracticeGame | null
-  view?: 'upcoming' | 'history'
 }>()
 const emit = defineEmits<{
   resume: []
   join: [id: string, side: 'home' | 'away', game?: ScheduleGame]
   view: [id: string]
-  statistics: [game: ScheduleGame, session: MatchSession]
   practice: []
   settings: []
+  'test-mode-change': [active: boolean]
 }>()
 const { t, locale } = useLocale()
 const profileConnectionLabel = computed(() => props.connectionLabel ?? t('app.connectionChecking'))
@@ -75,7 +73,6 @@ const {
   showMine,
   openGames,
   upcomingDays,
-  historyDays,
   sessionForGame,
   isCurrentGame,
   canPick,
@@ -110,12 +107,14 @@ function showRealGames(scope: TeamScope) {
     return
   }
   testMode.value = false
+  emit('test-mode-change', false)
 }
 
 function showTestGames() {
   if (!canSimulateServer) return
   saveScheduleTab('test')
   testMode.value = true
+  emit('test-mode-change', true)
 }
 
 function statusLabel(status: SessionStatus) {
@@ -137,11 +136,6 @@ function selectServerScenario(name: ServerScenarioName | '') {
   window.location.assign(url)
 }
 
-function openMatchStatistics(game: ScheduleGame) {
-  const session = sessionForGame(game)
-  if (session) emit('statistics', game, session)
-}
-
 function loggingStartedLabel(game: ScheduleGame) {
   const timestamp = sessionForGame(game)?.loggingStartedAt
   if (!timestamp) return undefined
@@ -154,13 +148,16 @@ function loggingStartedLabel(game: ScheduleGame) {
 <template>
   <section class="sessions-page grid gap-4 pb-8">
     <div class="schedule-toolbar">
-      <TeamScopeSelector
-        :allow-test-games="canSimulateServer"
-        :test-games-active="testMode"
-        :favorite-sections="favoriteSections"
-        @select-test="showTestGames"
-        @select-scope="showRealGames"
-      />
+      <div class="schedule-toolbar-title">
+        <h1 class="schedule-page-title">{{ t('app.upcomingGamesTab') }}</h1>
+        <TeamScopeSelector
+          :allow-test-games="canSimulateServer"
+          :test-games-active="testMode"
+          :favorite-sections="favoriteSections"
+          @select-test="showTestGames"
+          @select-scope="showRealGames"
+        />
+      </div>
       <button
         class="avatar relative grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-7 max-xs:shrink-0 max-xs:basis-7"
         type="button"
@@ -219,10 +216,7 @@ function loggingStartedLabel(game: ScheduleGame) {
         </label>
       </div>
     </details>
-    <AppCard
-      v-if="view !== 'history' && (testMode || (!serverScenario && !testMode))"
-      class="schedule-list-card schedule-open-games"
-    >
+    <AppCard v-if="testMode || (!serverScenario && !testMode)" class="schedule-list-card schedule-open-games">
       <p v-if="!openGames.length && !practiceGame" class="statistics-hint">{{ t('sessions.openEmpty') }}</p>
       <div v-if="!openGames.length && !practiceGame" class="session-actions flex flex-wrap gap-2">
         <AppButton variant="primary" :disabled="hasCurrentGame" @click="emit('practice')">{{
@@ -280,7 +274,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       </ScheduleGameCard>
     </AppCard>
     <ScheduleDayList
-      v-if="view !== 'history' && (!serverScenario || testMode)"
+      v-if="!serverScenario || testMode"
       :title="t('sessions.upcomingTitle')"
       :days="upcomingDays"
       :empty="t('sessions.upcomingEmpty')"
@@ -290,36 +284,6 @@ function loggingStartedLabel(game: ScheduleGame) {
     >
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="upcoming" />
-      </template>
-    </ScheduleDayList>
-    <ScheduleDayList
-      v-if="view !== 'upcoming'"
-      :title="t('sessions.historyTitle')"
-      :days="historyDays"
-      :empty="t('sessions.historyEmpty')"
-      :format-day="formatDay"
-      :expanded="(_date, index) => index < 2"
-      :collapsible="!showMine"
-    >
-      <template #game="{ game }">
-        <ScheduleGameCard :game="game" mode="history" :time-title="loggingStartedLabel(game)">
-          <button
-            v-if="sessionForGame(game)?.status === 'final'"
-            type="button"
-            class="stats-label has-stats justify-self-start rounded-full border-0 bg-[#d5e8d4] px-2.5 py-0.5 text-xs font-bold text-[#1f5a1a]"
-            data-usage-screen="schedule"
-            data-usage-action="match_statistics_open"
-            @click="openMatchStatistics(game)"
-          >
-            {{ t('sessions.watchtowerVersion') }}
-          </button>
-          <span
-            v-else
-            class="stats-label justify-self-start rounded-full px-2.5 py-0.5 text-xs font-bold"
-            :class="game.hasStats ? 'has-stats bg-[#d5e8d4] text-[#1f5a1a]' : 'no-stats bg-line text-inherit'"
-            >{{ game.hasStats ? t('sessions.withStats') : t('sessions.withoutStats') }}</span
-          >
-        </ScheduleGameCard>
       </template>
     </ScheduleDayList>
     <ScorerRoleDialog

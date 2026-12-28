@@ -56,7 +56,7 @@ export function serverScenarioDescription(name: ServerScenarioName) {
     'foys-final': 'FOYS heeft de wedstrijd definitief gemaakt',
     'manually-closed': 'Actieve FOYS-wedstrijd die in Watchtower handmatig is gesloten',
     'completed-report': 'Afgeronde testwedstrijd met boxscore en schotlocaties',
-    'public-statistics': 'Lokale demoteam met meerdere officiële en oefenwedstrijden voor de statistiekenpagina',
+    'public-statistics': 'Lokale demoteam met vijf consistente officiële wedstrijden voor de statistiekenpagina',
   }
   return descriptions[name]
 }
@@ -305,37 +305,35 @@ function localStatisticsRoster() {
     { id: 'demo-p2', name: 'Sam', jerseyNumber: '7', isPrivate: false },
     { id: 'demo-p3', name: 'Noor', jerseyNumber: '11', isPrivate: false },
     { id: 'demo-p4', name: 'Jesse', jerseyNumber: '13', isPrivate: false },
-    { id: 'demo-p5', name: null, jerseyNumber: '21', isPrivate: true },
+    { id: 'demo-p5', name: 'Tess', jerseyNumber: '5', isPrivate: false },
+    { id: 'demo-p6', name: 'Luca', jerseyNumber: '6', isPrivate: false },
+    { id: 'demo-p7', name: 'Bo', jerseyNumber: '8', isPrivate: false },
+    { id: 'demo-p8', name: 'Finn', jerseyNumber: '9', isPrivate: false },
+    { id: 'demo-p9', name: 'Max', jerseyNumber: '10', isPrivate: false },
+    { id: 'demo-p10', name: 'Bente', jerseyNumber: '12', isPrivate: false },
+    { id: 'demo-p11', name: 'Daan', jerseyNumber: '14', isPrivate: false },
+    { id: 'demo-p12', name: null, jerseyNumber: '21', isPrivate: true },
   ]
 }
 
 function localStatisticsHistory() {
   const roster = localStatisticsRoster()
-  const dates = ['2026-12-21', '2026-12-14', '2026-12-07', '2026-12-03']
+  const dates = ['2026-12-21', '2026-12-14', '2026-12-07', '2026-12-03', '2026-11-28']
   const opponents = [
     { name: 'Tigers X14-1', club: 'BC Tigers' },
     { name: 'Lions X14-2', club: 'Lions' },
     { name: 'Comets X14-1', club: 'Comets' },
+    { name: 'Flyers X14-1', club: 'Flyers' },
     { name: 'Fysio Stars', club: 'Zoebas' },
   ]
   const scores = [
-    [10, 14, 6, 8, 4],
-    [8, 6, 12, 5, 3],
-    [15, 7, 9, 4, 6],
-    [6, 9, 4, 10, 7],
+    [8, 7, 6, 5, 4, 4, 3, 3, 3, 3, 3, 3],
+    [7, 6, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2],
+    [6, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 2],
+    [5, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2],
+    [7, 6, 5, 4, 4, 4, 3, 3, 3, 3, 2, 2],
   ]
-  const assists = [
-    [3, 4, 2, 1, 2],
-    [2, 1, 5, 3, 1],
-    [4, 2, 3, 2, 3],
-    [1, 3, 2, 4, 2],
-  ]
-  const rebounds = [
-    [5, 8, 3, 7, 4],
-    [4, 6, 5, 2, 8],
-    [7, 5, 6, 4, 3],
-    [3, 4, 7, 6, 5],
-  ]
+  const opponentScores = [44, 43, 40, 45, 39]
 
   return dates.map((date, matchIndex) => {
     const players = roster.map((player) => ({
@@ -346,11 +344,11 @@ function localStatisticsHistory() {
       isOnCourt: true,
       statisticsPrivate: player.isPrivate,
     }))
-    const actions = roster.flatMap((player, playerIndex) => {
+    const playerActions = roster.flatMap((player, playerIndex) => {
       const prefix = `${matchIndex + 1}${playerIndex + 1}`
       const playerId = `home-${player.id}`
       const points = scores[matchIndex]![playerIndex]!
-      const shotValues = demoShotValues(points, matchIndex + playerIndex)
+      const shotValues = demoPlayerShotValues(points, matchIndex, playerIndex)
       return [
         ...shotValues.map((value, index) => ({
           id: `score-${prefix}-${index}`,
@@ -361,7 +359,7 @@ function localStatisticsHistory() {
           createdAt: Number(`${matchIndex + 1}${playerIndex + 1}${index + 1}`),
           ...(value > 1 ? { shotLocation: demoShotLocation(matchIndex, playerIndex, index, value as 2 | 3) } : {}),
         })),
-        ...Array.from({ length: assists[matchIndex]![playerIndex]! }, (_, index) => ({
+        ...Array.from({ length: (matchIndex * 2 + playerIndex) % 4 }, (_, index) => ({
           id: `assist-${prefix}-${index}`,
           teamId: 'home',
           playerId,
@@ -369,7 +367,7 @@ function localStatisticsHistory() {
           value: 1,
           createdAt: Number(`${matchIndex + 1}${playerIndex + 1}${index + 2}`),
         })),
-        ...Array.from({ length: rebounds[matchIndex]![playerIndex]! }, (_, index) => ({
+        ...Array.from({ length: ((matchIndex + playerIndex) % 6) + 1 }, (_, index) => ({
           id: `rebound-${prefix}-${index}`,
           teamId: 'home',
           playerId,
@@ -413,17 +411,29 @@ function localStatisticsHistory() {
               },
             ]
           : []),
-        {
-          id: `miss-${prefix}`,
+        ...demoMissedShotValues(matchIndex, playerIndex).map((value, index) => ({
+          id: `miss-${prefix}-${value}-${index}`,
           teamId: 'home',
           playerId,
           type: 'missed_shot' as const,
-          value: 2,
-          createdAt: Number(`${matchIndex + 6}${playerIndex + 1}1`),
-          shotLocation: demoShotLocation(matchIndex, playerIndex, 9, 2),
-        },
+          value,
+          createdAt: Number(`${matchIndex + 6}${playerIndex + 1}${index + 1}`),
+          ...(value > 1 ? { shotLocation: demoShotLocation(matchIndex, playerIndex, 9 + index, value as 2 | 3) } : {}),
+        })),
       ]
     })
+    const actions = [
+      ...playerActions,
+      ...demoShotValues(opponentScores[matchIndex]!, matchIndex + 20).map((value, index) => ({
+        id: `opponent-score-${matchIndex + 1}-${index}`,
+        teamId: 'away' as const,
+        playerId: null,
+        type: 'score' as const,
+        value,
+        createdAt: 100_000 + index,
+        ...(value > 1 ? { shotLocation: demoShotLocation(matchIndex, 20, index, value as 2 | 3) } : {}),
+      })),
+    ]
     const finishedAt = `${date}T18:30:00.000Z`
     const opponent = opponents[matchIndex]!
 
@@ -432,7 +442,7 @@ function localStatisticsHistory() {
       finishedAt,
       trackerId: scenarioUserId,
       snapshotUpdatedAt: finishedAt,
-      practice: matchIndex === 3,
+      practice: false,
       teamClubs: { home: 'Zoebas', away: opponent.club },
       canEdit: false,
       links: {},
@@ -453,9 +463,9 @@ function localStatisticsHistory() {
   })
 }
 
-function demoShotValues(points: number, offset: number) {
-  const values: (1 | 2 | 3)[] = []
-  let remaining = points
+function demoShotValues(points: number, offset: number, includeFreeThrow = false) {
+  const values: (1 | 2 | 3)[] = includeFreeThrow ? [1] : []
+  let remaining = includeFreeThrow ? points - 1 : points
   while (remaining > 0) {
     const useThree = remaining >= 3 && (remaining % 2 === 1 || (offset + values.length) % 3 === 0)
     const value = remaining === 1 ? 1 : useThree ? 3 : 2
@@ -463,6 +473,41 @@ function demoShotValues(points: number, offset: number) {
     remaining -= value
   }
   return values
+}
+
+function demoPlayerShotValues(points: number, matchIndex: number, playerIndex: number) {
+  if (matchIndex === 0 && (playerIndex === 10 || playerIndex === 11)) return [3] as const
+  if (matchIndex === 1 && (playerIndex === 10 || playerIndex === 11)) return [2] as const
+  return demoShotValues(points, matchIndex + playerIndex, true)
+}
+
+function demoMissedShotValues(matchIndex: number, playerIndex: number) {
+  const totals: Record<1 | 2 | 3, number> = {
+    1:
+      new Map([
+        [7, 5],
+        [8, 4],
+        [9, 2],
+      ]).get(playerIndex) ?? 0,
+    2:
+      new Map([
+        [4, 4],
+        [10, 2],
+        [5, 3],
+      ]).get(playerIndex) ?? 0,
+    3:
+      new Map([
+        [6, 5],
+        [10, 3],
+        [11, 2],
+      ]).get(playerIndex) ?? 0,
+  }
+
+  return ([1, 2, 3] as const).flatMap((value) => {
+    const total = totals[value]
+    const count = Math.floor(total / 5) + (matchIndex < total % 5 ? 1 : 0)
+    return Array.from({ length: count }, () => value)
+  })
 }
 
 function demoShotLocation(matchIndex: number, playerIndex: number, shotIndex: number, value: 2 | 3) {

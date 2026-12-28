@@ -106,6 +106,7 @@ it('shows a completed match box score and returns to history', async () => {
     'FGM',
     'FGA',
     'FG%',
+    '2P%',
     '3PM',
     '3PA',
     '3P%',
@@ -123,6 +124,11 @@ it('shows a completed match box score and returns to history', async () => {
     'PTS',
     '+/-',
   ])
+  const fieldGoalsMade = [...document.querySelectorAll<HTMLButtonElement>('.report-column-help')].find(
+    (button) => button.textContent?.trim() === 'FGM',
+  )!
+  fieldGoalsMade.click()
+  await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Field Goals Made'))
   expect(document.querySelector<HTMLButtonElement>('.report-stat-info')?.getAttribute('aria-label')).toContain(
     'betrouwbaarheid van alle statistieken',
   )
