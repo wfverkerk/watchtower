@@ -134,6 +134,8 @@ describe('admin page', () => {
     expect(document.querySelector('#admin-location-title')).toBeNull()
     document.querySelector<HTMLButtonElement>('#admin-tab-settings')!.click()
     await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
+    expect(document.querySelectorAll('.admin-setting-row')).toHaveLength(2)
+    expect(document.querySelectorAll('.admin-setting-row')[0].textContent).toContain('Maximale afstand')
     const toggle = document.querySelector<HTMLInputElement>('#admin-panel-settings input[type="checkbox"]')!
     expect(toggle.getAttribute('role')).toBe('switch')
     expect(toggle.checked).toBe(true)

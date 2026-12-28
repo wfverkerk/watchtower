@@ -720,77 +720,86 @@ function signOut() {
             Alleen scorers binnen de ingestelde afstand mogen registreren. Verlaat de scorer die afstand, dan wordt de
             scorerrol automatisch vrijgegeven.
           </p>
-          <form
-            class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_minmax(0,1fr)_auto] items-end gap-3 max-[45rem]:grid-cols-1"
-            @submit.prevent="saveLocationPolicy"
-          >
+          <form class="grid gap-2" @submit.prevent="saveLocationPolicy">
+            <div class="admin-setting-row overflow-hidden rounded-lg border border-line bg-control">
+              <label class="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-3 py-2.5">
+                <span class="grid gap-0.5">
+                  <strong class="text-sm">Locatiecontrole</strong>
+                  <small class="text-xs text-muted">Scorers moeten zich bij de wedstrijdlocatie bevinden</small>
+                </span>
+                <span class="relative flex shrink-0">
+                  <input
+                    v-model="locationRestrictionEnabled"
+                    class="peer sr-only"
+                    type="checkbox"
+                    role="switch"
+                    :aria-checked="locationRestrictionEnabled"
+                  />
+                  <span
+                    class="relative h-6 w-11 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
+                    aria-hidden="true"
+                  ></span>
+                </span>
+              </label>
+              <label class="flex min-h-12 items-center justify-between gap-4 border-t border-line bg-page px-3 py-2.5">
+                <span class="grid gap-0.5 pl-3">
+                  <strong class="text-xs text-ink">Maximale afstand</strong>
+                  <small class="text-xs text-muted">Afstand vanaf de wedstrijdlocatie in meters</small>
+                </span>
+                <input
+                  v-model.number="locationDistanceMetres"
+                  class="min-h-9 w-28 rounded-lg border border-line bg-panel px-3 py-1.5 text-right text-ink"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  :disabled="!locationRestrictionEnabled"
+                  required
+                />
+              </label>
+            </div>
             <label
-              class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-control px-3"
+              class="admin-setting-row flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-lg border border-line bg-control px-3 py-2.5"
             >
-              <input
-                v-model="locationRestrictionEnabled"
-                class="peer sr-only"
-                type="checkbox"
-                role="switch"
-                :aria-checked="locationRestrictionEnabled"
-              />
-              <span
-                class="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
-                aria-hidden="true"
-              ></span>
-              <span class="text-sm font-bold">Locatiecontrole inschakelen</span>
-            </label>
-            <label class="grid gap-1 text-xs font-bold text-muted">
-              Maximale afstand (meter)
-              <input
-                v-model.number="locationDistanceMetres"
-                class="min-h-11 rounded-lg border border-line bg-control px-3 py-2 text-ink"
-                type="number"
-                min="1"
-                max="10000"
-                step="1"
-                :disabled="!locationRestrictionEnabled"
-                required
-              />
-            </label>
-            <label
-              class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-control px-3"
-            >
-              <input
-                v-model="defaultExpertMode"
-                class="peer sr-only"
-                type="checkbox"
-                role="switch"
-                :aria-checked="defaultExpertMode"
-              />
-              <span
-                class="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
-                aria-hidden="true"
-              ></span>
               <span class="grid gap-0.5">
                 <strong class="text-sm">Expertmodus standaard aan</strong>
                 <small class="text-xs font-normal text-muted">Voor nieuwe gebruikersprofielen</small>
               </span>
+              <span class="relative flex shrink-0">
+                <input
+                  v-model="defaultExpertMode"
+                  class="peer sr-only"
+                  type="checkbox"
+                  role="switch"
+                  :aria-checked="defaultExpertMode"
+                />
+                <span
+                  class="relative h-6 w-11 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
+                  aria-hidden="true"
+                ></span>
+              </span>
             </label>
-            <AppIconButton
-              type="submit"
-              variant="primary"
-              :disabled="savingLocationPolicy || busy"
-              :title="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
-              :aria-label="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
-            >
-              <svg
-                class="size-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
+            <div class="flex justify-end pt-1">
+              <AppIconButton
+                type="submit"
+                variant="primary"
+                :disabled="savingLocationPolicy || busy"
+                :title="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
+                :aria-label="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
               >
-                <path d="M5 3h12l4 4v14H3V3Z" />
-                <path d="M7 3v6h10V3M7 21v-7h10v7" />
-              </svg>
-            </AppIconButton>
+                <svg
+                  class="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M5 3h12l4 4v14H3V3Z" />
+                  <path d="M7 3v6h10V3M7 21v-7h10v7" />
+                </svg>
+              </AppIconButton>
+            </div>
           </form>
         </section>
 
