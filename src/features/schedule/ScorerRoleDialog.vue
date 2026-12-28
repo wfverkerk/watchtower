@@ -48,7 +48,7 @@ const step = ref<'choose' | 'scorer'>('choose')
         <div class="role-options grid gap-2.5">
           <button
             type="button"
-            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55"
+            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink transition-colors not-disabled:hover:border-[#bdb9b0] not-disabled:hover:bg-hover not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none"
             :disabled="busy"
             @click="step = 'scorer'"
           >
@@ -57,7 +57,7 @@ const step = ref<'choose' | 'scorer'>('choose')
           </button>
           <button
             type="button"
-            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55"
+            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink transition-colors not-disabled:hover:border-[#bdb9b0] not-disabled:hover:bg-hover not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none"
             :disabled="busy"
             @click="emit('view')"
           >

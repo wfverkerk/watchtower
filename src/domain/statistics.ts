@@ -1,4 +1,4 @@
-import type { GameAction } from './game'
+import type { GameAction, GameState } from './game'
 import type { StatisticsMatch, StatisticsPlayer } from '../services/statistics'
 
 export type PlayerStats = {
@@ -162,6 +162,66 @@ export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, t
     if (candidates.every((candidate) => selectedValue >= value(candidate.stats))) best.add(key)
   }
   return best
+}
+
+export function calculatePlayerPlusMinus(game: GameState, playerId: string) {
+  if (!game.timeline?.some((event) => event.type === 'period_start')) return null
+  const player = game.players.find((item) => item.id === playerId)
+  if (!player) return null
+
+  let onCourt = player.isOnCourt
+  const substitutions = game.timeline
+    .filter((event) => event.type === 'substitution')
+    .sort((left, right) => right.createdAt - left.createdAt)
+  for (const event of substitutions) {
+    if (event.out.some((item) => item.id === playerId)) onCourt = true
+    if (event.in.some((item) => item.id === playerId)) onCourt = false
+  }
+
+  const events = [
+    ...game.actions.filter((action) => action.type === 'score').map((action) => ({ type: 'score' as const, action })),
+    ...game.timeline
+      .filter((event) => event.type === 'substitution')
+      .map((event) => ({ type: 'substitution' as const, event })),
+  ].sort((left, right) => {
+    const leftTime = left.type === 'score' ? left.action.createdAt : left.event.createdAt
+    const rightTime = right.type === 'score' ? right.action.createdAt : right.event.createdAt
+    return leftTime - rightTime || (left.type === 'substitution' ? -1 : 1)
+  })
+
+  let plusMinus = 0
+  for (const entry of events) {
+    if (entry.type === 'substitution') {
+      if (entry.event.out.some((item) => item.id === playerId)) onCourt = false
+      if (entry.event.in.some((item) => item.id === playerId)) onCourt = true
+      continue
+    }
+    if (!onCourt) continue
+    plusMinus += entry.action.teamId === player.teamId ? entry.action.value : -entry.action.value
+  }
+  return plusMinus
+}
+
+export function sumPlayerBoxScores(items: PlayerBoxScore[]) {
+  const total: PlayerBoxScore = {
+    ...calculatePlayerBoxScore([], ''),
+    offensiveRebounds: 0,
+    defensiveRebounds: 0,
+    fieldGoals: { made: 0, attempted: 0 },
+    twoPointers: { made: 0, attempted: 0 },
+    threePointers: { made: 0, attempted: 0 },
+    freeThrows: { made: 0, attempted: 0 },
+  }
+  for (const item of items) {
+    for (const key of statKeys) total[key] += item[key]
+    total.offensiveRebounds += item.offensiveRebounds
+    total.defensiveRebounds += item.defensiveRebounds
+    for (const key of ['fieldGoals', 'twoPointers', 'threePointers', 'freeThrows'] as const) {
+      total[key].made += item[key].made
+      total[key].attempted += item[key].attempted
+    }
+  }
+  return total
 }
 
 export function matchPlayerId(match: Pick<StatisticsMatch, 'links'>, localId: string, roster: StatisticsPlayer[]) {

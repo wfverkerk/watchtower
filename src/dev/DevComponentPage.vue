@@ -152,8 +152,13 @@ const stats = {
   steals: 1,
   blocks: 1,
   fouls: 2,
+  madeShots: 6,
   missedShots: 3,
   personalFouls: 2,
+  fieldGoals: { made: 6, attempted: 9 },
+  twoPointers: { made: 5, attempted: 7 },
+  threePointers: { made: 1, attempted: 2 },
+  freeThrows: { made: 1, attempted: 2 },
 }
 const teamStats = [
   {
@@ -381,14 +386,12 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   PlayerStatisticsCard: {
     roster,
+    summaries: [{ player: roster[0]!, games: 1, totals: stats, plusMinus: 8 }],
+    matchCount: 1,
     selectedPlayerId: roster[0]!.id,
     selectedPlayer: roster[0],
     playerGames: [{ match: statisticsMatch, stats }],
     totals: stats,
-    trend: [{ match: statisticsMatch, stats }],
-    trendCount: 10,
-    selectedMetric: 'points',
-    trendPoints: '0,80 25,55 50,65 75,25 100,35',
     matchLabel: () => 'Zoebas – Tigers',
     displayPlayer: (player: StatisticsPlayer) => player.name ?? 'Privé',
   },
@@ -424,7 +427,6 @@ const baseProps: Record<string, Record<string, unknown>> = {
     teamFouls: { home: 3, away: 5 },
     periodScores: getPeriodScores({ ...game, period: 2 }),
     mockupLabels: true,
-    backLabel: 'Terug naar wedstrijden',
   },
   ScorerRoleDialog: {
     homeName: 'Zoebas X12-1',
@@ -450,14 +452,10 @@ const baseProps: Record<string, Record<string, unknown>> = {
     ],
   },
   StatisticsPage: { matchLink: null, syncStatus: 'synced', currentTeamId: 'team-1' },
-  TeamAccessCard: {
-    code: 'ZOEBAS12',
+  TeamSelectionCard: {
     busy: false,
     teams: [{ id: 'team-1', name: 'Zoebas X12-1', isCoach: true }],
     teamId: 'team-1',
-    hasSelectedTeam: true,
-    includePractice: false,
-    practiceCount: 2,
   },
   TeamCatalogStep: {
     sections,
@@ -535,7 +533,6 @@ const baseProps: Record<string, Record<string, unknown>> = {
   AppButton: { variant: 'primary' },
   AppCard: { title: 'Kaarttitel' },
   AppNotice: { tone: 'info' },
-  FormField: {},
   StatusBadge: { status: 'live' },
 }
 
@@ -544,7 +541,6 @@ const slots: Record<string, string> = {
   AppCard: 'Hier staat de inhoud van de kaart.',
   AppNotice: 'Dit is een informatieve melding.',
   BaseDialog: 'Dialooginhoud',
-  FormField: 'Teamcode',
   PageHeader: 'Actie',
   StatusBadge: 'Live',
   TeamLogo: 'Teamlogo',

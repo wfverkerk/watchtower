@@ -4,7 +4,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import type { ScheduleGame } from '../domain/schedule'
 import type { MatchSession } from '../services/sharedMatch'
 import { loadCompletedMatchReport, type CompletedMatchReport } from '../services/statistics'
-import { calculatePlayerBoxScore, matchBestBoxScoreKeys, shotPercentage } from '../domain/statistics'
+import {
+  calculatePlayerBoxScore,
+  calculatePlayerPlusMinus,
+  matchBestBoxScoreKeys,
+  shotPercentage,
+  sumPlayerBoxScores,
+} from '../domain/statistics'
 import { getScore, type Player } from '../domain/game'
 import { errorMessage } from '../domain/guards'
 import { useLocale } from '../i18n/useLocale'
@@ -12,74 +18,50 @@ import AppButton from '../ui/AppButton.vue'
 import AppNotice from '../ui/AppNotice.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import ShotLocationChart from '../features/statistics/ShotLocationChart.vue'
+import BoxScoreTable from '../features/statistics/BoxScoreTable.vue'
 import { createPlayerReportPngs, type PlayerReportImageInput } from '../services/playerReportImage'
 
 const props = defineProps<{
   game: ScheduleGame
   session: MatchSession
+  initialPlayerId?: string
 }>()
-const emit = defineEmits<{ close: [] }>()
 const { t, locale, displayPlayerName, displayTeamName } = useLocale()
 const report = ref<CompletedMatchReport | null>(null)
 const loading = ref(true)
 const error = ref('')
 const imageMessage = ref('')
 const creatingImage = ref(false)
-const selectedTeamId = ref('')
 const selectedPlayerId = ref('')
 const resolvedMatchId = computed(() => props.session.id)
 
 const teams = computed(() => report.value?.game.teams ?? props.session?.teams ?? [])
-const selectedTeam = computed(() => teams.value.find((team) => team.id === selectedTeamId.value) ?? teams.value[0])
+const selectedTeam = computed(() => report.value?.game.teams.find((team) => team.zoebas) ?? teams.value[0])
 const players = computed(
   () =>
     report.value?.game.players
       .filter((player) => player.teamId === selectedTeam.value?.id)
       .sort((left, right) => jerseyOrder(left.jerseyNumber) - jerseyOrder(right.jerseyNumber)) ?? [],
 )
-const allPlayers = computed(() => {
-  const teamOrder = new Map(teams.value.map((team, index) => [team.id, index]))
-  return [...(report.value?.game.players ?? [])].sort(
-    (left, right) =>
-      (teamOrder.get(left.teamId) ?? 0) - (teamOrder.get(right.teamId) ?? 0) ||
-      jerseyOrder(left.jerseyNumber) - jerseyOrder(right.jerseyNumber),
-  )
-})
+const allPlayers = computed(() => players.value)
 const playerRows = computed(() =>
   report.value
-    ? players.value.map((player) => ({ player, stats: calculatePlayerBoxScore(report.value!.game.actions, player.id) }))
+    ? players.value.map((player) => ({
+        player,
+        stats: calculatePlayerBoxScore(report.value!.game.actions, player.id),
+        plusMinus: calculatePlayerPlusMinus(report.value!.game, player.id),
+      }))
     : [],
 )
-const teamTotals = computed(() =>
-  playerRows.value.reduce(
-    (total, row) => {
-      total.points += row.stats.points
-      total.rebounds += row.stats.rebounds
-      total.assists += row.stats.assists
-      total.turnovers += row.stats.turnovers
-      total.steals += row.stats.steals
-      total.blocks += row.stats.blocks
-      total.fouls += row.stats.fouls
-      for (const key of ['fieldGoals', 'twoPointers', 'threePointers', 'freeThrows'] as const) {
-        total[key].made += row.stats[key].made
-        total[key].attempted += row.stats[key].attempted
-      }
-      return total
-    },
-    {
-      points: 0,
-      rebounds: 0,
-      assists: 0,
-      turnovers: 0,
-      steals: 0,
-      blocks: 0,
-      fouls: 0,
-      fieldGoals: { made: 0, attempted: 0 },
-      twoPointers: { made: 0, attempted: 0 },
-      threePointers: { made: 0, attempted: 0 },
-      freeThrows: { made: 0, attempted: 0 },
-    },
-  ),
+const teamTotals = computed(() => sumPlayerBoxScores(playerRows.value.map((row) => row.stats)))
+const boxScoreRows = computed(() =>
+  playerRows.value.map(({ player, stats, plusMinus }) => ({
+    id: player.id,
+    name: playerLabel(player),
+    jerseyNumber: player.jerseyNumber,
+    stats,
+    plusMinus,
+  })),
 )
 const selectedPlayer = computed(
   () => report.value?.game.players.find((player) => player.id === selectedPlayerId.value) ?? null,
@@ -111,22 +93,22 @@ const selectedMetricCards = computed(() => {
     { key: 'assists', label: t('statistics.metric.assists'), value: stats.assists },
     { key: 'turnovers', label: t('statistics.metric.turnovers'), value: stats.turnovers },
     {
+      key: 'freeThrows',
+      label: t('report.freeThrows'),
+      fraction: stats.freeThrows,
+      percentage: `${shotPercentage(stats.freeThrows)}%`,
+    },
+    {
       key: 'fieldGoals',
       label: t('report.fieldGoals'),
-      value: `${stats.fieldGoals.made} - ${stats.fieldGoals.attempted}`,
+      fraction: stats.fieldGoals,
       percentage: `${shotPercentage(stats.fieldGoals)}%`,
     },
     {
       key: 'threePointers',
       label: t('report.threePointers'),
-      value: `${stats.threePointers.made} - ${stats.threePointers.attempted}`,
+      fraction: stats.threePointers,
       percentage: `${shotPercentage(stats.threePointers)}%`,
-    },
-    {
-      key: 'freeThrows',
-      label: t('report.freeThrows'),
-      value: `${stats.freeThrows.made} - ${stats.freeThrows.attempted}`,
-      percentage: `${shotPercentage(stats.freeThrows)}%`,
     },
     { key: 'steals', label: t('statistics.metric.steals'), value: stats.steals },
     { key: 'fouls', label: t('statistics.metric.fouls'), value: stats.fouls },
@@ -137,6 +119,7 @@ const selectedMetricCards = computed(() => {
 })
 const scores = computed(() => (report.value ? getScore(report.value.game) : []))
 const selectedTeamPoints = computed(() => scores.value.find((team) => team.id === selectedTeam.value?.id)?.points ?? 0)
+const opponentTeamPoints = computed(() => scores.value.find((team) => team.id !== selectedTeam.value?.id)?.points ?? 0)
 const matchTitle = computed(() =>
   teams.value.length === 2
     ? teams.value.map(displayTeamName).join(' – ')
@@ -174,13 +157,11 @@ function formatDate(date: string) {
 
 function selectPlayer(player: Player) {
   selectedPlayerId.value = player.id
-  selectedTeamId.value = player.teamId
 }
 
-function selectTeam(teamId: string) {
-  selectedTeamId.value = teamId
-  const first = report.value?.game.players.find((player) => player.teamId === teamId)
-  selectedPlayerId.value = first?.id ?? ''
+function selectPlayerById(id: string) {
+  const player = players.value.find((item) => item.id === id)
+  if (player) selectPlayer(player)
 }
 
 function movePlayer(step: number) {
@@ -198,9 +179,12 @@ async function loadReport() {
   try {
     report.value = await loadCompletedMatchReport(resolvedMatchId.value)
     if (!report.value) return
-    selectedTeamId.value = report.value.game.teams[0]?.id ?? ''
-    const firstPlayer = report.value.game.players.find((player) => player.teamId === selectedTeamId.value)
-    const initialPlayer = firstPlayer ?? report.value.game.players[0]
+    const trackedTeam = report.value.game.teams.find((team) => team.zoebas) ?? report.value.game.teams[0]
+    const requestedPlayer = report.value.game.players.find(
+      (player) => player.id === props.initialPlayerId && player.teamId === trackedTeam?.id,
+    )
+    const firstPlayer = report.value.game.players.find((player) => player.teamId === trackedTeam?.id)
+    const initialPlayer = requestedPlayer ?? firstPlayer ?? report.value.game.players[0]
     if (initialPlayer) selectPlayer(initialPlayer)
   } catch (reason) {
     reportError('Failed to load the completed match report.', reason)
@@ -296,9 +280,7 @@ watch(resolvedMatchId, loadReport)
 
 <template>
   <section class="statistics-page completed-report" :data-match-id="resolvedMatchId">
-    <PageHeader :eyebrow="t('report.eyebrow')" :title="matchTitle">
-      <AppButton @click="emit('close')">{{ t('sessions.backToHistory') }}</AppButton>
-    </PageHeader>
+    <PageHeader :eyebrow="t('report.eyebrow')" :title="matchTitle" />
 
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <p v-else-if="loading" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>
@@ -318,83 +300,14 @@ watch(resolvedMatchId, loadReport)
         </div>
       </section>
 
-      <div class="report-team-tabs" role="group" :aria-label="t('statistics.team')">
-        <button
-          v-for="team in teams"
-          :key="team.id"
-          type="button"
-          :aria-pressed="selectedTeamId === team.id"
-          :data-selected="selectedTeamId === team.id"
-          @click="selectTeam(team.id)"
-        >
-          {{ displayTeamName(team) }}
-        </button>
-      </div>
-
-      <div class="report-table-wrap">
-        <table class="report-box-score">
-          <caption>
-            {{
-              t('report.boxScore', { team: selectedTeam ? displayTeamName(selectedTeam) : '' })
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th>{{ t('statistics.player') }}</th>
-              <th>PTS</th>
-              <th>2P</th>
-              <th>3P</th>
-              <th>FT</th>
-              <th>REB</th>
-              <th>AST</th>
-              <th>TO</th>
-              <th>STL</th>
-              <th>BLK</th>
-              <th>PF</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="{ player, stats } in playerRows"
-              :key="player.id"
-              :data-selected="selectedPlayerId === player.id"
-              @click="selectPlayer(player)"
-            >
-              <th scope="row">
-                <button type="button" class="report-player-select" @click="selectPlayer(player)">
-                  <span class="report-jersey">{{ player.jerseyNumber || '—' }}</span>
-                  {{ playerLabel(player) }}
-                </button>
-              </th>
-              <td class="report-leading">{{ stats.points }}</td>
-              <td>{{ stats.twoPointers.made }}/{{ stats.twoPointers.attempted }}</td>
-              <td>{{ stats.threePointers.made }}/{{ stats.threePointers.attempted }}</td>
-              <td>{{ stats.freeThrows.made }}/{{ stats.freeThrows.attempted }}</td>
-              <td>{{ stats.rebounds }}</td>
-              <td>{{ stats.assists }}</td>
-              <td>{{ stats.turnovers }}</td>
-              <td>{{ stats.steals }}</td>
-              <td>{{ stats.blocks }}</td>
-              <td>{{ stats.fouls }}</td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">{{ t('statistics.team') }}</th>
-              <td>{{ selectedTeamPoints }}</td>
-              <td>{{ teamTotals.twoPointers.made }}/{{ teamTotals.twoPointers.attempted }}</td>
-              <td>{{ teamTotals.threePointers.made }}/{{ teamTotals.threePointers.attempted }}</td>
-              <td>{{ teamTotals.freeThrows.made }}/{{ teamTotals.freeThrows.attempted }}</td>
-              <td>{{ teamTotals.rebounds }}</td>
-              <td>{{ teamTotals.assists }}</td>
-              <td>{{ teamTotals.turnovers }}</td>
-              <td>{{ teamTotals.steals }}</td>
-              <td>{{ teamTotals.blocks }}</td>
-              <td>{{ teamTotals.fouls }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+      <BoxScoreTable
+        :title="t('report.boxScore', { team: selectedTeam ? displayTeamName(selectedTeam) : '' })"
+        :rows="boxScoreRows"
+        :selected-id="selectedPlayerId"
+        :totals="{ stats: teamTotals, plusMinus: selectedTeamPoints - opponentTeamPoints }"
+        :info-label="t('report.statisticsAccuracyHint')"
+        @select="selectPlayerById"
+      />
 
       <nav v-if="players.length" class="report-player-carousel" :aria-label="t('report.carousel')">
         <button type="button" :aria-label="t('report.previousPlayer')" @click="movePlayer(-1)">←</button>
@@ -423,7 +336,11 @@ watch(resolvedMatchId, loadReport)
         <div class="report-player-stats">
           <div v-for="metric in selectedMetricCards" :key="metric.label" :data-best="selectedMatchBest.has(metric.key)">
             <span>{{ metric.label }}</span>
-            <strong>{{ metric.value }}</strong>
+            <strong v-if="metric.fraction"
+              ><b>{{ metric.fraction.made }}</b
+              ><i> / {{ metric.fraction.attempted }}</i></strong
+            >
+            <strong v-else>{{ metric.value }}</strong>
             <small v-if="metric.percentage">{{ metric.percentage }}</small>
             <em v-if="selectedMatchBest.has(metric.key)">{{ t('report.matchBest') }}</em>
           </div>

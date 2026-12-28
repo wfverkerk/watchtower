@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppIconButton from './AppIconButton.vue'
+
 defineProps<{ title: string; eyebrow?: string; titleId?: string; closeLabel?: string; closeDisabled?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 </script>
@@ -10,16 +12,15 @@ const emit = defineEmits<{ close: [] }>()
       <h2 :id="titleId" class="m-0 text-xl">{{ title }}</h2>
     </div>
     <slot>
-      <button
+      <AppIconButton
         v-if="closeLabel"
-        class="match-dialog-close size-8 rounded-lg border border-line bg-panel text-xl leading-none text-muted disabled:cursor-not-allowed disabled:opacity-50"
-        type="button"
+        class="match-dialog-close !size-8 bg-panel text-xl leading-none"
         :disabled="closeDisabled"
         :aria-label="closeLabel"
         @click="emit('close')"
       >
         ×
-      </button>
+      </AppIconButton>
     </slot>
   </header>
 </template>

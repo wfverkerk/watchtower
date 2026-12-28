@@ -21,7 +21,6 @@ import { loadMatchScorers } from '../services/statistics'
 import { viewerActions, watchViewerMatch, type ViewerMatch } from '../services/viewerMatch'
 
 const props = defineProps<{ matchId: string }>()
-const emit = defineEmits<{ close: [] }>()
 const { t, displayPlayerName } = useLocale()
 
 const base = ref<GameState | null>(null)
@@ -157,9 +156,7 @@ onUnmounted(() => {
         :period="game.period"
         :youth="game.youth ?? false"
         :team-fouls="teamFouls"
-        :back-label="t('roles.backToGames')"
         read-only
-        @back="emit('close')"
       />
       <section class="court-lineup panel viewer-lineup mt-0 [&_.statistics-hint]:m-0" :aria-label="t('roles.lineup')">
         <ul v-if="started && onCourt.length" class="court-lineup-players" tabindex="0">

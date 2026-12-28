@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   calculatePlayerBoxScore,
+  calculatePlayerPlusMinus,
   calculatePlayerStats,
   matchBestBoxScoreKeys,
   matchPlayerId,
   shotPercentage,
   sumPlayerStats,
 } from './statistics'
-import type { GameAction } from './game'
+import { createInitialGameState, type GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
 
 describe('player statistics', () => {
@@ -104,5 +105,30 @@ describe('player statistics', () => {
     expect(best.has('fieldGoals')).toBe(false)
     expect(best.has('threePointers')).toBe(true)
     expect(best.has('fouls')).toBe(false)
+  })
+
+  it('calculates plus/minus from the on-court timeline and reports missing lineup data', () => {
+    const game = createInitialGameState()
+    game.players = game.players.slice(0, 2).map((player) => ({ ...player, isOnCourt: true }))
+    game.timeline = [
+      { id: 'start', type: 'period_start', period: 1, createdAt: 0 },
+      {
+        id: 'sub',
+        type: 'substitution',
+        period: 1,
+        createdAt: 20,
+        out: [{ id: 'home-1', name: 'Speler 1', jerseyNumber: '1' }],
+        in: [],
+      },
+    ]
+    game.actions = [
+      { id: 'one', teamId: 'home', playerId: 'home-1', type: 'score', value: 2, createdAt: 10 },
+      { id: 'two', teamId: 'away', playerId: null, type: 'score', value: 3, createdAt: 15 },
+      { id: 'three', teamId: 'home', playerId: 'home-2', type: 'score', value: 2, createdAt: 30 },
+    ]
+
+    expect(calculatePlayerPlusMinus(game, 'home-1')).toBe(-1)
+    delete game.timeline
+    expect(calculatePlayerPlusMinus(game, 'home-1')).toBeNull()
   })
 })
