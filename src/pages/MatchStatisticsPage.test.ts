@@ -17,7 +17,6 @@ afterEach(() => {
 })
 
 it('shows a completed match box score and returns to history', async () => {
-  const close = vi.fn()
   vi.mocked(createPlayerReportPngs).mockResolvedValue([
     new Blob(['png'], { type: 'image/png' }),
     new Blob(['png'], { type: 'image/png' }),
@@ -90,7 +89,6 @@ it('shows a completed match box score and returns to history', async () => {
           canClose: false,
           canReview: false,
         },
-        onClose: close,
       }),
   })
   app.mount(document.body.appendChild(document.createElement('div')))
@@ -183,6 +181,5 @@ it('shows a completed match box score and returns to history', async () => {
   expect(document.querySelector('.report-box-score')?.textContent).not.toContain('Morris')
   document.querySelector<HTMLButtonElement>('.report-player-carousel button:last-child')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))
-  document.querySelector<HTMLButtonElement>('.page-header button')!.click()
-  expect(close).toHaveBeenCalledOnce()
+  expect(document.querySelector('.page-header button')).toBeNull()
 })
