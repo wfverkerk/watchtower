@@ -3,11 +3,13 @@ import {
   calculatePlayerBoxScore,
   calculatePlayerPlusMinus,
   calculatePlayerStats,
+  effectiveFieldGoalPercentage,
   matchBestBoxScoreKeys,
   matchPlayerId,
   shotPercentage,
   shootingBenchmarkLevel,
   sumPlayerStats,
+  trueShootingPercentage,
 } from './statistics'
 import { createInitialGameState, type GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
@@ -101,6 +103,10 @@ describe('player statistics', () => {
     expect(shotPercentage(stats.fieldGoals)).toBe(67)
     expect(stats.offensiveRebounds).toBe(1)
     expect(stats.defensiveRebounds).toBe(1)
+    expect(effectiveFieldGoalPercentage(stats)).toBeCloseTo(83.3333)
+    expect(trueShootingPercentage(stats)).toBeCloseTo(77.3196)
+    expect(effectiveFieldGoalPercentage(calculatePlayerBoxScore([], 'a'))).toBe(0)
+    expect(trueShootingPercentage(calculatePlayerBoxScore([], 'a'))).toBe(0)
   })
 
   it('marks match leaders by totals and shooting percentage', () => {

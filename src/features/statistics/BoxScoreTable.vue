@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
-import { shootingBenchmarkLevel, type PlayerBoxScore, type ShootingBenchmark } from '../../domain/statistics'
+import {
+  effectiveFieldGoalPercentage,
+  shootingBenchmarkLevel,
+  trueShootingPercentage,
+  type PlayerBoxScore,
+  type ShootingBenchmark,
+} from '../../domain/statistics'
 import { useLocale } from '../../i18n/useLocale'
 
 type BoxScoreRow = {
@@ -83,6 +89,11 @@ const columns: Column[] = [
     value: (stats) => splitPercentage(stats.threePointers.made, stats.threePointers.attempted),
     benchmark: 'threePoint',
   },
+  {
+    label: 'eFG%',
+    description: 'Effective Field Goal Percentage',
+    value: (stats) => effectiveFieldGoalPercentage(stats).toFixed(1),
+  },
   { label: 'FTM', description: 'Free Throws Made', value: (stats) => stats.freeThrows.made },
   { label: 'FTA', description: 'Free Throws Attempted', value: (stats) => stats.freeThrows.attempted },
   {
@@ -90,6 +101,11 @@ const columns: Column[] = [
     description: 'Free Throw Percentage',
     value: (stats) => splitPercentage(stats.freeThrows.made, stats.freeThrows.attempted),
     benchmark: 'freeThrow',
+  },
+  {
+    label: 'TS%',
+    description: 'True Shooting Percentage',
+    value: (stats) => trueShootingPercentage(stats).toFixed(1),
   },
   { label: 'OREB', description: 'Offensive Rebounds', value: (stats) => stats.offensiveRebounds },
   { label: 'DREB', description: 'Defensive Rebounds', value: (stats) => stats.defensiveRebounds },

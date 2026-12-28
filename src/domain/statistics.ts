@@ -159,6 +159,17 @@ export function shotPercentage(split: ShootingSplit) {
   return split.attempted ? Math.round((split.made * 100) / split.attempted) : 0
 }
 
+export function effectiveFieldGoalPercentage(stats: PlayerBoxScore) {
+  if (!stats.fieldGoals.attempted) return 0
+  return ((stats.fieldGoals.made + stats.threePointers.made * 0.5) * 100) / stats.fieldGoals.attempted
+}
+
+export function trueShootingPercentage(stats: PlayerBoxScore) {
+  const trueShootingAttempts = stats.fieldGoals.attempted + stats.freeThrows.attempted * 0.44
+  if (!trueShootingAttempts) return 0
+  return (stats.points * 100) / (2 * trueShootingAttempts)
+}
+
 export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, teammateIds: string[]) {
   const candidates = teammateIds.map((id) => ({ id, stats: calculatePlayerBoxScore(actions, id) }))
   const selected = candidates.find((item) => item.id === playerId)?.stats

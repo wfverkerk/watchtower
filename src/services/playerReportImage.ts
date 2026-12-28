@@ -2,8 +2,10 @@ import { reportWarning } from './logger'
 import { getScore, type GameState, type Player, type Team } from '../domain/game'
 import {
   calculatePlayerBoxScore,
+  effectiveFieldGoalPercentage,
   matchBestBoxScoreKeys,
   shotPercentage,
+  trueShootingPercentage,
   type PlayerBoxScoreKey,
 } from '../domain/statistics'
 
@@ -31,6 +33,8 @@ export type PlayerReportImageInput = {
     fieldGoals: string
     threePointers: string
     freeThrows: string
+    effectiveFieldGoal: string
+    trueShooting: string
     turnovers: string
     fouls: string
     blocks: string
@@ -124,7 +128,7 @@ export function buildPlayerReportSvg(input: PlayerReportImageInput) {
     player.id,
     game.players.filter((teamPlayer) => teamPlayer.teamId === player.teamId).map((teamPlayer) => teamPlayer.id),
   )
-  const statRows: [string, string, string | undefined, PlayerBoxScoreKey][] = [
+  const statRows: [string, string, string | undefined, PlayerBoxScoreKey | undefined][] = [
     [input.statLabels.points, String(stats.points), undefined, 'points'],
     [input.statLabels.rebounds, String(stats.rebounds), undefined, 'rebounds'],
     [input.statLabels.assists, String(stats.assists), undefined, 'assists'],
@@ -147,6 +151,8 @@ export function buildPlayerReportSvg(input: PlayerReportImageInput) {
       `${shotPercentage(stats.freeThrows)}%`,
       'freeThrows',
     ],
+    [input.statLabels.effectiveFieldGoal, `${effectiveFieldGoalPercentage(stats).toFixed(1)}%`, undefined, undefined],
+    [input.statLabels.trueShooting, `${trueShootingPercentage(stats).toFixed(1)}%`, undefined, undefined],
     [input.statLabels.steals, String(stats.steals), undefined, 'steals'],
     [input.statLabels.fouls, String(stats.fouls), undefined, 'fouls'],
     [input.statLabels.blocks, String(stats.blocks), undefined, 'blocks'],
@@ -155,14 +161,14 @@ export function buildPlayerReportSvg(input: PlayerReportImageInput) {
   ]
   const statCards = statRows
     .map(([label, value, percentage, key], index) => {
-      const x = 72 + (index % 4) * 237
-      const y = 350 + Math.floor(index / 4) * 164
-      const isBest = best.has(key)
-      return `<g><rect x="${x}" y="${y}" width="213" height="140" rx="16" fill="#fff" stroke="${isBest ? '#f26a36' : '#eeece7'}" stroke-width="${isBest ? 3 : 1}"/>
-      <text x="${x + 106.5}" y="${y + 31}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${label.length > 18 ? 16 : 18}" font-weight="700" fill="#898985">${escapeXml(label.toUpperCase())}</text>
-      <text x="${x + 106.5}" y="${y + 88}" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="800" fill="#192925">${escapeXml(value)}</text>
-      ${percentage ? `<text x="${x + 106.5}" y="${y + 112}" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" fill="#898985">${escapeXml(percentage)}</text>` : ''}
-      ${isBest ? `<rect x="${x + 37}" y="${y + 119}" width="139" height="18" rx="9" fill="#f26a36"/><text x="${x + 106.5}" y="${y + 132}" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="1" fill="#fff">${escapeXml(input.matchBestLabel.toUpperCase())}</text>` : ''}
+      const x = 72 + (index % 5) * 190
+      const y = 350 + Math.floor(index / 5) * 164
+      const isBest = key ? best.has(key) : false
+      return `<g><rect x="${x}" y="${y}" width="166" height="140" rx="16" fill="#fff" stroke="${isBest ? '#f26a36' : '#eeece7'}" stroke-width="${isBest ? 3 : 1}"/>
+      <text x="${x + 83}" y="${y + 31}" text-anchor="middle" font-family="Arial,sans-serif" font-size="${label.length > 18 ? 13 : 16}" font-weight="700" fill="#898985">${escapeXml(label.toUpperCase())}</text>
+      <text x="${x + 83}" y="${y + 88}" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="#192925">${escapeXml(value)}</text>
+      ${percentage ? `<text x="${x + 83}" y="${y + 112}" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" fill="#898985">${escapeXml(percentage)}</text>` : ''}
+      ${isBest ? `<rect x="${x + 13.5}" y="${y + 119}" width="139" height="18" rx="9" fill="#f26a36"/><text x="${x + 83}" y="${y + 132}" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="1" fill="#fff">${escapeXml(input.matchBestLabel.toUpperCase())}</text>` : ''}
     </g>`
     })
     .join('')

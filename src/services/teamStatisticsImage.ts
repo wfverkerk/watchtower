@@ -1,5 +1,7 @@
 import {
+  effectiveFieldGoalPercentage,
   shootingBenchmarkLevel,
+  trueShootingPercentage,
   type PlayerBoxScore,
   type ShootingBenchmark,
   type ShootingBenchmarkLevel,
@@ -31,8 +33,8 @@ const margin = 64
 const playerWidth = 300
 const plusMinusWidth = 110
 const shootingBenchmarkColors: Record<ShootingBenchmarkLevel, string> = {
-  danger: '#f4a2aa',
-  warning: '#f27b4f',
+  danger: '#ff7488',
+  warning: '#d99567',
   success: '#86d7a5',
   gold: '#f6ca83',
 }
@@ -71,6 +73,7 @@ const columns: TeamStatisticsImageColumn[] = [
     value: (stats) => percentage(stats.threePointers.made, stats.threePointers.attempted),
     benchmark: 'threePoint',
   },
+  { label: 'eFG%', value: (stats) => effectiveFieldGoalPercentage(stats).toFixed(1) },
   { label: 'FTM', value: (stats) => stats.freeThrows.made },
   { label: 'FTA', value: (stats) => stats.freeThrows.attempted },
   {
@@ -78,6 +81,7 @@ const columns: TeamStatisticsImageColumn[] = [
     value: (stats) => percentage(stats.freeThrows.made, stats.freeThrows.attempted),
     benchmark: 'freeThrow',
   },
+  { label: 'TS%', value: (stats) => trueShootingPercentage(stats).toFixed(1) },
   { label: 'OREB', value: (stats) => stats.offensiveRebounds },
   { label: 'DREB', value: (stats) => stats.defensiveRebounds },
   { label: 'REB', value: (stats) => stats.rebounds },

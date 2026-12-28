@@ -7,9 +7,11 @@ import { loadCompletedMatchReport, type CompletedMatchReport } from '../services
 import {
   calculatePlayerBoxScore,
   calculatePlayerPlusMinus,
+  effectiveFieldGoalPercentage,
   matchBestBoxScoreKeys,
   shotPercentage,
   sumPlayerBoxScores,
+  trueShootingPercentage,
 } from '../domain/statistics'
 import { getScore, type Player } from '../domain/game'
 import { errorMessage } from '../domain/guards'
@@ -110,6 +112,8 @@ const selectedMetricCards = computed(() => {
       fraction: stats.threePointers,
       percentage: `${shotPercentage(stats.threePointers)}%`,
     },
+    { key: 'effectiveFieldGoal', label: 'eFG%', value: `${effectiveFieldGoalPercentage(stats).toFixed(1)}%` },
+    { key: 'trueShooting', label: 'TS%', value: `${trueShootingPercentage(stats).toFixed(1)}%` },
     { key: 'steals', label: t('statistics.metric.steals'), value: stats.steals },
     { key: 'fouls', label: t('statistics.metric.fouls'), value: stats.fouls },
     { key: 'blocks', label: t('statistics.metric.blocks'), value: stats.blocks },
@@ -230,6 +234,8 @@ function playerReportInput(player: Player): PlayerReportImageInput {
       fieldGoals: t('report.fieldGoals'),
       threePointers: t('report.threePointers'),
       freeThrows: t('report.freeThrows'),
+      effectiveFieldGoal: 'eFG%',
+      trueShooting: 'TS%',
       turnovers: t('statistics.metric.turnovers'),
       fouls: t('statistics.metric.fouls'),
       blocks: t('statistics.metric.blocks'),

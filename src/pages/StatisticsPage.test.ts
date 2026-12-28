@@ -236,7 +236,7 @@ describe('statistics page', () => {
     const playerRow = playerRows[0]
     const otherRow = playerRows[1]
     const playerButton = playerRow.querySelector<HTMLButtonElement>('button.report-player-select')!
-    expect(playerRow.querySelectorAll('td')[18]?.textContent?.trim()).toBe('3')
+    expect(playerRow.querySelectorAll('td')[20]?.textContent?.trim()).toBe('3')
     expect(document.body.textContent).toContain('#12')
     expect(document.body.textContent).not.toContain('Gedeelde spelerslijst beheren')
 
@@ -297,7 +297,7 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     const row = document.querySelector<HTMLTableRowElement>('tbody tr')!
-    expect(row.querySelectorAll('td')[18]?.textContent?.trim()).toBe('4')
+    expect(row.querySelectorAll('td')[20]?.textContent?.trim()).toBe('4')
     expect(row.querySelector('button.report-player-select')).not.toBeNull()
     expect(document.querySelector('.statistics-metrics')).toBeNull()
   })
@@ -491,7 +491,7 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     const row = document.querySelector('tbody tr')!
-    expect(row.querySelectorAll('td')[18]?.textContent?.trim()).toBe('2')
+    expect(row.querySelectorAll('td')[20]?.textContent?.trim()).toBe('2')
     expect(row.querySelector('button.report-player-select')).not.toBeNull()
     expect(document.body.textContent).not.toContain('Totaal · 1 wedstrijden')
   })
