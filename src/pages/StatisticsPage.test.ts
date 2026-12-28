@@ -82,6 +82,40 @@ afterEach(() => {
 })
 
 describe('statistics page', () => {
+  it('only collapses result days while all teams are selected', async () => {
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+    useTeamScope().selectScope('all')
+    historyApi.loadSchedule.mockResolvedValue([
+      {
+        id: 'result',
+        kind: 'result',
+        date: yesterday,
+        startTime: '18:00',
+        homeTeam: 'Team',
+        awayTeam: 'Opponent',
+        homeScore: 60,
+        awayScore: 55,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+    ])
+    app = createApp({
+      render: () =>
+        h(StatisticsPage, {
+          matchLink: null,
+          syncStatus: 'local',
+          configured: true,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelector('.history-day')).not.toBeNull())
+    expect(document.querySelector('.history-day')?.tagName).toBe('DETAILS')
+
+    useTeamScope().selectScope('team:Team')
+    await vi.waitFor(() => expect(document.querySelector('.history-day')?.tagName).toBe('DIV'))
+  })
+
   it('shows no team statistics until a team is selected', async () => {
     useTeamScope().selectScope('all')
     app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
@@ -159,7 +193,7 @@ describe('statistics page', () => {
     expect(document.querySelectorAll('.schedule-game')).toHaveLength(5)
     expect(document.querySelectorAll('.schedule-open-trigger')).toHaveLength(5)
     expect(
-      [...document.querySelectorAll('.report-recent-form > span')].map((item) => item.getAttribute('data-result')),
+      [...document.querySelectorAll('.report-recent-result')].map((item) => item.getAttribute('data-result')),
     ).toEqual(['win', 'win', 'draw', 'loss', 'win'])
     expect(document.querySelector('.report-recent-button')?.getAttribute('aria-label')).toBe(
       'Winst: Thuis - Uit: 52 - 44',
@@ -292,6 +326,13 @@ describe('statistics page', () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(
       'Oefenwedstrijden tellen niet mee in de totalen.',
     )
+    document.querySelector<HTMLButtonElement>('.report-stat-info')!.click()
+    const effectiveFieldGoalButton = [
+      ...document.querySelectorAll<HTMLButtonElement>('.report-box-score-labels .report-column-help'),
+    ].find((button) => button.textContent === 'eFG%')!
+    effectiveFieldGoalButton.click()
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Effective Field Goal Percentage')
     const playerRows = [...document.querySelectorAll<HTMLTableRowElement>('tbody tr')]
     const playerRow = playerRows[0]
     const otherRow = playerRows[1]
@@ -480,7 +521,7 @@ describe('statistics page', () => {
     ]
     await nextTick()
     expect(
-      [...document.querySelectorAll('.report-recent-form > span')].map((item) => item.getAttribute('data-result')),
+      [...document.querySelectorAll('.report-recent-result')].map((item) => item.getAttribute('data-result')),
     ).toEqual(['win', 'loss', 'draw', 'win', 'loss'])
     expect(document.querySelectorAll('.report-recent-button')[1]?.getAttribute('aria-label')).toBe(
       'Verlies: Pretty opponent Team - Zoebas Team: 50 - 40',

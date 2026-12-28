@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { GameAction } from '../domain/game'
-import { calculatePlayerBoxScore, shootingBenchmarkLevel, sumPlayerBoxScores } from '../domain/statistics'
+import {
+  calculatePlayerBoxScore,
+  effectiveFieldGoalPercentage,
+  shootingBenchmarkLevel,
+  sumPlayerBoxScores,
+  trueShootingPercentage,
+} from '../domain/statistics'
 import { loadServerScenario, scenarioRpc, serverScenarioNames } from './serverScenario'
 
 beforeEach(() => {
@@ -65,6 +71,7 @@ describe('server scenarios', () => {
     const roster = (await scenarioRpc('statistics_roster', { p_team_id: 'local-demo-team' })) as {
       id: string
       name: string | null
+      jerseyNumber: string
       isPrivate: boolean
     }[]
     const history = (await scenarioRpc('statistics_history', { p_team_id: 'local-demo-team' })) as {
@@ -79,8 +86,21 @@ describe('server scenarios', () => {
     expect(teams).toEqual([{ id: 'local-demo-team', name: 'Zoebas X14-1 (lokaal)', isCoach: false }])
     expect(loadServerScenario('public-statistics')?.game.catalogTeamId).toBe('local-demo-team')
     expect(await scenarioRpc('user_defaults')).toEqual({ expertMode: false })
-    expect(roster).toHaveLength(12)
-    expect(roster.some((player) => player.isPrivate && player.name === null)).toBe(true)
+    expect(roster.map(({ name, jerseyNumber }) => [name, jerseyNumber])).toEqual([
+      ['Michael', '23'],
+      ['LeBron', '6'],
+      ['Kareem', '33'],
+      ['Bill', '10'],
+      ['Magic', '32'],
+      ['Wilt', '13'],
+      ['Larry', '31'],
+      ['Tim', '21'],
+      ['Shaquille', '34'],
+      ['Kobe', '24'],
+      ['Hakeem', '11'],
+      ['Stephen', '30'],
+    ])
+    expect(roster.every((player) => !player.isPrivate)).toBe(true)
     expect(history).toHaveLength(5)
     expect(history.filter((match) => match.practice)).toHaveLength(0)
     expect(history.every((match) => !match.canEdit && match.snapshot.players.length === 12)).toBe(true)
@@ -116,6 +136,8 @@ describe('server scenarios', () => {
     const playerScores = roster.map((player) =>
       sumPlayerBoxScores(history.map((match) => calculatePlayerBoxScore(match.snapshot.actions, `home-${player.id}`))),
     )
+    expect(playerScores.every((stats) => effectiveFieldGoalPercentage(stats) <= 100)).toBe(true)
+    expect(playerScores.every((stats) => trueShootingPercentage(stats) <= 100)).toBe(true)
     expect(
       new Set(
         playerScores.map((stats) =>

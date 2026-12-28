@@ -78,7 +78,7 @@ const {
   error: historyError,
   scheduleError,
   historyDays,
-  showMine,
+  historyCollapsible,
   sessionForGame,
 } = useUpcomingGames({
   configured: computed(() => props.configured ?? false),
@@ -487,7 +487,7 @@ function openScheduleMatch(game: ScheduleGame, session: MatchSession) {
     <MatchHistorySection
       :days="displayedHistoryDays"
       :session-for-game="displayedSessionForGame"
-      :collapsible="!showMine"
+      :collapsible="historyCollapsible"
       @open-statistics="openScheduleMatch"
     />
 

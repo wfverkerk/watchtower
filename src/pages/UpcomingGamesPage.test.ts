@@ -871,6 +871,43 @@ describe('upcoming sessions', () => {
     useFavoriteTeams().setFavorites([])
   })
 
+  it('keeps a single team schedule expanded but collapses all teams', async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000)
+    const pad = (value: number) => String(value).padStart(2, '0')
+    useFavoriteTeams().setFavorites(['Team A'])
+    useTeamScope().selectScope('team:Team A')
+    vi.mocked(loadSchedule).mockResolvedValueOnce([
+      {
+        id: 'future',
+        kind: 'program',
+        date: `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`,
+        startTime: '18:00',
+        homeTeam: 'Team A',
+        awayTeam: 'Team B',
+        homeScore: null,
+        awayScore: null,
+        status: '',
+        venue: '',
+      },
+    ])
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelector('.history-day')).not.toBeNull())
+    expect(document.querySelector('.history-day')?.tagName).toBe('DIV')
+
+    useTeamScope().selectScope('all')
+    await vi.waitFor(() => expect(document.querySelector('.history-day')?.tagName).toBe('DETAILS'))
+  })
+
   it('selects all teams except test teams and only saves once at least one team is chosen', async () => {
     useFavoriteTeams().setFavorites([])
     const game = (id: string, homeTeam: string, awayTeam: string, homeClub: string, awayClub: string) => ({
