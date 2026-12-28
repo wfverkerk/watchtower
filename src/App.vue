@@ -119,6 +119,7 @@ const {
   openTeamSetup,
   cancelTeamSetup,
   openLineupEditor,
+  openSubstitutionEditor,
   beginPeriod,
   toggleDraftCourtPlayer,
   saveLineup,
@@ -173,6 +174,7 @@ const {
     game.teams.map((team, index) => ({
       id: team.id,
       name: team.name,
+      ...(team.club || team.zoebas ? { club: team.club ?? 'Zoebas' } : {}),
       points: scores.value[index]?.points ?? 0,
     })),
   openTeamSetup,
@@ -478,6 +480,7 @@ function saveRoster(profile: TeamProfile) {
       @add-action="addAction"
       @opponent-score="addOpponentScore"
       @edit-action="handleEditAction"
+      @edit-substitution="openSubstitutionEditor"
       @remove-opponent-score="removeOpponentScore"
       @undo="undoLastAction"
       @cancel-pending-action="cancelPendingAction"

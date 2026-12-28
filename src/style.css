@@ -409,6 +409,26 @@
   .thanks-score strong {
     @apply [font-size:1.125rem];
   }
+  .thanks-score-match {
+    @apply [display:grid];
+    @apply [grid-template-columns:minmax(0,_1fr)_auto_minmax(0,_1fr)];
+    @apply [align-items:end];
+    @apply [gap:1.25rem];
+  }
+  .thanks-score-team {
+    @apply [display:grid];
+    @apply [justify-items:center];
+    @apply [gap:0.25rem];
+  }
+  .thanks-score-team b {
+    @apply [font-family:'Barlow_Semi_Condensed',sans-serif];
+    @apply [font-size:4rem];
+    @apply [line-height:1];
+  }
+  .thanks-score-match > span {
+    @apply [padding-bottom:0.5rem];
+    @apply [font-size:2rem];
+  }
   .thanks-skip {
     @apply [margin-top:0.875rem];
     @apply [padding:0.625rem_1.125rem];
@@ -2588,29 +2608,12 @@ body:has(.app-shell.scoring-live) {
   @apply [background:#18101a];
 }
 
-.team-score {
-  container-name: team-score;
-  container-type: inline-size;
-}
-
-.team-club-pretty {
-  display: none;
-}
-
-@container team-score (max-width: 20rem) {
-  .team-club-full {
-    display: none;
-  }
-
-  .team-club-pretty {
-    display: inline;
-  }
-}
-
 .app-shell.scoring-live {
   --font-sans: 'Barlow', sans-serif;
   --font-display: 'Barlow', sans-serif;
-  @apply [width:min(calc(100%_-_1.875rem),_48rem)];
+  @apply [width:100%]!;
+  @apply [max-width:none]!;
+  @apply [margin-inline:0]!;
   @apply [color:#ffffff];
   @apply [font-family:'Barlow',_sans-serif];
 }
@@ -2624,8 +2627,8 @@ body:has(.app-shell.scoring-live) {
 }
 
 .scoring-live .game-header {
-  @apply [width:calc(100%_+_1.875rem)];
-  @apply [margin-inline:-0.9375rem];
+  @apply [width:100%];
+  @apply [margin-inline:0];
   @apply [padding-top:0];
 }
 
@@ -2642,18 +2645,19 @@ body:has(.app-shell.scoring-live) {
 
 .scoring-live .scoreboard-back-button {
   @apply [top:50%];
-  @apply [border-color:#6f627d];
-  @apply [color:var(--ink-soft)];
-  @apply [background:#34272f];
-}
-
-.scoring-live .scoreboard-back-button {
   @apply [left:14px];
+  @apply [width:3.75rem]!;
+  @apply [height:5.625rem]!;
 }
 
-.scoring-live .scoreboard-back-button:hover {
+.scoring-live .scoring-icon-action:hover {
   @apply [border-color:#f6ca83];
   @apply [color:#f6ca83];
+}
+
+.scoring-live .scoring-icon-action:focus-visible {
+  @apply [outline:2px_solid_var(--orange)];
+  @apply [outline-offset:2px];
 }
 
 .scoring-live .team-score {
@@ -2765,6 +2769,11 @@ body:has(.app-shell.scoring-live) {
 .scoring-live .away-score .score-value,
 .scoring-live .away-score .score-increment {
   @apply [color:var(--blue)];
+}
+
+.scoring-live .team-main {
+  @apply [width:100%];
+  @apply [justify-content:flex-end];
 }
 
 .scoring-live .score-middle {
@@ -2975,11 +2984,38 @@ body:has(.app-shell.scoring-live) {
 .scoring-live .content-grid {
   @apply [grid-template-columns:minmax(0,_1fr)];
   @apply [gap:1.25rem];
-  @apply [margin-top:1.25rem];
+  @apply [margin-top:0];
+}
+
+.scoring-live .timeline-toggle {
+  @apply [display:none];
+}
+
+@media (hover: hover) {
+  .scoring-live .activity-row {
+    @apply [position:relative];
+    @apply [isolation:isolate];
+  }
+
+  .scoring-live .activity-row:hover {
+    @apply [background-color:transparent];
+  }
+
+  .scoring-live .activity-row:hover::before {
+    @apply [position:absolute];
+    @apply [z-index:-1];
+    @apply [inset-block:0];
+    @apply [inset-inline:0.5rem];
+    @apply [border-radius:10px];
+    @apply [background-color:var(--panel)];
+    @apply [content:''];
+  }
 }
 
 .scoring-live .logging-panel.panel {
   @apply [min-height:0];
+  @apply [margin-block:1rem];
+  @apply [margin-inline:clamp(1rem,_3vw,_2rem)];
   @apply [padding:0.5rem_0_0];
   @apply [border:0];
   @apply [border-radius:0];
@@ -3238,15 +3274,6 @@ body:has(.app-shell.scoring-live) {
 }
 
 @media (max-width: 43.75rem) {
-  .app-shell.scoring-live {
-    @apply [width:calc(100%_-_1.125rem)];
-  }
-
-  .scoring-live .game-header {
-    @apply [width:calc(100%_+_1.125rem)];
-    @apply [margin-inline:-0.5625rem];
-  }
-
   .scoring-live .scoreboard.panel {
     @apply [min-height:6.5rem];
     @apply [grid-template-columns:minmax(0,_1fr)_60px_minmax(0,_1fr)];
@@ -3255,8 +3282,8 @@ body:has(.app-shell.scoring-live) {
 
   .scoring-live .scoreboard-back-button {
     @apply [top:50%];
-    @apply [width:3.25rem];
-    @apply [height:4.875rem];
+    @apply [width:3.25rem]!;
+    @apply [height:4.875rem]!;
     @apply [border-radius:8px];
   }
 
@@ -3299,7 +3326,45 @@ body:has(.app-shell.scoring-live) {
   }
 }
 
-@media (orientation: landscape) {
+@media (min-width: 64rem), (orientation: landscape) {
+  .game-live.scoring-live .content-grid {
+    @apply [position:relative];
+  }
+
+  .game-live.scoring-live .timeline-toggle {
+    @apply [position:absolute];
+    @apply [z-index:100];
+    @apply [top:0.75rem];
+    @apply [left:calc(62.5%_-_1.25rem)];
+    @apply [display:grid];
+    @apply [width:2.5rem];
+    @apply [height:2.5rem];
+    @apply [place-items:center];
+    @apply [font-size:1.75rem];
+    @apply [line-height:1];
+  }
+
+  .game-live.scoring-live .timeline-toggle-icon {
+    @apply [width:1.25rem];
+    @apply [height:1.25rem];
+    @apply [fill:none];
+    @apply [stroke:currentColor];
+    @apply [stroke-linecap:round];
+    @apply [stroke-linejoin:round];
+    @apply [stroke-width:1.8];
+  }
+
+  .game-live.scoring-live .content-grid.timeline-hidden {
+    @apply [grid-template-columns:minmax(0,_1fr)];
+  }
+
+  .game-live.scoring-live .content-grid.timeline-hidden .timeline-toggle {
+    @apply [position:fixed];
+    @apply [top:0.75rem];
+    @apply [right:0.75rem];
+    @apply [left:auto];
+  }
+
   .app-shell.scoring-live {
     @apply [width:100%];
     @apply [height:100dvh];
@@ -3308,7 +3373,7 @@ body:has(.app-shell.scoring-live) {
     @apply [margin-inline:0];
     @apply [display:flex];
     @apply [flex-direction:column];
-    @apply [overflow-y:auto];
+    @apply [overflow:hidden];
   }
 
   .scoring-live .game-header {
@@ -3321,13 +3386,37 @@ body:has(.app-shell.scoring-live) {
     @apply [min-height:0];
     @apply [flex:1];
     @apply [grid-template-columns:minmax(0,_5fr)_minmax(14rem,_3fr)];
+    @apply [grid-template-rows:minmax(0,_1fr)];
+    @apply [align-items:stretch];
+    @apply [gap:0];
+    @apply [margin-top:0];
+  }
+
+  .game-live.scoring-live .scoring-main {
+    @apply [grid-column:1];
+    @apply [grid-row:1];
+    @apply [min-height:0];
+    @apply [display:flex];
+    @apply [flex-direction:column];
+    @apply [overflow-y:auto];
+    @apply [overscroll-behavior:contain];
+  }
+
+  .game-live.scoring-live .scoring-main > .game-header,
+  .game-live.scoring-live .scoring-main > .logging-panel,
+  .game-live.scoring-live .scoring-main > .sessions-page {
+    @apply [flex:none];
   }
 
   .game-live.scoring-live .activity-panel {
+    @apply [grid-column:2];
+    @apply [grid-row:1];
     @apply [min-width:0];
     @apply [min-height:0];
+    @apply [height:100%];
     @apply [width:auto]!;
     @apply [margin-inline:0]!;
+    @apply [border-left:1px_solid_var(--line)];
     @apply [display:flex];
     @apply [flex-direction:column];
   }
@@ -3398,8 +3487,8 @@ body:has(.app-shell.scoring-live) {
 
   .scoring-live .scoreboard-back-button {
     @apply [left:8px];
-    @apply [width:2.5rem];
-    @apply [height:3.75rem];
+    @apply [width:2.5rem]!;
+    @apply [height:3.75rem]!;
   }
 
   .scoring-live .team-main {

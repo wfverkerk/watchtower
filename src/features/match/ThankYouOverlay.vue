@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useOpponentTeams } from '../../composables/useOpponentTeams'
 import { useLocale } from '../../i18n/useLocale'
+import { prettyClubName } from '../../services/opponentTeams'
 
 const props = withDefaults(
   defineProps<{
-    teams?: { id: string; name: string; points: number }[]
+    teams?: { id: string; name: string; club?: string; points: number }[]
     duration?: number
     // Viewers get their own wording; the scorer is thanked for the registration.
     viewer?: boolean
@@ -13,9 +15,15 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ done: [] }>()
 const { t, displayTeamName } = useLocale()
+const { teams: opponentTeams } = useOpponentTeams()
 const label = computed(() => t(props.viewer ? 'thanks.viewerLabel' : 'thanks.label'))
 const title = computed(() => t(props.viewer ? 'thanks.viewerTitle' : 'thanks.title'))
 const subtitle = computed(() => t(props.viewer ? 'thanks.viewerSubtitle' : 'thanks.subtitle'))
+const finalTeamName = (team: NonNullable<(typeof props)['teams']>[number]) => {
+  const name = displayTeamName(team)
+  const club = team.club ? prettyClubName(opponentTeams.value, team.club) : ''
+  return club && club.toLocaleLowerCase() !== name.toLocaleLowerCase() ? `${club} ${name}` : club || name
+}
 
 const root = ref<HTMLElement | null>(null)
 const confetti = Array.from({ length: 22 }, (_, index) => ({
@@ -104,11 +112,18 @@ onUnmounted(() => {
       <h2>{{ title }}</h2>
       <p>{{ subtitle }}</p>
       <div v-if="teams.length === 2" class="thanks-score">
-        <span>{{ t('thanks.finalScore') }}</span>
-        <strong
-          >{{ displayTeamName(teams[0]) }} {{ teams[0].points }} – {{ teams[1].points }}
-          {{ displayTeamName(teams[1]) }}</strong
-        >
+        <span class="thanks-score-label">{{ t('thanks.finalScore') }}</span>
+        <div class="thanks-score-match">
+          <div class="thanks-score-team">
+            <strong>{{ finalTeamName(teams[0]) }}</strong>
+            <b>{{ teams[0].points }}</b>
+          </div>
+          <span aria-hidden="true">–</span>
+          <div class="thanks-score-team">
+            <strong>{{ finalTeamName(teams[1]) }}</strong>
+            <b>{{ teams[1].points }}</b>
+          </div>
+        </div>
       </div>
       <button type="button" class="thanks-skip" @click.stop="finish">{{ t('thanks.skip') }}</button>
     </div>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useLocale } from '../../i18n/useLocale'
 import type { EventFlowStep } from '../../domain/eventFlow'
+import type { MatchTimelineEvent } from '../../domain/matchTimeline'
+import AppIconButton from '../../ui/AppIconButton.vue'
 import type {
   FoulType,
   GameAction,
@@ -76,6 +78,7 @@ const emit = defineEmits<{
   'add-action': [type: StatType, value?: number]
   'opponent-score': [value: 1 | 2 | 3]
   'edit-action': [action: GameAction]
+  'edit-substitution': [event: MatchTimelineEvent]
   'remove-opponent-score': [action: GameAction]
   undo: []
   'cancel-pending-action': []
@@ -95,6 +98,7 @@ const emit = defineEmits<{
 const { t, displayPlayerName, displayTeamName } = useLocale()
 const LiveMatchPage = defineAsyncComponent(() => import('../../pages/LiveMatchPage.vue'))
 const localScoreNotice = computed(() => !!props.matchId)
+const timelineVisible = ref(true)
 
 function playerJerseyNumber(playerId: string) {
   return props.game.players.find((player) => player.id === playerId)?.jerseyNumber ?? ''
@@ -103,72 +107,104 @@ function playerJerseyNumber(playerId: string) {
 
 <template>
   <p v-if="localScoreNotice" class="statistics-hint">{{ t('sessions.localScoreNotice') }}</p>
-  <div
-    class="game-header"
-    :class="{ 'game-header-sticky': game.gameStarted || (game.period !== undefined && game.period > 0) }"
-  >
-    <Scoreboard
-      mockup-labels
-      :teams="game.teams"
-      :scores="scores"
-      :score-notification="scoreNotification"
-      :game-started="game.gameStarted"
-      :match-finished="matchFinished || !!game.localFinishedAt"
-      :can-finish-match="(game.period ?? 0) > 0 || game.actions.length > 0"
-      :can-start="canStart"
-      :can-start-new-match="canStartNewMatch"
-      :period="game.period"
-      :period-scores="periodScores"
-      :youth="game.youth ?? false"
-      :team-fouls="periodTeamFouls"
-      :back-label="t('roles.backToGames')"
-      @back="emit('back')"
-      @team-color-change="(teamId, color) => emit('team-color-change', teamId, color)"
-      @toggle-game="emit('toggle-game')"
-      @new-match="emit('new-match')"
-      @next-period="emit('next-period')"
-      @finish-match="emit('finish-match')"
-    />
-    <section
-      v-if="game.gameStarted || (game.period !== undefined && game.period > 0)"
-      class="court-lineup panel"
-      :aria-label="t('picker.fieldPlayers')"
+  <div class="content-grid" :class="{ 'timeline-hidden': !timelineVisible }">
+    <AppIconButton
+      class="timeline-toggle"
+      variant="scoring"
+      :aria-controls="'game-timeline-panel'"
+      :aria-expanded="timelineVisible"
+      :aria-label="t(timelineVisible ? 'activity.hideTimeline' : 'activity.showTimeline')"
+      :title="t(timelineVisible ? 'activity.hideTimeline' : 'activity.showTimeline')"
+      @click="timelineVisible = !timelineVisible"
     >
-      <ul class="court-lineup-players" tabindex="0">
-        <li v-for="player in homeCourtPlayers" :key="player.id">
-          <span class="court-lineup-number">{{ player.jerseyNumber || '—' }}</span>
-          <span>{{ displayPlayerName(player.name) }}</span>
-          <FoulMarker :count="playerFouls[player.id] ?? 0" />
-        </li>
-      </ul>
-      <button
-        class="lineup-change-button"
-        type="button"
-        :aria-label="t('controls.substitutions')"
-        :title="t('controls.substitutions')"
-        @click="emit('open-lineup-editor')"
+      <svg class="timeline-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <template v-if="!timelineVisible">
+          <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+          <circle cx="12" cy="12" r="2.5" />
+        </template>
+        <template v-else>
+          <path
+            d="m3 3 18 18M10.6 6.2A11.2 11.2 0 0 1 12 6c6 0 9.5 6 9.5 6a16.8 16.8 0 0 1-2.1 2.6M6.1 7.1C3.8 8.8 2.5 12 2.5 12s3.5 6 9.5 6c1.6 0 3-.4 4.2-1"
+          />
+        </template>
+      </svg>
+    </AppIconButton>
+    <div class="scoring-main">
+      <div
+        class="game-header"
+        :class="{ 'game-header-sticky': game.gameStarted || (game.period !== undefined && game.period > 0) }"
       >
-        <span aria-hidden="true">⇄</span>
-      </button>
-    </section>
-  </div>
+        <Scoreboard
+          mockup-labels
+          :teams="game.teams"
+          :scores="scores"
+          :score-notification="scoreNotification"
+          :game-started="game.gameStarted"
+          :match-finished="matchFinished || !!game.localFinishedAt"
+          :can-finish-match="(game.period ?? 0) > 0 || game.actions.length > 0"
+          :can-start="canStart"
+          :can-start-new-match="canStartNewMatch"
+          :period="game.period"
+          :period-scores="periodScores"
+          :youth="game.youth ?? false"
+          :team-fouls="periodTeamFouls"
+          :back-label="t('roles.backToGames')"
+          @back="emit('back')"
+          @team-color-change="(teamId, color) => emit('team-color-change', teamId, color)"
+          @toggle-game="emit('toggle-game')"
+          @new-match="emit('new-match')"
+          @next-period="emit('next-period')"
+          @finish-match="emit('finish-match')"
+        />
+        <section
+          v-if="game.gameStarted || (game.period !== undefined && game.period > 0)"
+          class="court-lineup panel"
+          :aria-label="t('picker.fieldPlayers')"
+        >
+          <ul class="court-lineup-players" tabindex="0">
+            <li v-for="player in homeCourtPlayers" :key="player.id">
+              <span class="court-lineup-number">{{ player.jerseyNumber || '—' }}</span>
+              <span>{{ displayPlayerName(player.name) }}</span>
+              <FoulMarker :count="playerFouls[player.id] ?? 0" />
+            </li>
+          </ul>
+          <button
+            class="lineup-change-button"
+            type="button"
+            :aria-label="t('controls.substitutions')"
+            :title="t('controls.substitutions')"
+            @click="emit('open-lineup-editor')"
+          >
+            <span aria-hidden="true">⇄</span>
+          </button>
+        </section>
+      </div>
 
-  <div class="content-grid">
-    <GameControls
-      v-if="!game.localFinishedAt"
-      mockup-labels
-      :expert-mode="expertMode"
-      :team-id="selectedTeamId"
-      :team-players="teamPlayers"
-      :game-started="game.gameStarted || matchFinished"
-      :can-start="canStart"
-      :awaiting-first-period="game.period === 0"
-      @edit-roster="emit('open-roster-editor')"
-      @edit-lineup="emit('open-lineup-editor')"
-      @add-action="(type, value) => emit('add-action', type, value)"
-      @opponent-score="emit('opponent-score', $event)"
-    />
+      <GameControls
+        v-if="!game.localFinishedAt"
+        mockup-labels
+        :expert-mode="expertMode"
+        :team-id="selectedTeamId"
+        :team-players="teamPlayers"
+        :game-started="game.gameStarted || matchFinished"
+        :can-start="canStart"
+        :awaiting-first-period="game.period === 0"
+        @edit-roster="emit('open-roster-editor')"
+        @edit-lineup="emit('open-lineup-editor')"
+        @add-action="(type, value) => emit('add-action', type, value)"
+        @opponent-score="emit('opponent-score', $event)"
+      />
+      <LiveMatchPage
+        v-if="matchId && sharedInitialGame"
+        :key="matchId"
+        :match-id="matchId"
+        :initial-game="sharedInitialGame"
+        embedded
+      />
+    </div>
     <ActivityPanel
+      id="game-timeline-panel"
+      v-show="timelineVisible"
       mockup-labels
       :player-number="playerJerseyNumber"
       :teams="game.teams"
@@ -181,15 +217,9 @@ function playerJerseyNumber(playerId: string) {
       :player-fouls="playerFouls"
       :read-only="!!game.localFinishedAt"
       @edit-action="emit('edit-action', $event)"
+      @edit-substitution="emit('edit-substitution', $event)"
       @remove-opponent-score="emit('remove-opponent-score', $event)"
       @undo="emit('undo')"
-    />
-    <LiveMatchPage
-      v-if="matchId && sharedInitialGame"
-      :key="matchId"
-      :match-id="matchId"
-      :initial-game="sharedInitialGame"
-      embedded
     />
   </div>
 

@@ -136,6 +136,65 @@ describe('event flows', () => {
     expect(shared.players.find((player) => player.id === 'home-1')?.isOnCourt).toBe(false)
   })
 
+  it('corrects a substitution without adding a new timeline event and reapplies later substitutions', async () => {
+    const game = createInitialGameState()
+    game.gameStarted = true
+    game.period = 1
+    game.players.push(
+      { id: 'home-6', teamId: 'home', name: 'Speler 6', jerseyNumber: '6', isOnCourt: false },
+      { id: 'home-7', teamId: 'home', name: 'Speler 7', jerseyNumber: '7', isOnCourt: false },
+    )
+    game.players.find((player) => player.id === 'home-1')!.isOnCourt = true
+    game.players.find((player) => player.id === 'home-2')!.isOnCourt = false
+    game.players.find((player) => player.id === 'home-6')!.isOnCourt = true
+    game.players.find((player) => player.id === 'home-7')!.isOnCourt = false
+    const substitution = {
+      id: 'sub-1',
+      type: 'substitution' as const,
+      period: 1,
+      createdAt: 1,
+      out: [{ id: 'home-1', name: 'Speler 1', jerseyNumber: '1' }],
+      in: [{ id: 'home-6', name: 'Speler 6', jerseyNumber: '6' }],
+    }
+    game.timeline = [
+      substitution,
+      {
+        id: 'sub-2',
+        type: 'substitution',
+        period: 1,
+        createdAt: 2,
+        out: [{ id: 'home-2', name: 'Speler 2', jerseyNumber: '2' }],
+        in: [{ id: 'home-1', name: 'Speler 1', jerseyNumber: '1' }],
+      },
+    ]
+    saveGameState(game)
+    let session!: ReturnType<typeof useGameSession>
+    app = createApp({
+      setup() {
+        session = useGameSession()
+        return () => h('div')
+      },
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(session.game.gameStarted).toBe(true))
+
+    session.openSubstitutionEditor(session.game.timeline![0]!)
+    expect(session.draftCourtPlayerIds.value).toEqual(['home-2', 'home-3', 'home-4', 'home-5', 'home-6'])
+    session.toggleDraftCourtPlayer('home-6')
+    session.toggleDraftCourtPlayer('home-7')
+    session.saveLineup()
+
+    expect(session.game.timeline).toHaveLength(2)
+    expect(session.game.timeline?.[0]).toMatchObject({
+      id: 'sub-1',
+      out: [{ id: 'home-1' }],
+      in: [{ id: 'home-7' }],
+    })
+    expect(
+      session.game.players.filter((player) => player.teamId === 'home' && player.isOnCourt).map((player) => player.id),
+    ).toEqual(['home-1', 'home-3', 'home-4', 'home-5', 'home-7'])
+  })
+
   async function mountStartedGame(expertMode = ref(true)) {
     const game = createInitialGameState()
     game.gameStarted = true

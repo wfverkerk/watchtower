@@ -17,4 +17,16 @@ describe('icon action button', () => {
     expect(button.className).toContain('bg-orange')
     app.unmount()
   })
+
+  it('shares the scorer icon styling through a dedicated variant', () => {
+    const root = document.createElement('div')
+    const app = createApp({
+      render: () => h(AppIconButton, { variant: 'scoring' }, () => '›'),
+    })
+    app.mount(root)
+
+    expect(root.querySelector('button')?.classList).toContain('scoring-icon-action')
+    expect(root.querySelector('button')?.classList).toContain('bg-[#34272f]')
+    app.unmount()
+  })
 })
