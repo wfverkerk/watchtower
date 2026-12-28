@@ -180,6 +180,8 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
       return { match_id: 'scenario-match', game_data: scenario.game }
     case 'join_match_session':
       return { match_id: 'scenario-match', game_data: scenario.game }
+    case 'match_location_policy':
+      return { enabled: false, maxDistanceMetres: 100 }
     case 'transfer_match_scorer': {
       const previousScorerId = state!.scorerId
       state!.scorerId = scenarioUserId

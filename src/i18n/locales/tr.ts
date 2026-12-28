@@ -472,6 +472,14 @@ export const trMessages = {
     checking: 'Maç kontrol ediliyor…',
     claimFailed: 'Sayı sorumlusu olamıyorsunuz. Başka biri daha önce davranmış olabilir.',
     claimMultiple: 'Bu maçta birden fazla sayı sorumlusunun kaydı var. Yalnızca takip edebilirsiniz.',
+    location: {
+      requirement:
+        'Maç kaydı yalnızca maç konumunda yapılabilir. Tarayıcınız konumunuzu kontrol etmek için izin isteyecek.',
+      unavailable: 'Mevcut konumunuz belirlenemedi. Maç kaydı kullanılamıyor.',
+      denied: 'Konum erişimi reddedildi. Maçı kaydetmek için konum erişimine izin verin.',
+      timeout: 'Konumunuzun belirlenmesi çok uzun sürdü. Tekrar deneyin.',
+      tooFar: 'Maçı kaydetmek için maç konumuna {distance} metre içinde olmalısınız.',
+    },
     viewing: 'Takip ediyorsunuz',
     scorerIs: 'Sayı sorumlusu: {name}',
     noScorer: 'Henüz sayı sorumlusu yok.',

@@ -4,6 +4,7 @@ import type { MatchSnapshot } from './matchSnapshots'
 import { callRpc } from './supabaseRpc'
 import { ensureAnonymousUser, getSupabaseClient } from './supabaseClient'
 import { activeServerScenario, scenarioGame } from './serverScenario'
+import { requestMatchLocation, type MatchLocation } from './matchLocation'
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -119,8 +120,19 @@ export async function setLiveMatchTracker(matchId: string, trackerId: string) {
 
 // Makes this device the scorer. The server refuses when taking over is not allowed, for example when the
 // match already has several registrations.
-export async function transferMatchScorer(matchId: string) {
-  await callRpc('transfer_match_scorer', { p_match_id: matchId })
+export async function transferMatchScorer(matchId: string, location?: MatchLocation) {
+  const data = await callRpc('transfer_match_scorer', {
+    p_match_id: matchId,
+    p_latitude: location?.latitude ?? null,
+    p_longitude: location?.longitude ?? null,
+  })
+  if (data && typeof data === 'object' && !Array.isArray(data) && 'released' in data && data.released === true) {
+    throw new Error(
+      'reason' in data && typeof data.reason === 'string'
+        ? data.reason
+        : 'The scorer role was released because the match location could not be verified.',
+    )
+  }
 }
 
 export async function releaseMatchScorer(matchId: string) {
@@ -146,6 +158,7 @@ export async function uploadMatchEvents(events: MatchEvent[]) {
   if (!supabase) throw new Error('Supabase is not configured.')
   for (let offset = 0; offset < events.length; offset += 100) {
     const batch = events.slice(offset, offset + 100)
+    for (const matchId of new Set(batch.map((event) => event.matchId))) await verifyScorerLocation(matchId)
     const { error } = await supabase.from('match_events').upsert(
       batch.map((event) => ({
         id: event.id,
@@ -167,6 +180,7 @@ export async function uploadMatchSnapshot(snapshot: MatchSnapshot) {
   if (activeServerScenario()) return
   const supabase = getSupabaseClient()
   if (!supabase) throw new Error('Supabase is not configured.')
+  await verifyScorerLocation(snapshot.matchId)
   const { matchId, revision, baseRevision, trackerId: _trackerId, ...data } = snapshot
   const { error } = await supabase.rpc('save_match_scorer_snapshot', {
     p_match_id: matchId,
@@ -175,4 +189,52 @@ export async function uploadMatchSnapshot(snapshot: MatchSnapshot) {
     p_snapshot: data,
   })
   if (error) throw new Error(error.message)
+}
+
+async function verifyScorerLocation(matchId: string) {
+  let result = await callRpc('verify_match_scorer_location', {
+    p_match_id: matchId,
+    p_latitude: null,
+    p_longitude: null,
+  })
+  const parsed = parseLocationVerification(result)
+  if (parsed.released) throw new Error(parsed.reason ?? 'The scorer role was released at the match location.')
+  if (parsed.required && !parsed.verified) {
+    let location: MatchLocation
+    try {
+      location = await requestMatchLocation()
+    } catch (reason) {
+      await releaseMatchScorer(matchId)
+      throw reason
+    }
+    result = await callRpc('verify_match_scorer_location', {
+      p_match_id: matchId,
+      p_latitude: location.latitude,
+      p_longitude: location.longitude,
+    })
+    const verified = parseLocationVerification(result)
+    if (verified.released) throw new Error(verified.reason ?? 'The scorer role was released at the match location.')
+  }
+}
+
+function parseLocationVerification(value: unknown) {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    !('required' in value) ||
+    typeof value.required !== 'boolean' ||
+    !('verified' in value) ||
+    typeof value.verified !== 'boolean' ||
+    !('released' in value) ||
+    typeof value.released !== 'boolean'
+  ) {
+    throw new Error('The match location verification returned invalid data.')
+  }
+  return {
+    required: value.required,
+    verified: value.verified,
+    released: value.released,
+    ...('reason' in value && typeof value.reason === 'string' ? { reason: value.reason } : {}),
+  }
 }

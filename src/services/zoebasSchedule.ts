@@ -18,6 +18,8 @@ type ScheduleRow = {
   away_score: number | null
   status: string
   venue: string
+  latitude: number | null
+  longitude: number | null
   home_club: string | null
   away_club: string | null
   home_logo_url: string | null
@@ -36,6 +38,10 @@ type FoysMatch = {
   awayScore?: unknown
   status?: unknown
   accommodationName?: unknown
+  address?: {
+    latitude?: unknown
+    longitude?: unknown
+  }
   homeOrganisation?: { name?: unknown }
   awayOrganisation?: { name?: unknown }
   homeLogoUrl?: unknown
@@ -48,6 +54,10 @@ function parseFoysScore(value: unknown) {
 
 function optionalText(value: unknown, max = 500) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null
+}
+
+function coordinate(value: unknown, maximum: number) {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= maximum ? value : null
 }
 
 function matchingScheduleGame(
@@ -99,6 +109,8 @@ export function mergeLiveFoysGames(schedule: ScheduleGame[], payload: unknown, t
       awayScore,
       status,
       venue: optionalText(value.accommodationName, 120) ?? current?.venue ?? '',
+      latitude: coordinate(value.address?.latitude, 90) ?? current?.latitude ?? null,
+      longitude: coordinate(value.address?.longitude, 180) ?? current?.longitude ?? null,
       homeClub: optionalText(value.homeOrganisation?.name, 60) ?? current?.homeClub ?? null,
       awayClub: optionalText(value.awayOrganisation?.name, 60) ?? current?.awayClub ?? null,
       homeLogoUrl: optionalText(value.homeLogoUrl) ?? current?.homeLogoUrl ?? null,
@@ -130,7 +142,7 @@ export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGa
   const { data, error } = await client
     .from('zoebas_schedule')
     .select(
-      'id, kind, match_date, start_time, home_team, away_team, home_score, away_score, status, venue, home_club, away_club, home_logo_url, away_logo_url, home_position, away_position',
+      'id, kind, match_date, start_time, home_team, away_team, home_score, away_score, status, venue, latitude, longitude, home_club, away_club, home_logo_url, away_logo_url, home_position, away_position',
     )
     .order('match_date', { ascending: true })
     .order('start_time', { ascending: true })
@@ -150,6 +162,8 @@ export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGa
     awayScore: row.away_score,
     status: row.status,
     venue: row.venue,
+    latitude: row.latitude,
+    longitude: row.longitude,
     homeClub: row.home_club,
     awayClub: row.away_club,
     homeLogoUrl: row.home_logo_url,

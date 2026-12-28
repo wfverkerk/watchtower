@@ -103,16 +103,17 @@ const {
   testMode,
   initialMode: storedTab === 'mine' || storedTab === 'all' ? storedTab : undefined,
 })
-const { roleGame, roleBusy, checking, trackedSide, tapGame, chooseViewer, chooseScorer } = useScheduleSessionActions({
-  displayName: toRef(props, 'displayName'),
-  hasCurrentGame: toRef(props, 'hasCurrentGame'),
-  error,
-  t,
-  emit,
-  sessionForGame,
-  isCurrentGame,
-  refresh,
-})
+const { roleGame, roleBusy, checking, roleLocationRequired, trackedSide, tapGame, chooseViewer, chooseScorer } =
+  useScheduleSessionActions({
+    displayName: toRef(props, 'displayName'),
+    hasCurrentGame: toRef(props, 'hasCurrentGame'),
+    error,
+    t,
+    emit,
+    sessionForGame,
+    isCurrentGame,
+    refresh,
+  })
 function showRealGames(mode: 'mine' | 'all') {
   filterMenuOpen.value = false
   saveScheduleTab(mode)
@@ -468,6 +469,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       :away-logo-url="roleGame.game.awayLogoUrl"
       :tracked-side="trackedSide(roleGame.game)"
       :busy="roleBusy"
+      :location-required="roleLocationRequired"
       @view="chooseViewer"
       @scorer="chooseScorer"
       @cancel="roleGame = null"

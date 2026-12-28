@@ -479,6 +479,14 @@ export const nlMessages = {
     checking: 'Wedstrijd controleren…',
     claimFailed: 'Je kunt de scorer niet worden. Misschien is iemand je voor geweest.',
     claimMultiple: 'Deze wedstrijd heeft al registraties van meerdere scorers. Je kunt alleen meekijken.',
+    location: {
+      requirement:
+        'Scoren kan alleen vanaf de wedstrijdlocatie. Je browser vraagt daarom toestemming om je locatie te controleren.',
+      unavailable: 'Je huidige locatie kon niet worden bepaald. Scoren is daarom niet mogelijk.',
+      denied: 'Locatietoegang is geweigerd. Sta locatietoegang toe om deze wedstrijd te scoren.',
+      timeout: 'Je locatie bepalen duurde te lang. Probeer het opnieuw.',
+      tooFar: 'Je moet binnen {distance} meter van de wedstrijdlocatie zijn om te kunnen scoren.',
+    },
     viewing: 'Je kijkt mee',
     scorerIs: 'Scorer: {name}',
     noScorer: 'Er is nog geen scorer.',

@@ -6,6 +6,8 @@ type AdminRequest = {
   matchId?: unknown
   clubId?: unknown
   prettyName?: unknown
+  enabled?: unknown
+  maxDistanceMetres?: unknown
 }
 
 type MatchRow = {
@@ -100,6 +102,34 @@ Deno.serve(async (request) => {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
+
+  if (body.action === 'location-policy') {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'match_location_restriction')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data.value)
+  }
+
+  if (body.action === 'location-policy:update') {
+    if (
+      typeof body.enabled !== 'boolean' ||
+      typeof body.maxDistanceMetres !== 'number' ||
+      !Number.isInteger(body.maxDistanceMetres) ||
+      body.maxDistanceMetres < 1 ||
+      body.maxDistanceMetres > 10_000
+    ) {
+      return jsonResponse({ error: 'Invalid location policy.' }, 400)
+    }
+    const value = { enabled: body.enabled, maxDistanceMetres: body.maxDistanceMetres }
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ key: 'match_location_restriction', value, updated_at: new Date().toISOString() })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(value)
+  }
 
   if (body.action === 'list') {
     const { data, error } = await supabase

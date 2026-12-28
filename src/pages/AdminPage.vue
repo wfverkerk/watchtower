@@ -3,7 +3,9 @@ import { computed, nextTick, ref, watch } from 'vue'
 import {
   closeAdminMatch,
   loadAdminClubs,
+  loadAdminLocationPolicy,
   loadAdminMatches,
+  saveAdminLocationPolicy,
   updateAdminClub,
   type AdminClub,
   type AdminMatch,
@@ -26,11 +28,16 @@ const onlyPrettyNames = ref(false)
 const busy = ref(false)
 const closingId = ref('')
 const savingClubId = ref('')
+const savingLocationPolicy = ref(false)
+const locationRestrictionEnabled = ref(true)
+const locationDistanceMetres = ref(100)
 const activeTab = ref<AdminTab>('matches')
 const error = ref('')
 const success = ref('')
 const { refreshOpponentTeams } = useOpponentTeams()
-const updateBlocked = computed(() => busy.value || !!savingClubId.value || !!closingId.value)
+const updateBlocked = computed(
+  () => busy.value || !!savingClubId.value || savingLocationPolicy.value || !!closingId.value,
+)
 const { updateAvailable, updateApp } = usePwaUpdates(updateBlocked)
 
 watch([updateAvailable, updateBlocked], ([available, blocked]) => {
@@ -238,6 +245,7 @@ async function signIn() {
       loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
     )
     authenticated.value = true
+    await loadLocationPolicy()
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -263,6 +271,7 @@ async function refresh() {
     clubDrafts.value = Object.fromEntries(
       loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
     )
+    await loadLocationPolicy()
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -270,6 +279,16 @@ async function refresh() {
     error.value = errorMessage(reason)
   } finally {
     busy.value = false
+  }
+}
+
+async function loadLocationPolicy() {
+  try {
+    const policy = await loadAdminLocationPolicy(password.value)
+    locationRestrictionEnabled.value = policy.enabled
+    locationDistanceMetres.value = policy.maxDistanceMetres
+  } catch (reason) {
+    error.value = `Wedstrijden zijn geladen, maar locatie-instellingen niet: ${errorMessage(reason)}`
   }
 }
 
@@ -310,6 +329,33 @@ async function saveClub(club: AdminClub, prettyName = clubDrafts.value[club.id] 
 
 async function resetClub(club: AdminClub) {
   await saveClub(club, '')
+}
+
+async function saveLocationPolicy() {
+  if (savingLocationPolicy.value) return
+  const distance = Math.trunc(locationDistanceMetres.value)
+  if (!Number.isInteger(distance) || distance < 1 || distance > 10_000) {
+    error.value = 'De maximale afstand moet tussen 1 en 10.000 meter liggen.'
+    return
+  }
+  savingLocationPolicy.value = true
+  error.value = ''
+  success.value = ''
+  try {
+    const policy = await saveAdminLocationPolicy(password.value, {
+      enabled: locationRestrictionEnabled.value,
+      maxDistanceMetres: distance,
+    })
+    locationRestrictionEnabled.value = policy.enabled
+    locationDistanceMetres.value = policy.maxDistanceMetres
+    success.value = policy.enabled
+      ? `Locatiebeperking opgeslagen: maximaal ${policy.maxDistanceMetres} meter.`
+      : 'Locatiebeperking uitgeschakeld.'
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    savingLocationPolicy.value = false
+  }
 }
 
 function signOut() {
@@ -642,6 +688,50 @@ function signOut() {
           role="tabpanel"
           aria-labelledby="admin-tab-matches"
         >
+          <section class="mb-4 border-b border-line pb-4" aria-labelledby="admin-location-title">
+            <div>
+              <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Wedstrijdbeveiliging</p>
+              <h2 id="admin-location-title" class="mt-[.1875rem] font-display text-xl">
+                Locatiebeperking voor scorers
+              </h2>
+            </div>
+            <p class="mt-2.5 mb-3 text-xs leading-normal text-muted">
+              Alleen scorers binnen de ingestelde afstand mogen registreren. Verlaat de scorer die afstand, dan wordt de
+              scorerrol automatisch vrijgegeven.
+            </p>
+            <form
+              class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_auto] items-end gap-3 max-[45rem]:grid-cols-1"
+              @submit.prevent="saveLocationPolicy"
+            >
+              <label
+                class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-control px-3"
+              >
+                <input v-model="locationRestrictionEnabled" type="checkbox" />
+                <span class="text-sm font-bold">Locatiecontrole inschakelen</span>
+              </label>
+              <label class="grid gap-1 text-xs font-bold text-muted">
+                Maximale afstand (meter)
+                <input
+                  v-model.number="locationDistanceMetres"
+                  class="min-h-11 rounded-lg border border-line bg-control px-3 py-2 text-ink"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  :disabled="!locationRestrictionEnabled"
+                  required
+                />
+              </label>
+              <button
+                type="submit"
+                class="min-h-11 cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
+                :disabled="savingLocationPolicy || busy"
+              >
+                {{ savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan' }}
+              </button>
+            </form>
+          </section>
+
           <p v-if="!matches.length" class="mb-3.5 rounded-lg bg-control p-7 text-center text-[.8125rem] text-muted">
             Er staan momenteel geen wedstrijden open.
           </p>

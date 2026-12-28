@@ -701,6 +701,12 @@ describe('statistics database authorization', () => {
 
     await asUser(viewer)
     await db.query("select public.join_match_session($1, 'Viewer')", [opened.match_id])
+    await db.exec(
+      `reset role; update public.shared_matches
+       set scorer_location_verified_at = now()
+       where id = '${opened.match_id}';`,
+    )
+    await asUser(viewer)
     const insertEvent = `insert into public.match_events (id, match_id, tracker_id, tracker_name, action_id, event_type, action_data, occurred_at)
       values (gen_random_uuid(), '${opened.match_id}', '${viewer}', 'Viewer', gen_random_uuid()::text, 'action_added', '{}', now())`
     await db.exec(insertEvent)
@@ -755,6 +761,89 @@ describe('statistics database authorization', () => {
       ],
     )
     expect(result.rows[0].value.match_id).toBeTruthy()
+  })
+
+  it('only lets a scheduled scorer take the role within 100 metres of the match', async () => {
+    await db.exec(`reset role; insert into public.zoebas_schedule
+      (id, kind, match_date, start_time, home_team, away_team, latitude, longitude)
+      values ('location-game', 'program', current_date, localtime + interval '5 minutes',
+        'X12-1', 'Opponent', 52.1, 4.3);`)
+    await asUser(coach)
+    const opened = (
+      await db.query<{ result: { match_id: string } }>(
+        `select public.open_schedule_session('location-game', $1, 'Coach') result`,
+        [
+          {
+            teams: [
+              { id: 'home', name: 'X12-1', color: '#000' },
+              { id: 'away', name: 'Opponent', color: '#fff' },
+            ],
+            players: [],
+          },
+        ],
+      )
+    ).rows[0].result
+
+    await expect(
+      db.query('select public.transfer_match_scorer($1, $2, $3)', [opened.match_id, 52.1, 4.3]),
+    ).resolves.toBeTruthy()
+    await asUser(viewer)
+    await db.query("select public.join_match_session($1, 'Viewer')", [opened.match_id])
+    await expect(
+      db.query('select public.transfer_match_scorer($1, $2, $3)', [opened.match_id, 52.101, 4.3]),
+    ).rejects.toThrow('within 100 metres')
+    await expect(db.query('select public.transfer_match_scorer($1)', [opened.match_id])).rejects.toThrow(
+      'current match location',
+    )
+    await db.exec(
+      `reset role; update public.shared_matches
+       set scorer_location_verified_at = now() - interval '31 seconds'
+       where id = '${opened.match_id}';`,
+    )
+    await asUser(coach)
+    await expect(
+      db.exec(`insert into public.match_events
+        (id, match_id, tracker_id, tracker_name, action_id, event_type, action_data, occurred_at)
+        values (gen_random_uuid(), '${opened.match_id}', '${coach}', 'Coach', gen_random_uuid()::text,
+          'action_added', '{}', now())`),
+    ).rejects.toThrow('fresh match location')
+    await db.query('select public.verify_match_scorer_location($1, $2, $3)', [opened.match_id, 52.1, 4.3])
+    await db.exec(`insert into public.match_events
+      (id, match_id, tracker_id, tracker_name, action_id, event_type, action_data, occurred_at)
+      values (gen_random_uuid(), '${opened.match_id}', '${coach}', 'Coach', gen_random_uuid()::text,
+        'action_added', '{}', now())`)
+
+    const released = (
+      await db.query<{ result: { released: boolean } }>(
+        'select public.verify_match_scorer_location($1, $2, $3) result',
+        [opened.match_id, 52.101, 4.3],
+      )
+    ).rows[0].result
+    expect(released.released).toBe(true)
+    const scorerAfterLeaving = (
+      await db.query<{ scorer_id: string | null }>('select scorer_id from public.shared_matches where id = $1', [
+        opened.match_id,
+      ])
+    ).rows[0].scorer_id
+    expect(scorerAfterLeaving).toBeNull()
+
+    await asUser(viewer)
+    await db.query('select public.transfer_match_scorer($1, $2, $3)', [opened.match_id, 52.1, 4.3])
+    await db.query('select public.release_match_scorer($1)', [opened.match_id])
+    await db.exec(`reset role; update public.app_settings
+      set value = '{"enabled": false, "maxDistanceMetres": 250}'::jsonb
+      where key = 'match_location_restriction';`)
+    await asUser(coach)
+    await db.query('select public.transfer_match_scorer($1)', [opened.match_id])
+    await db.query('select public.release_match_scorer($1)', [opened.match_id])
+    await db.exec(`reset role; update public.app_settings
+      set value = '{"enabled": true, "maxDistanceMetres": 250}'::jsonb
+      where key = 'match_location_restriction';`)
+    await asUser(viewer)
+    await db.query('select public.transfer_match_scorer($1, $2, $3)', [opened.match_id, 52.101, 4.3])
+    await db.exec(`reset role; update public.app_settings
+      set value = '{"enabled": true, "maxDistanceMetres": 100}'::jsonb
+      where key = 'match_location_restriction';`)
   })
 
   it('lets only the scorer register and prevents active role takeover while a match is live', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadAdminMatches } from './admin'
+import { loadAdminLocationPolicy, loadAdminMatches, saveAdminLocationPolicy } from './admin'
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
 
@@ -36,5 +36,23 @@ describe('admin match responses', () => {
         openEvents: [],
       }),
     ])
+  })
+
+  it('loads and validates the location policy', async () => {
+    invoke.mockResolvedValue({
+      data: { enabled: true, maxDistanceMetres: 250 },
+      error: null,
+    })
+
+    await expect(loadAdminLocationPolicy('secret')).resolves.toEqual({ enabled: true, maxDistanceMetres: 250 })
+    await saveAdminLocationPolicy('secret', { enabled: false, maxDistanceMetres: 500 })
+    expect(invoke).toHaveBeenLastCalledWith('admin-matches', {
+      body: {
+        action: 'location-policy:update',
+        password: 'secret',
+        enabled: false,
+        maxDistanceMetres: 500,
+      },
+    })
   })
 })

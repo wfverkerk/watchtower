@@ -16,6 +16,11 @@ export type AdminOpenEvent = {
   value: number
 }
 
+export type AdminLocationPolicy = {
+  enabled: boolean
+  maxDistanceMetres: number
+}
+
 export type AdminMatch = {
   id: string
   startsAt: string
@@ -127,6 +132,38 @@ export async function loadAdminMatches(password: string): Promise<AdminMatch[]> 
 
 export async function closeAdminMatch(matchId: string, password: string) {
   await invokeAdminFunction({ action: 'close', matchId, password })
+}
+
+export async function loadAdminLocationPolicy(password: string): Promise<AdminLocationPolicy> {
+  const value = await invokeAdminFunction({ action: 'location-policy', password })
+  return parseLocationPolicy(value)
+}
+
+export async function saveAdminLocationPolicy(
+  password: string,
+  policy: AdminLocationPolicy,
+): Promise<AdminLocationPolicy> {
+  const value = await invokeAdminFunction({
+    action: 'location-policy:update',
+    password,
+    enabled: policy.enabled,
+    maxDistanceMetres: policy.maxDistanceMetres,
+  })
+  return parseLocationPolicy(value)
+}
+
+function parseLocationPolicy(value: unknown): AdminLocationPolicy {
+  const policy = record(value)
+  if (
+    typeof policy.enabled !== 'boolean' ||
+    typeof policy.maxDistanceMetres !== 'number' ||
+    !Number.isInteger(policy.maxDistanceMetres) ||
+    policy.maxDistanceMetres < 1 ||
+    policy.maxDistanceMetres > 10_000
+  ) {
+    throw new Error('Onjuiste locatie-instellingen uit de beheerpagina.')
+  }
+  return { enabled: policy.enabled, maxDistanceMetres: policy.maxDistanceMetres }
 }
 
 export async function loadAdminClubs(password: string): Promise<AdminClub[]> {

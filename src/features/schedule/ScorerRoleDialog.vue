@@ -14,6 +14,7 @@ defineProps<{
   homeLogoUrl?: string | null
   awayLogoUrl?: string | null
   trackedSide?: 'home' | 'away' | null
+  locationRequired?: boolean
   busy?: boolean
 }>()
 
@@ -43,6 +44,7 @@ const step = ref<'choose' | 'scorer'>('choose')
         <p class="role-notice m-0 rounded-lg bg-[#f26a3620] px-2.5 py-2 text-sm font-semibold text-ink" role="status">
           {{ t('roles.noScorer') }}
         </p>
+        <p v-if="locationRequired !== false" class="statistics-hint m-0">{{ t('roles.location.requirement') }}</p>
         <div class="role-options grid gap-2.5">
           <button
             type="button"

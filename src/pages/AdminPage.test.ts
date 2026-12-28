@@ -2,13 +2,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type App } from 'vue'
 import AdminPage from './AdminPage.vue'
-import { closeAdminMatch, loadAdminClubs, loadAdminMatches, updateAdminClub } from '../services/admin'
+import {
+  closeAdminMatch,
+  loadAdminClubs,
+  loadAdminLocationPolicy,
+  loadAdminMatches,
+  saveAdminLocationPolicy,
+  updateAdminClub,
+} from '../services/admin'
 
 vi.mock('../services/admin', () => ({
   loadAdminMatches: vi.fn(),
   loadAdminClubs: vi.fn(),
   closeAdminMatch: vi.fn(),
   updateAdminClub: vi.fn(),
+  loadAdminLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
+  saveAdminLocationPolicy: vi.fn(async (_password, policy) => policy),
 }))
 
 const match = {
@@ -95,6 +104,50 @@ describe('admin page', () => {
     await vi.waitFor(() => expect(closeAdminMatch).toHaveBeenCalledWith('match-1', 'correct-password'))
     await vi.waitFor(() => expect(document.querySelector('.admin-match')).toBeNull())
     expect(document.body.textContent).toContain('is afgesloten.')
+  })
+
+  it('updates the scorer location restriction and distance', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
+
+    const distance = document.querySelector<HTMLInputElement>('input[type="number"]')!
+    distance.value = '250'
+    distance.dispatchEvent(new Event('input'))
+    const form = document.querySelector<HTMLFormElement>('#admin-panel-matches form')!
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+
+    await vi.waitFor(() =>
+      expect(saveAdminLocationPolicy).toHaveBeenCalledWith('correct-password', {
+        enabled: true,
+        maxDistanceMetres: 250,
+      }),
+    )
+    await vi.waitFor(() => expect(document.body.textContent).toContain('maximaal 250 meter'))
+  })
+
+  it('keeps the admin page visible when the settings endpoint is not deployed yet', async () => {
+    vi.mocked(loadAdminMatches).mockResolvedValue([])
+    vi.mocked(loadAdminClubs).mockResolvedValue([])
+    vi.mocked(loadAdminLocationPolicy).mockRejectedValueOnce(new Error('Invalid action.'))
+    app = createApp(AdminPage)
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const password = document.querySelector<HTMLInputElement>('input[type="password"]')!
+    password.value = 'correct-password'
+    password.dispatchEvent(new Event('input'))
+    document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+
+    await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
+    expect(document.body.textContent).toContain('locatie-instellingen niet')
+    expect(document.querySelector('input[type="password"]')).toBeNull()
   })
 
   it('searches clubs and saves a pretty name', async () => {
