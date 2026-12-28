@@ -11,6 +11,10 @@ async function asUser(id: string) {
   await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub', '${id}', false);`)
 }
 
+async function asAnonymous() {
+  await db.exec(`reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);`)
+}
+
 beforeAll(async () => {
   await db.exec(`
     create role anon;
@@ -91,16 +95,9 @@ describe('statistics database authorization', () => {
     await db.exec('reset role;')
   })
 
-  it('protects private names, history, and jersey numbers', async () => {
+  it('publishes statistics while protecting private names and write operations', async () => {
     await db.exec(`insert into auth.users (id, is_anonymous) values ('${coach}', false), ('${viewer}', true), ('${outsider}', false);
       insert into public.statistics_coaches values ('x12-1', '${coach}'), ('x12-1', '${viewer}');`)
-    const code = (
-      await db.query<{ access_code: string }>("select access_code from public.statistics_teams where id='x12-1'")
-    ).rows[0].access_code
-    const otherCode = (
-      await db.query<{ access_code: string }>("select access_code from public.statistics_teams where id='x12-2'")
-    ).rows[0].access_code
-
     await db.exec(`with player as (
       insert into public.statistics_players (team_id, public_name, jersey_number, is_private)
       values ('x12-1', null, '12', true) returning id
@@ -117,9 +114,22 @@ describe('statistics database authorization', () => {
     const privatePlayer = coachRoster.find((player) => player.isPrivate)!
     expect(privatePlayer.name).toBe('Secret Name')
 
+    await asAnonymous()
+    const publicTeams = (
+      await db.query<{ teams: { id: string; name: string; isCoach: boolean }[] }>(
+        'select public.statistics_my_teams() teams',
+      )
+    ).rows[0].teams
+    expect(publicTeams).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'x12-1', isCoach: false })]))
+    const anonymousRoster = (
+      await db.query<{ roster: { name: string | null; isPrivate: boolean }[] }>(
+        "select public.statistics_roster('x12-1') roster",
+      )
+    ).rows[0].roster
+    expect(anonymousRoster.find((player) => player.isPrivate)?.name).toBeNull()
+    await expect(db.query("select public.statistics_history('x12-1')")).resolves.toBeTruthy()
+
     await asUser(outsider)
-    await expect(db.query("select public.statistics_roster('x12-1')")).rejects.toThrow('No access')
-    await expect(db.query("select public.statistics_history('x12-1')")).rejects.toThrow('No access')
     await expect(db.query("select public.statistics_save_player('x12-1', null, 'Test', '1', false)")).rejects.toThrow(
       'permission denied',
     )
@@ -141,8 +151,6 @@ describe('statistics database authorization', () => {
     await db.query('select public.save_zoebas_jersey_numbers($1, $2)', ['x12-1', change])
 
     await asUser(viewer)
-    await db.query('select public.statistics_join_team($1)', [code])
-    await db.query('select public.statistics_join_team($1)', [otherCode])
     const publicRoster = (
       await db.query<{ roster: { name: string | null; isPrivate: boolean }[] }>(
         "select public.statistics_roster('x12-1') roster",
@@ -233,31 +241,31 @@ describe('statistics database authorization', () => {
     expect(JSON.stringify(history)).not.toContain('Secret Name')
 
     await asUser(outsider)
+    await asAnonymous()
     const publicReport = (
       await db.query<{ report: unknown }>('select public.completed_match_report($1) report', [created.match_id])
     ).rows[0].report
     expect(publicReport).toBeTruthy()
     expect(JSON.stringify(publicReport)).toContain('Speler 12')
     expect(JSON.stringify(publicReport)).not.toContain('Secret Name')
+    await asUser(outsider)
 
     await expect(
       db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, viewer]),
     ).rejects.toThrow('Match membership')
     await db.query("select public.join_match_session($1, 'Other scorer')", [created.match_id])
     await expect(db.query('select * from public.match_scorer_snapshots')).rejects.toThrow('permission denied')
-    await expect(
-      db.query("select public.statistics_link_player('x12-1', $1, $2, $3, $4)", [
-        created.match_id,
-        viewer,
-        localId,
-        privatePlayer.id,
-      ]),
-    ).rejects.toThrow('Team access')
+    await db.query("select public.statistics_link_player('x12-1', $1, $2, $3, $4)", [
+      created.match_id,
+      viewer,
+      localId,
+      privatePlayer.id,
+    ])
     await db.query('select public.save_match_scorer_snapshot($1, 1, 0, $2)', [created.match_id, snapshot])
     await expect(
       db.query('select public.match_select_official_scorer($1, $2)', [created.match_id, outsider]),
     ).rejects.toThrow('Only the scorer')
-    await expect(db.query("select public.statistics_history('x12-1')")).rejects.toThrow('No access')
+    await expect(db.query("select public.statistics_history('x12-1')")).resolves.toBeTruthy()
     await asUser(viewer)
     const changed = (
       await db.query<{ history: { trackerId: string }[] }>("select public.statistics_history('x12-1') history")

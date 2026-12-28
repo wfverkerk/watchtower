@@ -9,12 +9,13 @@ const api = vi.hoisted(() => ({
   loadStatisticsRoster: vi.fn(),
   loadStatisticsHistory: vi.fn(),
   loadMatchScorers: vi.fn(),
+  loadCompletedMatchReport: vi.fn(),
   finishStatisticsMatch: vi.fn(),
-  joinStatisticsTeam: vi.fn(),
   linkStatisticsPlayer: vi.fn(),
   selectOfficialScorer: vi.fn(),
 }))
 vi.mock('../services/statistics', () => api)
+vi.mock('../services/serverScenario', () => ({ activeServerScenario: vi.fn(() => null) }))
 
 let app: App | undefined
 beforeEach(() => {
@@ -36,6 +37,11 @@ beforeEach(() => {
       canEdit: true,
     },
   ])
+  api.loadCompletedMatchReport.mockResolvedValue({
+    id: 'match',
+    finishedAt: '2026-01-01T10:00:00Z',
+    game,
+  })
   api.loadMatchScorers.mockResolvedValue({
     finishedAt: null,
     officialTrackerId: null,
@@ -51,16 +57,27 @@ afterEach(() => {
 
 describe('statistics page', () => {
   it('shows a private player by jersey and calculates game totals and trends', async () => {
-    app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
+    app = createApp({
+      render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local', currentTeamId: 'team' }),
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Totaal · 1 wedstrijden'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
+    expect(document.body.textContent).toContain('Iedereen kan de statistieken van elk team bekijken.')
+    const playerButton = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('#12'))!
+    playerButton.click()
+    await nextTick()
+    expect(document.body.textContent?.replace(/\s+/g, ' ')).toContain('#12 · Totaal · 1 wedstrijden')
     expect(document.querySelector('.statistics-metrics strong')?.textContent).toBe('3')
-    expect(document.querySelector('.statistics-trend-values')?.textContent).toContain('3')
     expect(document.body.textContent).toContain('#12')
     expect(document.body.textContent).not.toContain('Gedeelde spelerslijst beheren')
+
+    document.querySelector<HTMLButtonElement>('article button')!.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
+    expect(document.body.textContent).toContain('Terug naar teamstatistieken')
+    expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Speler 12')
   })
 
-  it('orders trend values by match date even if the server response is unordered', async () => {
+  it('shows statistics for each match after selecting a player', async () => {
     const game = createInitialGameState()
     game.players = [{ id: 'home-one', teamId: 'home', name: '', jerseyNumber: '12', isOnCourt: false }]
     game.actions = [{ id: 'action', playerId: 'home-one', teamId: 'home', type: 'score', value: 2, createdAt: 1 }]
@@ -76,10 +93,17 @@ describe('statistics page', () => {
       { ...base, id: 'old', matchDate: '2026-01-01' },
       { ...base, id: 'new', matchDate: '2026-01-02' },
     ])
-    app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
+    app = createApp({
+      render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local', currentTeamId: 'team' }),
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
-    await vi.waitFor(() => expect(document.querySelectorAll('.statistics-trend-values li')).toHaveLength(2))
-    expect(document.querySelector('.statistics-trend-values li')?.textContent).toContain('2026-01-01')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
+    const playerButton = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes('#12'))!
+    playerButton.click()
+    await nextTick()
+    const perMatch = [...document.querySelectorAll('article')].map((item) => item.textContent)
+    expect(perMatch.slice(0, 2).join(' ')).toContain('2026-01-01')
+    expect(perMatch.slice(0, 2).join(' ')).toContain('2026-01-02')
   })
 
   it('requires synchronization before finishing and submits the selected scorer', async () => {
@@ -94,6 +118,7 @@ describe('statistics page', () => {
         h(StatisticsPage, {
           matchLink: { matchId: 'match', trackerId: 'scorer', displayName: 'Scorer' },
           syncStatus: status.value,
+          currentTeamId: 'team',
           onFinished: finished,
         }),
     })
@@ -122,27 +147,31 @@ describe('statistics page', () => {
       links: {},
       canEdit: true,
     }
-    api.loadStatisticsHistory.mockResolvedValue([
-      { ...base, id: 'official', matchDate: '2026-01-01', practice: false },
-      {
-        ...base,
-        id: 'practice',
-        matchDate: '2026-01-02',
-        practice: true,
-        game: { ...game, teams: [game.teams[0], { ...game.teams[1], name: 'M16-1', club: 'Vrienden' }] },
-      },
-    ])
-    app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
+    api.loadStatisticsHistory.mockResolvedValue(
+      [
+        { ...base, id: 'official', matchDate: '2026-01-01', practice: false },
+        {
+          ...base,
+          id: 'practice',
+          matchDate: '2026-01-02',
+          practice: true,
+          game: { ...game, teams: [game.teams[0], { ...game.teams[1], name: 'M16-1', club: 'Vrienden' }] },
+        },
+      ].map((match) => ({ ...match, canEdit: false })),
+    )
+    app = createApp({
+      render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local', currentTeamId: 'team' }),
+    })
     app.mount(document.body.appendChild(document.createElement('div')))
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Totaal · 1 wedstrijden'))
-    expect(document.querySelector('.statistics-metrics strong')?.textContent).toBe('2')
-    expect(document.body.textContent).not.toContain('Oefenwedstrijd ·')
-    const filter = document.querySelector<HTMLInputElement>('.statistics-practice-filter input')!
-    expect(filter.checked).toBe(false)
-    filter.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
+    const row = document.querySelector('tbody tr')!
+    expect(row.textContent).toContain('1 wedstrijden')
+    expect(row.querySelectorAll('td')[0]?.textContent?.trim()).toBe('2')
+    const playerButton = row.querySelector('button')!
+    playerButton.click()
     await nextTick()
-    expect(document.body.textContent).toContain('Totaal · 2 wedstrijden')
-    expect(document.querySelector('.statistics-metrics strong')?.textContent).toBe('4')
-    expect(document.body.textContent).toContain('2026-01-02 · Thuis – Vrienden M16-1 · Oefenwedstrijd')
+    expect(document.body.textContent).toContain('Totaal · 1 wedstrijden')
+    expect(document.body.textContent).toContain('2026-01-01 ·')
+    expect(document.body.textContent).not.toContain('2026-01-02 ·')
   })
 })

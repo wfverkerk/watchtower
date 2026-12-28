@@ -37,12 +37,6 @@ export type MatchScorers = {
   scorers: { id: string; name: string; updatedAt: string | null }[]
 }
 
-export async function joinStatisticsTeam(code: string) {
-  const value = await rpc('statistics_join_team', { p_code: code.trim() })
-  if (!isRecord(value) || typeof value.id !== 'string') throw new Error('Invalid team access response.')
-  return value.id
-}
-
 export async function loadStatisticsTeams(): Promise<StatisticsTeam[]> {
   const value = await rpc('statistics_my_teams')
   if (
@@ -297,7 +291,8 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     !isRecord(value.gameData) ||
     !isRecord(value.snapshot) ||
     !Array.isArray(value.snapshot.players) ||
-    !Array.isArray(value.snapshot.actions)
+    !Array.isArray(value.snapshot.actions) ||
+    !(value.snapshot.timeline === undefined || Array.isArray(value.snapshot.timeline))
   ) {
     throw new Error('Invalid completed match report.')
   }
@@ -309,7 +304,8 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
       typeof player.id !== 'string' ||
       typeof player.teamId !== 'string' ||
       typeof player.jerseyNumber !== 'string' ||
-      typeof player.statisticsPrivate !== 'boolean'
+      typeof player.statisticsPrivate !== 'boolean' ||
+      !(player.isOnCourt === undefined || typeof player.isOnCourt === 'boolean')
     ) {
       throw new Error('Invalid completed match player.')
     }
@@ -320,7 +316,7 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
       jerseyNumber: player.jerseyNumber,
       statisticsPrivate: player.statisticsPrivate,
       name: original?.name ?? `Speler ${player.jerseyNumber}`,
-      isOnCourt: false,
+      isOnCourt: player.isOnCourt === true,
       isParticipating: true,
     }
   })
@@ -328,6 +324,7 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     ...publicGame,
     players: snapshotPlayers,
     actions: value.snapshot.actions,
+    ...(value.snapshot.timeline === undefined ? {} : { timeline: value.snapshot.timeline }),
     gameStarted: true,
   })
   game.actions = enrichOfficialActions(

@@ -57,6 +57,42 @@ describe('server scenarios', () => {
     expect(report.snapshot.actions.filter((action) => action.shotLocation)).toHaveLength(19)
   })
 
+  it('provides a local-only team with statistics across official and practice games', async () => {
+    loadServerScenario('public-statistics')
+    const teams = (await scenarioRpc('statistics_my_teams')) as { id: string; name: string }[]
+    const roster = (await scenarioRpc('statistics_roster', { p_team_id: 'local-demo-team' })) as {
+      id: string
+      name: string | null
+      isPrivate: boolean
+    }[]
+    const history = (await scenarioRpc('statistics_history', { p_team_id: 'local-demo-team' })) as {
+      practice: boolean
+      snapshot: {
+        players: unknown[]
+        actions: { type: string; value: number; shotLocation?: unknown }[]
+      }
+      canEdit: boolean
+    }[]
+
+    expect(teams).toEqual([{ id: 'local-demo-team', name: 'Zoebas X14-1 (lokaal)', isCoach: false }])
+    expect(loadServerScenario('public-statistics')?.game.catalogTeamId).toBe('local-demo-team')
+    expect(await scenarioRpc('user_defaults')).toEqual({ expertMode: false })
+    expect(roster).toHaveLength(5)
+    expect(roster.some((player) => player.isPrivate && player.name === null)).toBe(true)
+    expect(history).toHaveLength(4)
+    expect(history.filter((match) => match.practice)).toHaveLength(1)
+    expect(history.every((match) => !match.canEdit && match.snapshot.players.length === 5)).toBe(true)
+    expect(history.every((match) => match.snapshot.actions.length > 10)).toBe(true)
+    const shots = history.flatMap((match) =>
+      match.snapshot.actions.filter(
+        (action) => (action.type === 'score' || action.type === 'missed_shot') && action.value > 1,
+      ),
+    )
+    expect(shots.length).toBeGreaterThan(0)
+    expect(shots.every((shot) => shot.shotLocation)).toBe(true)
+    expect(history.some((match) => match.snapshot.actions.some((action) => action.value === 3))).toBe(true)
+  })
+
   it('keeps a session active when FOYS becomes final until Watchtower closes it', () => {
     const scenario = loadServerScenario('foys-final')!
     expect(scenario.sessions[0]).toMatchObject({ status: 'live', closed: false })
