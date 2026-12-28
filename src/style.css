@@ -771,7 +771,12 @@
     @apply [gap:0.25rem];
     @apply [margin-left:auto];
   }
-  .report-recent-form > span {
+  .report-recent-result {
+    @apply [position:relative];
+    @apply [display:inline-flex];
+  }
+  .report-recent-button {
+    @apply [position:relative];
     @apply [display:inline-grid];
     @apply [width:1.5rem];
     @apply [height:1.5rem];
@@ -781,15 +786,76 @@
     @apply [background:transparent];
     @apply [font-size:0.6875rem];
     @apply [font-weight:800];
+    @apply [line-height:1];
+    @apply [cursor:help];
   }
-  .report-recent-form > span[data-result='win'] {
+  .report-recent-result[data-result='win'] .report-recent-button {
     @apply [color:#86d7a5];
   }
-  .report-recent-form > span[data-result='draw'] {
+  .report-recent-result[data-result='draw'] .report-recent-button {
     @apply [color:#c7c2cb];
   }
-  .report-recent-form > span[data-result='loss'] {
+  .report-recent-result[data-result='loss'] .report-recent-button {
     @apply [color:#f4a2aa];
+  }
+  .report-recent-tooltip {
+    @apply [position:absolute];
+    @apply [z-index:20];
+    @apply [display:grid];
+    @apply [pointer-events:none];
+    @apply [visibility:hidden];
+    @apply [top:calc(100%_+_.5rem)];
+    @apply [left:50%];
+    @apply [width:max-content];
+    @apply [max-width:min(24rem,_calc(100vw_-_2rem))];
+    @apply [grid-template-columns:minmax(0,1fr)_auto_minmax(0,1fr)];
+    @apply [align-items:center];
+    @apply [gap:0.75rem];
+    @apply [padding:0.625rem_0.75rem];
+    @apply [transform:translate(-50%,_.125rem)];
+    @apply [border:1px_solid_var(--line)];
+    @apply [border-radius:0.5rem];
+    @apply [color:var(--ink)];
+    @apply [background:var(--panel)];
+    @apply [box-shadow:0_8px_24px_#0003];
+    @apply [font-size:0.75rem];
+    @apply [font-weight:400];
+    @apply [line-height:1.4];
+    @apply [opacity:0];
+    @apply [transition:opacity_.15s_ease,_transform_.15s_ease,_visibility_.15s];
+  }
+  .report-recent-result:hover .report-recent-tooltip,
+  .report-recent-result:focus-within .report-recent-tooltip {
+    @apply [visibility:visible];
+    @apply [transform:translate(-50%,_0)];
+    @apply [opacity:1];
+  }
+  .report-recent-team {
+    @apply [display:grid];
+    @apply [min-width:5rem];
+    @apply [line-height:1.25];
+    @apply [text-align:left];
+  }
+  .report-recent-team:last-child {
+    @apply [text-align:right];
+  }
+  .report-recent-team strong {
+    @apply [font-size:0.6875rem];
+    @apply [font-weight:700];
+  }
+  .report-recent-team > span {
+    @apply [color:var(--muted)];
+    @apply [font-size:0.6875rem];
+  }
+  .report-recent-score {
+    @apply [display:inline-flex];
+    @apply [align-items:center];
+    @apply [gap:0.375rem];
+    @apply [font-size:0.9375rem];
+    @apply [font-variant-numeric:tabular-nums];
+  }
+  .report-recent-score strong {
+    @apply [font-weight:800];
   }
   .report-recent-form + .report-export,
   .report-recent-form + small {

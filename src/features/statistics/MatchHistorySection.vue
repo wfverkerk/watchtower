@@ -19,16 +19,16 @@ const props = withDefaults(
 
 const emit = defineEmits<{ openStatistics: [game: ScheduleGame, session: MatchSession] }>()
 const { t, locale } = useLocale()
-const watchtowerOnly = ref(false)
+const allResults = ref(true)
 const visibleDays = computed(() =>
-  watchtowerOnly.value
+  allResults.value
     ? props.days
+    : props.days
         .map((day) => ({
           ...day,
           games: day.games.filter((game) => props.sessionForGame(game)?.status === 'final'),
         }))
-        .filter((day) => day.games.length)
-    : props.days,
+        .filter((day) => day.games.length),
 )
 
 function formatDay(date: string) {
@@ -60,7 +60,7 @@ function openStatistics(game: ScheduleGame, session: MatchSession | undefined) {
     class="statistics-results-list"
     :title="t('sessions.historyTitle')"
     :days="visibleDays"
-    :empty="watchtowerOnly ? t('sessions.watchtowerStatisticsOnlyEmpty') : t('sessions.historyEmpty')"
+    :empty="allResults ? t('sessions.historyEmpty') : t('sessions.watchtowerStatisticsOnlyEmpty')"
     :format-day="formatDay"
     :expanded="(_date, index) => index < 2"
     :collapsible="collapsible"
@@ -70,10 +70,10 @@ function openStatistics(game: ScheduleGame, session: MatchSession | undefined) {
         type="button"
         class="results-statistics-toggle"
         role="switch"
-        :aria-checked="watchtowerOnly"
-        @click="watchtowerOnly = !watchtowerOnly"
+        :aria-checked="allResults"
+        @click="allResults = !allResults"
       >
-        <span>{{ t('sessions.watchtowerStatisticsOnly') }}</span>
+        <span>{{ t('sessions.allResults') }}</span>
         <span class="results-statistics-toggle-track" aria-hidden="true">
           <span class="results-statistics-toggle-thumb"></span>
         </span>

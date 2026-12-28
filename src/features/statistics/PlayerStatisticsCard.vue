@@ -18,7 +18,19 @@ const props = defineProps<{
   roster: StatisticsPlayer[]
   summaries: PlayerSummary[]
   teamName: string
-  recentForm: { code: 'W' | 'D' | 'L'; label: string; result: 'win' | 'draw' | 'loss' }[]
+  recentForm: {
+    code: 'W' | 'D' | 'L'
+    label: string
+    result: 'win' | 'draw' | 'loss'
+    match: {
+      homeTeam: string
+      awayTeam: string
+      homeScore: number
+      awayScore: number
+      homeClub?: string | null
+      awayClub?: string | null
+    }
+  }[]
 }>()
 
 const { t, locale } = useLocale()

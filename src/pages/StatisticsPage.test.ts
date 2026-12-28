@@ -4,6 +4,7 @@ import { createApp, h, nextTick, ref, type App } from 'vue'
 import { createInitialGameState } from '../domain/game'
 import StatisticsPage from './StatisticsPage.vue'
 import { useFavoriteTeams } from '../composables/useFavoriteTeams'
+import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { useTeamScope } from '../composables/useTeamScope'
 
 const api = vi.hoisted(() => ({
@@ -37,6 +38,7 @@ vi.mock('../services/teamStatisticsImage', () => teamImageApi)
 let app: App | undefined
 beforeEach(() => {
   vi.resetAllMocks()
+  useOpponentTeams().teams.value = []
   useFavoriteTeams().setFavorites(['Team'])
   useTeamScope().selectScope('team:Team')
   api.loadStatisticsTeams.mockResolvedValue([{ id: 'team', name: 'Team', isCoach: false }])
@@ -148,6 +150,7 @@ describe('statistics page', () => {
           testTeamsActive: true,
         }),
     })
+
     app.mount(document.body.appendChild(document.createElement('div')))
 
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
@@ -158,6 +161,63 @@ describe('statistics page', () => {
     expect(
       [...document.querySelectorAll('.report-recent-form > span')].map((item) => item.getAttribute('data-result')),
     ).toEqual(['win', 'win', 'draw', 'loss', 'win'])
+    expect(document.querySelector('.report-recent-button')?.getAttribute('aria-label')).toBe(
+      'Winst: Thuis - Uit: 52 - 44',
+    )
+    const tooltip = document.querySelector('.report-recent-tooltip')!
+    expect(tooltip.querySelectorAll('.report-recent-team')[0]?.textContent?.trim()).toBe('Thuis')
+    expect(tooltip.querySelector('.report-recent-score')?.textContent?.replace(/\s+/g, '')).toBe('52-44')
+    expect(tooltip.querySelector('.report-recent-score strong')?.textContent?.trim()).toBe('52')
+  })
+
+  it('does not match another club with the same short team name', async () => {
+    useTeamScope().selectScope('team:X12-1')
+    historyApi.loadSchedule.mockResolvedValue([
+      {
+        id: 'wrong-club',
+        kind: 'result',
+        date: '2026-01-05',
+        startTime: '19:00',
+        homeClub: 'Forwodians',
+        homeTeam: 'X12-1',
+        awayClub: 'Zoebas',
+        awayTeam: 'X12-2',
+        homeScore: 68,
+        awayScore: 34,
+        status: 'Final',
+        venue: 'De Schans',
+      },
+      {
+        id: 'right-club',
+        kind: 'result',
+        date: '2026-01-04',
+        startTime: '19:00',
+        homeClub: 'Other club',
+        homeTeam: 'X12-2',
+        awayClub: 'Zoebas',
+        awayTeam: 'X12-1',
+        homeScore: 40,
+        awayScore: 52,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+    ])
+    api.loadStatisticsTeams.mockResolvedValue([{ id: 'x12-1', name: 'X12-1', isCoach: false }])
+    app = createApp({
+      render: () =>
+        h(StatisticsPage, {
+          matchLink: null,
+          syncStatus: 'local',
+          currentTeamId: 'x12-1',
+          configured: true,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelectorAll('.report-recent-button')).toHaveLength(1))
+    expect(document.querySelector('.report-recent-button')?.getAttribute('aria-label')).toBe(
+      'Winst: Other club X12-2 - Zoebas X12-1: 40 - 52',
+    )
   })
 
   it('loads history and rosters for all favorite teams', async () => {
@@ -410,23 +470,42 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
 
     await vi.waitFor(() => expect(document.querySelectorAll('.schedule-game')).toHaveLength(5))
+    useOpponentTeams().teams.value = [
+      {
+        id: 'opponent-club',
+        name: 'Opponent club',
+        prettyName: 'Pretty opponent',
+        logoFile: null,
+      },
+    ]
+    await nextTick()
     expect(
       [...document.querySelectorAll('.report-recent-form > span')].map((item) => item.getAttribute('data-result')),
     ).toEqual(['win', 'loss', 'draw', 'win', 'loss'])
+    expect(document.querySelectorAll('.report-recent-button')[1]?.getAttribute('aria-label')).toBe(
+      'Verlies: Pretty opponent Team - Zoebas Team: 50 - 40',
+    )
+    const secondTooltip = document.querySelectorAll('.report-recent-tooltip')[1]!
+    expect(secondTooltip.querySelector('.report-recent-team strong')?.textContent?.trim()).toBe('Pretty opponent')
+    expect(secondTooltip.querySelector('.report-recent-team > span')?.textContent?.trim()).toBe('Team')
     const rows = [...document.querySelectorAll('.schedule-game')]
     expect(document.querySelectorAll('.schedule-open-trigger')).toHaveLength(1)
     expect(rows[1].textContent).toContain('Geen statistieken')
 
-    const statisticsOnly = document.querySelector<HTMLButtonElement>('[role="switch"]')!
-    statisticsOnly.click()
+    const allResults = document.querySelector<HTMLButtonElement>('[role="switch"]')!
+    expect(allResults.textContent).toContain('Alle resultaten')
+    expect(allResults.getAttribute('aria-checked')).toBe('true')
+    allResults.click()
     await nextTick()
-    expect(statisticsOnly.getAttribute('aria-checked')).toBe('true')
+    expect(allResults.getAttribute('aria-checked')).toBe('false')
     expect(document.querySelectorAll('.schedule-game')).toHaveLength(1)
-    expect(document.body.textContent).not.toContain('Other opponent')
+    expect(
+      [...document.querySelectorAll('.schedule-game')].some((game) => game.textContent?.includes('Other opponent')),
+    ).toBe(false)
 
-    statisticsOnly.click()
+    allResults.click()
     await nextTick()
-    expect(statisticsOnly.getAttribute('aria-checked')).toBe('false')
+    expect(allResults.getAttribute('aria-checked')).toBe('true')
     document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
     expect(detailOpen).toHaveBeenLastCalledWith(true)
