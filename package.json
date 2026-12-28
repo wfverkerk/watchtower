@@ -15,7 +15,10 @@
     "minimatch": "11.0.19"
   },
   "scripts": {
+    "ensure-local-env": "node scripts/ensure-local-env.mjs",
+    "predev": "npm run ensure-local-env",
     "dev": "vite",
+    "prebuild": "npm run ensure-local-env",
     "build": "npm run typecheck && vite build",
     "check": "npm run lint && npm run format && npm test && npm run build",
     "lint": "eslint .",
@@ -24,6 +27,7 @@
     "format:fix": "prettier --write .",
     "test:e2e": "playwright test",
     "test:pwa": "npm run build && npm run test:e2e",
+    "prepreview": "npm run ensure-local-env",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "vue-tsc -b",

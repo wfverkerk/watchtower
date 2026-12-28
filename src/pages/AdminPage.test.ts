@@ -116,12 +116,18 @@ describe('admin page', () => {
     password.value = 'correct-password'
     password.dispatchEvent(new Event('input'))
     document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-settings')).not.toBeNull())
+    expect(document.querySelector('#admin-location-title')).toBeNull()
+    document.querySelector<HTMLButtonElement>('#admin-tab-settings')!.click()
     await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
+    const toggle = document.querySelector<HTMLInputElement>('#admin-panel-settings input[type="checkbox"]')!
+    expect(toggle.getAttribute('role')).toBe('switch')
+    expect(toggle.checked).toBe(true)
 
     const distance = document.querySelector<HTMLInputElement>('input[type="number"]')!
     distance.value = '250'
     distance.dispatchEvent(new Event('input'))
-    const form = document.querySelector<HTMLFormElement>('#admin-panel-matches form')!
+    const form = document.querySelector<HTMLFormElement>('#admin-panel-settings form')!
     form.dispatchEvent(new Event('submit', { cancelable: true }))
 
     await vi.waitFor(() =>
@@ -145,6 +151,8 @@ describe('admin page', () => {
     password.dispatchEvent(new Event('input'))
     document.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
 
+    await vi.waitFor(() => expect(document.querySelector('#admin-tab-settings')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('#admin-tab-settings')!.click()
     await vi.waitFor(() => expect(document.querySelector('#admin-location-title')).not.toBeNull())
     expect(document.body.textContent).toContain('locatie-instellingen niet')
     expect(document.querySelector('input[type="password"]')).toBeNull()

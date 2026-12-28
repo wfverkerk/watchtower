@@ -1,4 +1,5 @@
 import { callRpc } from './supabaseRpc'
+import { reportWarning } from './logger'
 
 export type MatchLocation = {
   latitude: number
@@ -22,7 +23,14 @@ export type MatchLocationPolicy = {
 }
 
 export async function loadMatchLocationPolicy(): Promise<MatchLocationPolicy> {
-  const value = await callRpc('match_location_policy')
+  let value: unknown
+  try {
+    value = await callRpc('match_location_policy')
+  } catch (reason) {
+    if (!isMissingMatchLocationRpc(reason, 'match_location_policy')) throw reason
+    reportWarning('The match location migration is not installed; location restrictions are disabled.', reason)
+    return { enabled: false, maxDistanceMetres: 100 }
+  }
   if (
     !value ||
     typeof value !== 'object' ||
@@ -38,6 +46,11 @@ export async function loadMatchLocationPolicy(): Promise<MatchLocationPolicy> {
     throw new Error('The match location policy returned invalid data.')
   }
   return { enabled: value.enabled, maxDistanceMetres: value.maxDistanceMetres }
+}
+
+export function isMissingMatchLocationRpc(reason: unknown, name: string) {
+  const message = reason instanceof Error ? reason.message : String(reason)
+  return message.includes(name) && (message.includes('Could not find the function') || message.includes('schema cache'))
 }
 
 export function requestMatchLocation(): Promise<MatchLocation> {

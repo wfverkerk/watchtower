@@ -4,7 +4,7 @@ import type { MatchSnapshot } from './matchSnapshots'
 import { callRpc } from './supabaseRpc'
 import { ensureAnonymousUser, getSupabaseClient } from './supabaseClient'
 import { activeServerScenario, scenarioGame } from './serverScenario'
-import { requestMatchLocation, type MatchLocation } from './matchLocation'
+import { isMissingMatchLocationRpc, requestMatchLocation, type MatchLocation } from './matchLocation'
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -121,11 +121,18 @@ export async function setLiveMatchTracker(matchId: string, trackerId: string) {
 // Makes this device the scorer. The server refuses when taking over is not allowed, for example when the
 // match already has several registrations.
 export async function transferMatchScorer(matchId: string, location?: MatchLocation) {
-  const data = await callRpc('transfer_match_scorer', {
-    p_match_id: matchId,
-    p_latitude: location?.latitude ?? null,
-    p_longitude: location?.longitude ?? null,
-  })
+  let data: unknown
+  try {
+    data = await callRpc('transfer_match_scorer', {
+      p_match_id: matchId,
+      p_latitude: location?.latitude ?? null,
+      p_longitude: location?.longitude ?? null,
+    })
+  } catch (reason) {
+    if (!isMissingMatchLocationRpc(reason, 'transfer_match_scorer')) throw reason
+    await callRpc('transfer_match_scorer', { p_match_id: matchId })
+    return
+  }
   if (data && typeof data === 'object' && !Array.isArray(data) && 'released' in data && data.released === true) {
     throw new Error(
       'reason' in data && typeof data.reason === 'string'
@@ -192,11 +199,17 @@ export async function uploadMatchSnapshot(snapshot: MatchSnapshot) {
 }
 
 async function verifyScorerLocation(matchId: string) {
-  let result = await callRpc('verify_match_scorer_location', {
-    p_match_id: matchId,
-    p_latitude: null,
-    p_longitude: null,
-  })
+  let result: unknown
+  try {
+    result = await callRpc('verify_match_scorer_location', {
+      p_match_id: matchId,
+      p_latitude: null,
+      p_longitude: null,
+    })
+  } catch (reason) {
+    if (isMissingMatchLocationRpc(reason, 'verify_match_scorer_location')) return
+    throw reason
+  }
   const parsed = parseLocationVerification(result)
   if (parsed.released) throw new Error(parsed.reason ?? 'The scorer role was released at the match location.')
   if (parsed.required && !parsed.verified) {

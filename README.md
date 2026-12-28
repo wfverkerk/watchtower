@@ -23,7 +23,10 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Vul in `.env.local` de publieke Supabase-URL en publishable/anon key in.
+Vul in `.env.local` in de hoofdworktree de publieke Supabase-URL en
+publishable/anon key in. `npm run dev`, `npm run build` en `npm run preview`
+koppelen deze git-ignored `.env.local` automatisch naar een andere worktree,
+zodat elke agent dezelfde lokale Supabase-configuratie gebruikt.
 Gebruik nooit de service-role key in de browserbuild.
 
 ## Controleren

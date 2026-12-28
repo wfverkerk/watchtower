@@ -15,8 +15,9 @@ import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { suggestPrettyClubName } from '../services/opponentTeams'
 import { usePwaUpdates } from '../composables/usePwaUpdates'
 import TeamLogo from '../features/team-setup/TeamLogo.vue'
+import AppIconButton from '../ui/AppIconButton.vue'
 
-type AdminTab = 'matches' | 'clubs' | 'permissions'
+type AdminTab = 'matches' | 'clubs' | 'settings' | 'permissions'
 
 const password = ref('')
 const authenticated = ref(false)
@@ -47,6 +48,7 @@ watch([updateAvailable, updateBlocked], ([available, blocked]) => {
 const adminTabs: { id: AdminTab; label: string }[] = [
   { id: 'matches', label: 'Wedstrijden' },
   { id: 'clubs', label: 'Clubnamen' },
+  { id: 'settings', label: 'Instellingen' },
   { id: 'permissions', label: 'Rechten' },
 ]
 
@@ -620,10 +622,9 @@ function signOut() {
                 </div>
               </div>
               <div class="flex min-w-0 items-center gap-2">
-                <button
+                <AppIconButton
                   v-if="club.prettyName"
-                  type="button"
-                  class="admin-club-reset grid size-10 flex-none cursor-pointer place-items-center rounded-lg border border-line bg-transparent p-0 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
+                  class="admin-club-reset"
                   :disabled="!!savingClubId"
                   :title="`Herstel ${club.name} naar de volledige naam`"
                   :aria-label="`Herstel ${club.name} naar de volledige naam`"
@@ -640,7 +641,7 @@ function signOut() {
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                     <path d="M3 3v5h5" />
                   </svg>
-                </button>
+                </AppIconButton>
                 <label class="grid min-w-0 flex-1 gap-1">
                   <span class="text-[.625rem] font-bold text-muted max-[35rem]:block min-[35rem]:sr-only"
                     >Pretty name</span
@@ -655,9 +656,9 @@ function signOut() {
                 </label>
               </div>
               <div class="flex items-center justify-end">
-                <button
+                <AppIconButton
                   type="submit"
-                  class="grid size-10 cursor-pointer place-items-center rounded-lg border border-orange bg-orange p-0 text-white disabled:cursor-not-allowed disabled:opacity-55"
+                  variant="primary"
                   :disabled="savingClubId === club.id || (clubDrafts[club.id] ?? '').trim() === (club.prettyName ?? '')"
                   :title="savingClubId === club.id ? `Opslaan…` : `Sla pretty name van ${club.name} op`"
                   :aria-label="savingClubId === club.id ? `Opslaan…` : `Sla pretty name van ${club.name} op`"
@@ -673,7 +674,7 @@ function signOut() {
                     <path d="M5 3h12l4 4v14H3V3Z" />
                     <path d="M7 3v6h10V3M7 21v-7h10v7" />
                   </svg>
-                </button>
+                </AppIconButton>
               </div>
             </form>
             <p v-if="!filteredClubs.length" class="m-0 bg-control p-5 text-center text-xs text-muted">
@@ -683,55 +684,80 @@ function signOut() {
         </section>
 
         <section
+          v-if="activeTab === 'settings'"
+          id="admin-panel-settings"
+          role="tabpanel"
+          aria-labelledby="admin-tab-settings"
+        >
+          <div>
+            <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Wedstrijdbeveiliging</p>
+            <h2 id="admin-location-title" class="mt-[.1875rem] font-display text-xl">Locatiebeperking voor scorers</h2>
+          </div>
+          <p class="mt-2.5 mb-3 text-xs leading-normal text-muted">
+            Alleen scorers binnen de ingestelde afstand mogen registreren. Verlaat de scorer die afstand, dan wordt de
+            scorerrol automatisch vrijgegeven.
+          </p>
+          <form
+            class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_auto] items-end gap-3 max-[45rem]:grid-cols-1"
+            @submit.prevent="saveLocationPolicy"
+          >
+            <label
+              class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-control px-3"
+            >
+              <input
+                v-model="locationRestrictionEnabled"
+                class="peer sr-only"
+                type="checkbox"
+                role="switch"
+                :aria-checked="locationRestrictionEnabled"
+              />
+              <span
+                class="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
+                aria-hidden="true"
+              ></span>
+              <span class="text-sm font-bold">Locatiecontrole inschakelen</span>
+            </label>
+            <label class="grid gap-1 text-xs font-bold text-muted">
+              Maximale afstand (meter)
+              <input
+                v-model.number="locationDistanceMetres"
+                class="min-h-11 rounded-lg border border-line bg-control px-3 py-2 text-ink"
+                type="number"
+                min="1"
+                max="10000"
+                step="1"
+                :disabled="!locationRestrictionEnabled"
+                required
+              />
+            </label>
+            <AppIconButton
+              type="submit"
+              variant="primary"
+              :disabled="savingLocationPolicy || busy"
+              :title="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
+              :aria-label="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
+            >
+              <svg
+                class="size-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="M5 3h12l4 4v14H3V3Z" />
+                <path d="M7 3v6h10V3M7 21v-7h10v7" />
+              </svg>
+            </AppIconButton>
+          </form>
+        </section>
+
+        <section
           v-if="activeTab === 'matches'"
           id="admin-panel-matches"
           role="tabpanel"
           aria-labelledby="admin-tab-matches"
         >
-          <section class="mb-4 border-b border-line pb-4" aria-labelledby="admin-location-title">
-            <div>
-              <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Wedstrijdbeveiliging</p>
-              <h2 id="admin-location-title" class="mt-[.1875rem] font-display text-xl">
-                Locatiebeperking voor scorers
-              </h2>
-            </div>
-            <p class="mt-2.5 mb-3 text-xs leading-normal text-muted">
-              Alleen scorers binnen de ingestelde afstand mogen registreren. Verlaat de scorer die afstand, dan wordt de
-              scorerrol automatisch vrijgegeven.
-            </p>
-            <form
-              class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_auto] items-end gap-3 max-[45rem]:grid-cols-1"
-              @submit.prevent="saveLocationPolicy"
-            >
-              <label
-                class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-control px-3"
-              >
-                <input v-model="locationRestrictionEnabled" type="checkbox" />
-                <span class="text-sm font-bold">Locatiecontrole inschakelen</span>
-              </label>
-              <label class="grid gap-1 text-xs font-bold text-muted">
-                Maximale afstand (meter)
-                <input
-                  v-model.number="locationDistanceMetres"
-                  class="min-h-11 rounded-lg border border-line bg-control px-3 py-2 text-ink"
-                  type="number"
-                  min="1"
-                  max="10000"
-                  step="1"
-                  :disabled="!locationRestrictionEnabled"
-                  required
-                />
-              </label>
-              <button
-                type="submit"
-                class="min-h-11 cursor-pointer rounded-lg border border-orange bg-orange px-3.5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-55"
-                :disabled="savingLocationPolicy || busy"
-              >
-                {{ savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan' }}
-              </button>
-            </form>
-          </section>
-
           <p v-if="!matches.length" class="mb-3.5 rounded-lg bg-control p-7 text-center text-[.8125rem] text-muted">
             Er staan momenteel geen wedstrijden open.
           </p>

@@ -18,8 +18,8 @@ type ScheduleRow = {
   away_score: number | null
   status: string
   venue: string
-  latitude: number | null
-  longitude: number | null
+  latitude?: number | null
+  longitude?: number | null
   home_club: string | null
   away_club: string | null
   home_logo_url: string | null
@@ -142,12 +142,24 @@ export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGa
   const { data, error } = await client
     .from('zoebas_schedule')
     .select(
-      'id, kind, match_date, start_time, home_team, away_team, home_score, away_score, status, venue, latitude, longitude, home_club, away_club, home_logo_url, away_logo_url, home_position, away_position',
+      'id, kind, match_date, start_time, home_team, away_team, home_score, away_score, status, venue, home_club, away_club, home_logo_url, away_logo_url, home_position, away_position',
     )
     .order('match_date', { ascending: true })
     .order('start_time', { ascending: true })
     .limit(1000)
   if (error) throw error
+  const { data: locationData, error: locationError } = await client
+    .from('zoebas_schedule')
+    .select('id, latitude, longitude')
+  if (locationError) {
+    reportWarning('The match location migration is not installed; match coordinates are unavailable.', locationError)
+  }
+  const locations = new Map(
+    (locationError
+      ? []
+      : ((locationData ?? []) as { id: string; latitude: number | null; longitude: number | null }[])
+    ).map((row) => [row.id, row]),
+  )
   const { data: statsData, error: statsError } = await client.rpc('scheduled_games_with_stats')
   if (statsError) reportError('Failed to load which games have statistics.', statsError)
   const withStats = new Set<string>(statsError ? [] : ((statsData as string[] | null) ?? []))
@@ -162,8 +174,8 @@ export async function loadSchedule(now = new Date(devNow())): Promise<ScheduleGa
     awayScore: row.away_score,
     status: row.status,
     venue: row.venue,
-    latitude: row.latitude,
-    longitude: row.longitude,
+    latitude: locations.get(row.id)?.latitude ?? null,
+    longitude: locations.get(row.id)?.longitude ?? null,
     homeClub: row.home_club,
     awayClub: row.away_club,
     homeLogoUrl: row.home_logo_url,
