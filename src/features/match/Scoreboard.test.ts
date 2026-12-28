@@ -129,8 +129,9 @@ describe('scoreboard teams', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
 
     const away = document.querySelector<HTMLElement>('.away-score')!
-    expect(away.querySelector('.team-club-pretty')?.textContent).toBe('Cangeroes')
-    expect(away.querySelector('.team-club-full')?.textContent).toBe('BC Utrecht Cangeroes')
+    expect(away.querySelectorAll('.team-club')).toHaveLength(1)
+    expect(away.querySelector('.team-club')?.textContent).toBe('Cangeroes')
+    expect(away.querySelector('.team-club')?.getAttribute('title')).toBe('BC Utrecht Cangeroes')
   })
 
   it('keeps foul markers and score notifications on their own side', async () => {

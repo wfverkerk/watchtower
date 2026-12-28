@@ -1,4 +1,5 @@
 import { ref, type ComputedRef, type Ref } from 'vue'
+import type { MatchTimelineEvent } from '../domain/matchTimeline'
 import { lineupChanges } from '../domain/matchTimeline'
 import { isYouthTeam, newPeriodClock, pauseClock, reconcileClock } from '../domain/gameClock'
 import { startNextPeriod, type GameState, type Player } from '../domain/game'
@@ -30,6 +31,7 @@ export function useGameLineupClock({
   const lineupEditorOpen = ref(false)
   const startingPeriod = ref(false)
   const draftCourtPlayerIds = ref<string[]>([])
+  const editingSubstitutionId = ref<string | null>(null)
   const lineupErrorKey = ref('')
   const clockNow = ref(Date.now())
 
@@ -55,8 +57,33 @@ export function useGameLineupClock({
   function openLineupEditor() {
     selectedTeamId.value = game.teams[0].id
     startingPeriod.value = false
+    editingSubstitutionId.value = null
     lineupErrorKey.value = ''
     draftCourtPlayerIds.value = onCourtPlayers.value.map((player) => player.id)
+    lineupEditorOpen.value = true
+  }
+
+  function openSubstitutionEditor(event: MatchTimelineEvent) {
+    if (event.type !== 'substitution') return
+    const eventIndex = (game.timeline ?? []).findIndex((item) => item.id === event.id)
+    if (eventIndex < 0) return
+
+    const selectedIds = new Set(onCourtPlayers.value.map((player) => player.id))
+    const timeline = game.timeline ?? []
+    for (let index = timeline.length - 1; index > eventIndex; index--) {
+      const item = timeline[index]
+      if (item?.type !== 'substitution') continue
+      item.in.forEach((player) => selectedIds.delete(player.id))
+      item.out.forEach((player) => selectedIds.add(player.id))
+    }
+
+    selectedTeamId.value = game.teams[0].id
+    startingPeriod.value = false
+    editingSubstitutionId.value = event.id
+    lineupErrorKey.value = ''
+    draftCourtPlayerIds.value = teamPlayers.value
+      .filter((player) => selectedIds.has(player.id))
+      .map((player) => player.id)
     lineupEditorOpen.value = true
   }
 
@@ -81,7 +108,47 @@ export function useGameLineupClock({
 
   function saveLineup() {
     if (draftCourtPlayerIds.value.length < 2 || draftCourtPlayerIds.value.length > 5) return
-    if (startingPeriod.value) {
+    if (editingSubstitutionId.value !== null) {
+      const timeline = game.timeline ?? []
+      const eventIndex = timeline.findIndex((item) => item.id === editingSubstitutionId.value)
+      const event = timeline[eventIndex]
+      if (!event || event.type !== 'substitution') return
+
+      const lineupBeforeEvent = new Set(onCourtPlayers.value.map((player) => player.id))
+      for (let index = timeline.length - 1; index >= eventIndex; index--) {
+        const item = timeline[index]
+        if (item?.type !== 'substitution') continue
+        item.in.forEach((player) => lineupBeforeEvent.delete(player.id))
+        item.out.forEach((player) => lineupBeforeEvent.add(player.id))
+      }
+
+      const playersBeforeEvent = teamPlayers.value.map((player) => ({
+        ...player,
+        isOnCourt: lineupBeforeEvent.has(player.id),
+      }))
+      const changes = lineupChanges(playersBeforeEvent, draftCourtPlayerIds.value)
+      if (changes.out.length || changes.in.length) {
+        event.out = changes.out
+        event.in = changes.in
+      } else {
+        timeline.splice(eventIndex, 1)
+      }
+
+      const finalLineup = new Set(lineupBeforeEvent)
+      for (let index = eventIndex; index < timeline.length; index++) {
+        const item = timeline[index]
+        if (item?.type !== 'substitution') continue
+        item.out.forEach((player) => finalLineup.delete(player.id))
+        item.in.forEach((player) => finalLineup.add(player.id))
+      }
+      teamPlayers.value.forEach((player) => {
+        player.isOnCourt = finalLineup.has(player.id)
+      })
+      draftCourtPlayerIds.value = teamPlayers.value
+        .filter((player) => finalLineup.has(player.id))
+        .map((player) => player.id)
+      editingSubstitutionId.value = null
+    } else if (startingPeriod.value) {
       const previousPeriod = game.period ?? 1
       const previousPlayers = teamPlayers.value.map((player) => ({ ...player }))
       if (!startNextPeriod(game, draftCourtPlayerIds.value)) {
@@ -122,6 +189,7 @@ export function useGameLineupClock({
   function cancelLineupEdit() {
     lineupEditorOpen.value = false
     startingPeriod.value = false
+    editingSubstitutionId.value = null
     draftCourtPlayerIds.value = []
   }
 
@@ -167,9 +235,11 @@ export function useGameLineupClock({
     lineupEditorOpen,
     startingPeriod,
     draftCourtPlayerIds,
+    editingSubstitutionId,
     lineupErrorKey,
     clockNow,
     openLineupEditor,
+    openSubstitutionEditor,
     beginPeriod,
     toggleDraftCourtPlayer,
     recordLineupChanges,

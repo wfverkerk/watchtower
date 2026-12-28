@@ -119,6 +119,7 @@ const {
   openTeamSetup,
   cancelTeamSetup,
   openLineupEditor,
+  openSubstitutionEditor,
   beginPeriod,
   toggleDraftCourtPlayer,
   saveLineup,
@@ -478,6 +479,7 @@ function saveRoster(profile: TeamProfile) {
       @add-action="addAction"
       @opponent-score="addOpponentScore"
       @edit-action="handleEditAction"
+      @edit-substitution="openSubstitutionEditor"
       @remove-opponent-score="removeOpponentScore"
       @undo="undoLastAction"
       @cancel-pending-action="cancelPendingAction"
