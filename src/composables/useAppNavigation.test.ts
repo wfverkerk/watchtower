@@ -6,7 +6,7 @@ import { useAppNavigation } from './useAppNavigation'
 afterEach(() => vi.restoreAllMocks())
 
 function profile(): UserProfile {
-  return { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false }
+  return { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false }
 }
 
 function setup(hasCurrentGame = false) {

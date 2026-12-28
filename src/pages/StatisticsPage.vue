@@ -26,6 +26,8 @@ import { useUpcomingGames } from '../composables/useUpcomingGames'
 import { setLiveMatchTracker } from '../services/sharedMatch'
 import { activeServerScenario } from '../services/serverScenario'
 import { loadScheduleTab } from '../services/scheduleTab'
+import { useOpponentTeams } from '../composables/useOpponentTeams'
+import { prettyClubName } from '../services/opponentTeams'
 import {
   finishStatisticsMatch,
   linkStatisticsPlayer,
@@ -67,6 +69,7 @@ let scorerRefreshPending = false
 let teamRefreshPending = false
 const { favorites } = useFavoriteTeams()
 const { scope, selectedTeamName } = useTeamScope()
+const { teams: opponentTeams } = useOpponentTeams()
 const serverScenario = activeServerScenario()
 const historyTestMode = computed(
   () => props.testTeamsActive ?? (import.meta.env.DEV && (serverScenario !== null || loadScheduleTab() === 'test')),
@@ -117,8 +120,8 @@ const displayedHistoryDays = computed(() => {
           awayScore: scores.find((score) => score.id === away?.id)?.points ?? 0,
           status: 'Final',
           venue: match.game.matchInfo?.venue ?? 'Testhal',
-          homeClub: home?.club,
-          awayClub: away?.club,
+          homeClub: home?.club ? prettyClubName(opponentTeams.value, home.club) : home?.club,
+          awayClub: away?.club ? prettyClubName(opponentTeams.value, away.club) : away?.club,
           hasStats: true,
         }
       }),
@@ -135,7 +138,17 @@ const recentForm = computed(() => {
         const scores = getScore(match.game)
         const trackedPoints = scores.find((item) => item.id === trackedTeam?.id)?.points ?? 0
         const opponentPoints = scores.find((item) => item.id !== trackedTeam?.id)?.points ?? 0
-        return formResult(trackedPoints, opponentPoints)
+        const [home, away] = match.game.teams
+        const homePoints = scores.find((item) => item.id === home?.id)?.points ?? 0
+        const awayPoints = scores.find((item) => item.id === away?.id)?.points ?? 0
+        return formResult(trackedPoints, opponentPoints, {
+          homeTeam: home?.name ?? '',
+          awayTeam: away?.name ?? '',
+          homeScore: homePoints,
+          awayScore: awayPoints,
+          homeClub: home?.club,
+          awayClub: away?.club,
+        })
       })
   }
 
@@ -149,7 +162,19 @@ const recentForm = computed(() => {
       if (!side) return []
       const trackedPoints = side === 'home' ? game.homeScore! : game.awayScore!
       const opponentPoints = side === 'home' ? game.awayScore! : game.homeScore!
-      return [{ sortKey: `${game.date}T${game.startTime}`, item: formResult(trackedPoints, opponentPoints) }]
+      return [
+        {
+          sortKey: `${game.date}T${game.startTime}`,
+          item: formResult(trackedPoints, opponentPoints, {
+            homeTeam: game.homeTeam,
+            awayTeam: game.awayTeam,
+            homeScore: game.homeScore!,
+            awayScore: game.awayScore!,
+            homeClub: game.homeClub ? prettyClubName(opponentTeams.value, game.homeClub) : game.homeClub,
+            awayClub: game.awayClub ? prettyClubName(opponentTeams.value, game.awayClub) : game.awayClub,
+          }),
+        },
+      ]
     })
     .sort((left, right) => right.sortKey.localeCompare(left.sortKey))
     .slice(0, 5)
@@ -186,32 +211,41 @@ function displayPlayer(player: StatisticsPlayer) {
   return player.name || `#${player.jerseyNumber}`
 }
 
-function formResult(trackedPoints: number, opponentPoints: number) {
+type FormMatch = {
+  homeTeam: string
+  awayTeam: string
+  homeScore: number
+  awayScore: number
+  homeClub?: string | null
+  awayClub?: string | null
+}
+
+function formResult(trackedPoints: number, opponentPoints: number, match: FormMatch) {
   const result: 'win' | 'draw' | 'loss' =
     trackedPoints > opponentPoints ? 'win' : trackedPoints < opponentPoints ? 'loss' : 'draw'
   return {
     result,
     code: (result === 'win' ? 'W' : result === 'draw' ? 'D' : 'L') as 'W' | 'D' | 'L',
     label: t(`statistics.form.${result}`),
+    match,
   }
 }
 
 function scheduleSideForTeam(game: ScheduleGame, teamName: string): 'home' | 'away' | null {
   const normalizedTeam = normalizeTeamName(teamName)
-  const homeMatches = [
-    normalizeTeamName(game.homeTeam),
-    normalizeTeamName(`${game.homeClub ?? ''} ${game.homeTeam}`),
-  ].includes(normalizedTeam)
-  const awayMatches = [
-    normalizeTeamName(game.awayTeam),
-    normalizeTeamName(`${game.awayClub ?? ''} ${game.awayTeam}`),
-  ].includes(normalizedTeam)
+  const homeTeam = normalizeTeamName(game.homeTeam)
+  const awayTeam = normalizeTeamName(game.awayTeam)
+  const homeFullTeam = normalizeTeamName(`${game.homeClub ?? ''} ${game.homeTeam}`)
+  const awayFullTeam = normalizeTeamName(`${game.awayClub ?? ''} ${game.awayTeam}`)
+  const homeMatches = normalizedTeam === homeTeam || normalizedTeam === homeFullTeam
+  const awayMatches = normalizedTeam === awayTeam || normalizedTeam === awayFullTeam
   const zoebas = normalizeTeamName('Zoebas')
+  const homeIsZoebas = normalizeTeamName(game.homeClub ?? '') === zoebas
+  const awayIsZoebas = normalizeTeamName(game.awayClub ?? '') === zoebas
 
-  if (homeMatches && awayMatches) {
-    if (normalizeTeamName(game.homeClub ?? '') === zoebas) return 'home'
-    if (normalizeTeamName(game.awayClub ?? '') === zoebas) return 'away'
-  }
+  if (homeIsZoebas && homeMatches) return 'home'
+  if (awayIsZoebas && awayMatches) return 'away'
+  if (game.homeClub || game.awayClub) return null
   if (homeMatches) return 'home'
   if (awayMatches) return 'away'
   return null

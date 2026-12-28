@@ -21,6 +21,14 @@ type RecentResult = {
   code: 'W' | 'D' | 'L'
   label: string
   result: 'win' | 'draw' | 'loss'
+  match: {
+    homeTeam: string
+    awayTeam: string
+    homeScore: number
+    awayScore: number
+    homeClub?: string | null
+    awayClub?: string | null
+  }
 }
 
 type Column = {
@@ -61,6 +69,7 @@ const infoFocused = ref(false)
 const infoPinned = ref(false)
 const infoVisible = computed(() => infoHovered.value || infoFocused.value || infoPinned.value)
 const infoId = useId()
+const formTooltipPrefix = useId()
 const activeHeaderTooltip = ref('')
 const pinnedHeaderTooltip = ref('')
 const headerTooltipPrefix = useId()
@@ -198,9 +207,37 @@ watch(
         <span v-if="infoVisible" :id="infoId" class="report-stat-tooltip" role="tooltip">{{ infoLabel }}</span>
       </span>
       <span v-if="recentForm?.length" class="report-recent-form" :aria-label="t('statistics.recentForm')">
-        <span v-for="(item, index) in recentForm" :key="`${item.result}-${index}`" :data-result="item.result">
-          <span class="sr-only">{{ item.label }}</span>
-          <span aria-hidden="true">{{ item.code }}</span>
+        <span
+          v-for="(item, index) in recentForm"
+          :key="`${item.result}-${index}`"
+          class="report-recent-result"
+          :data-result="item.result"
+        >
+          <button
+            type="button"
+            class="report-recent-button"
+            :aria-label="`${item.label}: ${item.match.homeClub ? `${item.match.homeClub} ` : ''}${item.match.homeTeam} - ${item.match.awayClub ? `${item.match.awayClub} ` : ''}${item.match.awayTeam}: ${item.match.homeScore} - ${item.match.awayScore}`"
+            :aria-describedby="`${formTooltipPrefix}-${index}`"
+          >
+            <span aria-hidden="true">{{ item.code }}</span>
+          </button>
+          <span :id="`${formTooltipPrefix}-${index}`" class="report-recent-tooltip" role="tooltip">
+            <span class="report-recent-team">
+              <strong v-if="item.match.homeClub">{{ item.match.homeClub }}</strong>
+              <span>{{ item.match.homeTeam }}</span>
+            </span>
+            <span class="report-recent-score">
+              <strong v-if="item.match.homeScore > item.match.awayScore">{{ item.match.homeScore }}</strong>
+              <span v-else>{{ item.match.homeScore }}</span>
+              <span aria-hidden="true">-</span>
+              <strong v-if="item.match.awayScore > item.match.homeScore">{{ item.match.awayScore }}</strong>
+              <span v-else>{{ item.match.awayScore }}</span>
+            </span>
+            <span class="report-recent-team">
+              <strong v-if="item.match.awayClub">{{ item.match.awayClub }}</strong>
+              <span>{{ item.match.awayTeam }}</span>
+            </span>
+          </span>
         </span>
       </span>
       <button v-if="actionLabel" type="button" class="report-export" :disabled="actionBusy" @click="emit('export')">

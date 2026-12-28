@@ -17,7 +17,6 @@ describe('profile settings', () => {
       render: () =>
         h(UserProfileDialog, {
           profile: profile.value,
-          teams: [],
           error: '',
           connection: 'online',
           connectionLabel: 'Verbonden met de online database',
@@ -25,7 +24,9 @@ describe('profile settings', () => {
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     expect(document.querySelector('.profile-build-id')).toBeNull()
-    profile.value = { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false }
+    expect(document.querySelectorAll<HTMLInputElement>('input[type="text"]')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('Omschrijving')
+    profile.value = { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false }
     await nextTick()
     expect(document.querySelector('.profile-build-id')?.textContent).toBe(`Build: ${__BUILD_ID__}`)
     expect(document.querySelector('input[name="profile-theme"]')).toBeNull()
@@ -36,8 +37,7 @@ describe('profile settings', () => {
     app = createApp({
       render: () =>
         h(UserProfileDialog, {
-          profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-          teams: [],
+          profile: { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false },
           error: '',
           connection: 'online',
           connectionLabel: 'Verbonden met de online database',
@@ -64,7 +64,6 @@ describe('profile settings', () => {
         h(UserProfileDialog, {
           profile: null,
           defaultExpertMode: defaultExpertMode.value,
-          teams: [],
           error: '',
           connection: 'online',
           connectionLabel: 'Verbonden',
@@ -87,8 +86,7 @@ describe('profile settings', () => {
     app = createApp({
       render: () =>
         h(UserProfileDialog, {
-          profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-          teams: [],
+          profile: { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false },
           error: '',
           connection: 'offline',
           connectionLabel: 'Geen verbinding met de online database',

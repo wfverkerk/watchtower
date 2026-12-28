@@ -401,7 +401,6 @@ function saveRoster(profile: TeamProfile) {
     <UserProfileDialog
       v-if="userProfileOpen"
       :profile="userProfile"
-      :teams="teamCatalog"
       :error="userProfileError"
       :connection="connection"
       :connection-label="connectionLabel"

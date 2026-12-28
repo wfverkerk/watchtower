@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 function profile(): UserProfile {
-  return { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false }
+  return { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false }
 }
 
 function mount(overrides: Partial<Parameters<typeof useAppMatchSessions>[0]> = {}) {
