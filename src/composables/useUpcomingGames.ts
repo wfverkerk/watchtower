@@ -81,7 +81,7 @@ export function useUpcomingGames(options: {
         )
       : scoped
   })
-  const showMine = computed(() => scope.value !== 'all' && !options.testMode.value)
+  const historyCollapsible = computed(() => scope.value === 'all' && !options.testMode.value)
   const openGames = computed(() =>
     visibleSchedule.value.filter((game) => {
       const session = sessionForGame(game)
@@ -197,7 +197,7 @@ export function useUpcomingGames(options: {
     schedule,
     allSessions,
     favoriteSections,
-    showMine,
+    historyCollapsible,
     openGames,
     upcomingDays,
     historyGames,

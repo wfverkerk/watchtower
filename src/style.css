@@ -727,18 +727,32 @@
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent 100%);
     mask-image: linear-gradient(to right, #000 calc(100% - 1.25rem), transparent 100%);
   }
-  .report-box-score-heading {
-    @apply [display:flex];
-    @apply [align-items:center];
+  .report-box-score-sticky {
     @apply [position:sticky];
     @apply [z-index:5];
     @apply [top:0];
+    @apply [border-bottom:1px_solid_var(--line)];
+    @apply [background:var(--panel)];
+  }
+  .report-box-score-heading {
+    @apply [display:flex];
+    @apply [align-items:center];
     @apply [padding:0.8125rem_1rem];
     @apply [border-bottom:1px_solid_var(--line)];
     @apply [color:var(--ink)];
     @apply [background:var(--panel)];
     @apply [font-size:1rem];
     @apply [font-weight:700];
+  }
+  .report-label-viewport {
+    @apply [width:100%];
+    @apply [overflow-x:auto];
+    @apply [overflow-y:hidden];
+    @apply [scrollbar-width:none];
+    @apply [background:color-mix(in_srgb,_var(--panel)_72%,_var(--page))];
+  }
+  .report-label-viewport::-webkit-scrollbar {
+    display: none;
   }
   .report-box-score-heading > small {
     @apply [margin-left:auto];
@@ -865,8 +879,15 @@
     @apply [width:100%];
     @apply [min-width:76rem];
     @apply [border-collapse:collapse];
+    @apply [table-layout:fixed];
     @apply [font-size:0.875rem];
     @apply [font-variant-numeric:tabular-nums];
+  }
+  .report-column-player {
+    @apply [width:8rem];
+  }
+  .report-column-plus-minus {
+    @apply [width:3.5rem];
   }
   .report-stat-info {
     @apply [display:inline-grid];
@@ -912,9 +933,8 @@
     @apply [white-space:nowrap];
   }
   .report-box-score thead th {
-    @apply [position:sticky];
+    @apply [position:relative];
     @apply [z-index:3];
-    @apply [top:0];
     @apply [color:var(--muted)];
     @apply [background:color-mix(in_srgb,_var(--panel)_72%,_var(--page))];
     @apply [box-shadow:0_6px_10px_-10px_#000000cc];
@@ -952,6 +972,21 @@
     @apply [white-space:normal];
     @apply [transform:translateX(-50%)];
     @apply [pointer-events:none];
+  }
+  .report-floating-tooltip {
+    @apply [position:fixed];
+    @apply [z-index:1000];
+    @apply [top:var(--tooltip-top,_0)];
+    @apply [left:var(--tooltip-left,_0)];
+    @apply [max-width:min(14rem,_calc(100vw_-_1rem))];
+  }
+  .report-stat-tooltip.report-floating-tooltip {
+    @apply [transform:translateX(-50%)];
+  }
+  .report-column-tooltip.report-floating-tooltip {
+    @apply [top:auto];
+    @apply [left:auto];
+    @apply [transform:translateX(-50%)];
   }
   .report-box-score thead th:first-child .report-column-tooltip {
     @apply [left:0.75rem];

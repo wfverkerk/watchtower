@@ -301,18 +301,18 @@ export const scenarioTrackerId = scenarioUserId
 
 function localStatisticsRoster() {
   return [
-    { id: 'demo-p1', name: 'Milan', jerseyNumber: '4', isPrivate: false },
-    { id: 'demo-p2', name: 'Sam', jerseyNumber: '7', isPrivate: false },
-    { id: 'demo-p3', name: 'Noor', jerseyNumber: '11', isPrivate: false },
-    { id: 'demo-p4', name: 'Jesse', jerseyNumber: '13', isPrivate: false },
-    { id: 'demo-p5', name: 'Tess', jerseyNumber: '5', isPrivate: false },
-    { id: 'demo-p6', name: 'Luca', jerseyNumber: '6', isPrivate: false },
-    { id: 'demo-p7', name: 'Bo', jerseyNumber: '8', isPrivate: false },
-    { id: 'demo-p8', name: 'Finn', jerseyNumber: '9', isPrivate: false },
-    { id: 'demo-p9', name: 'Max', jerseyNumber: '10', isPrivate: false },
-    { id: 'demo-p10', name: 'Bente', jerseyNumber: '12', isPrivate: false },
-    { id: 'demo-p11', name: 'Daan', jerseyNumber: '14', isPrivate: false },
-    { id: 'demo-p12', name: null, jerseyNumber: '21', isPrivate: true },
+    { id: 'demo-p1', name: 'Michael', jerseyNumber: '23', isPrivate: false },
+    { id: 'demo-p2', name: 'LeBron', jerseyNumber: '6', isPrivate: false },
+    { id: 'demo-p3', name: 'Kareem', jerseyNumber: '33', isPrivate: false },
+    { id: 'demo-p4', name: 'Bill', jerseyNumber: '10', isPrivate: false },
+    { id: 'demo-p5', name: 'Magic', jerseyNumber: '32', isPrivate: false },
+    { id: 'demo-p6', name: 'Wilt', jerseyNumber: '13', isPrivate: false },
+    { id: 'demo-p7', name: 'Larry', jerseyNumber: '31', isPrivate: false },
+    { id: 'demo-p8', name: 'Tim', jerseyNumber: '21', isPrivate: false },
+    { id: 'demo-p9', name: 'Shaquille', jerseyNumber: '34', isPrivate: false },
+    { id: 'demo-p10', name: 'Kobe', jerseyNumber: '24', isPrivate: false },
+    { id: 'demo-p11', name: 'Hakeem', jerseyNumber: '11', isPrivate: false },
+    { id: 'demo-p12', name: 'Stephen', jerseyNumber: '30', isPrivate: false },
   ]
 }
 
@@ -491,12 +491,16 @@ function demoMissedShotValues(matchIndex: number, playerIndex: number) {
       ]).get(playerIndex) ?? 0,
     2:
       new Map([
+        [0, 3],
+        [2, 2],
         [4, 4],
         [10, 2],
         [5, 3],
       ]).get(playerIndex) ?? 0,
     3:
       new Map([
+        [1, 3],
+        [3, 2],
         [6, 5],
         [10, 3],
         [11, 2],

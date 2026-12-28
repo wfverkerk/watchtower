@@ -70,7 +70,7 @@ const {
   schedule,
   allSessions,
   favoriteSections,
-  showMine,
+  historyCollapsible,
   openGames,
   upcomingDays,
   sessionForGame,
@@ -280,7 +280,7 @@ function loggingStartedLabel(game: ScheduleGame) {
       :empty="t('sessions.upcomingEmpty')"
       :format-day="formatDay"
       :expanded="isExpandedDay"
-      :collapsible="!showMine"
+      :collapsible="historyCollapsible"
     >
       <template #game="{ game }">
         <ScheduleGameCard :game="game" mode="upcoming" />

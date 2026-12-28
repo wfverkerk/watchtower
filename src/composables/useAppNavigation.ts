@@ -3,6 +3,7 @@ import type { UserProfile } from '../services/userProfile'
 import { trackUsage } from '../services/usageAnalytics'
 
 type ThankYouTeams = { teams: { id: string; name: string; club?: string; points: number }[]; practice: boolean }
+type NavigationTab = 'upcoming' | 'statistics'
 
 interface AppNavigationOptions {
   userProfile: Readonly<Ref<UserProfile | null>>
@@ -27,9 +28,9 @@ export function useAppNavigation({
   scrollToTop = () => window.scrollTo(0, 0),
   track = trackUsage,
 }: AppNavigationOptions) {
+  const statisticsOpen = ref(readNavigationTab() === 'statistics')
   const viewerMatchId = ref<string | null>(null)
   const rosterEditing = ref(false)
-  const statisticsOpen = ref(false)
   const practiceOpen = ref(false)
   const homeOpen = ref(true)
   const practiceSetup = ref(false)
@@ -81,6 +82,13 @@ export function useAppNavigation({
       cancelTeamSetup(true)
     }
   })
+  watch(
+    statisticsOpen,
+    (open) => {
+      writeNavigationTab(open ? 'statistics' : 'upcoming')
+    },
+    { immediate: true },
+  )
 
   function showThankYou(practice: boolean) {
     thankYou.value = { teams: getThankYouTeams(), practice }
@@ -99,7 +107,7 @@ export function useAppNavigation({
     scrollToTop()
   }
 
-  const activeNavigationTab = computed<'upcoming' | 'statistics'>(() => {
+  const activeNavigationTab = computed<NavigationTab>(() => {
     if (statisticsOpen.value) return 'statistics'
     return 'upcoming'
   })
@@ -141,4 +149,17 @@ export function useAppNavigation({
     navigationVisible,
     scheduleLandingVisible,
   }
+}
+
+function readNavigationTab(): NavigationTab {
+  if (typeof window === 'undefined') return 'upcoming'
+  return new URL(window.location.href).searchParams.get('tab') === 'statistics' ? 'statistics' : 'upcoming'
+}
+
+function writeNavigationTab(tab: NavigationTab) {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (tab === 'statistics') url.searchParams.set('tab', 'statistics')
+  else url.searchParams.delete('tab')
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
 }
