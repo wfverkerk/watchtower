@@ -23,7 +23,7 @@ describe('FOYS club catalog migration', () => {
       values
         ('SC Amforça', 'Zoebas', 'https://images.example/amforca.png', 'https://images.example/zoebas.png');
     `)
-    const migration = await readFile('supabase/migrations/20261228172000_sync_opponent_clubs_from_foys.sql', 'utf8')
+    const migration = await readFile('supabase/migrations/20261228170000_sync_opponent_clubs_from_foys.sql', 'utf8')
     await db.exec(migration)
     await db.exec(migration)
 
