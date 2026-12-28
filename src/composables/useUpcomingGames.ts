@@ -16,6 +16,7 @@ import { listMatchSessions, type MatchSession } from '../services/sharedMatch'
 import { loadSchedule } from '../services/zoebasSchedule'
 import { activeTimeTravelDays, devNow } from '../services/devClock'
 import { activeServerScenario, loadServerScenario } from '../services/serverScenario'
+import { useTeamScope } from './useTeamScope'
 
 export function useUpcomingGames(options: {
   configured: Ref<boolean>
@@ -30,11 +31,10 @@ export function useUpcomingGames(options: {
   const error = ref('')
   const loading = ref(false)
   const now = ref(devNow())
-  const { favorites, setFavorites } = useFavoriteTeams()
+  const { favorites } = useFavoriteTeams()
+  const { scope, selectedTeamName, initializeScope } = useTeamScope()
   const { refreshOpponentTeams } = useOpponentTeams()
-  const mode = ref<'mine' | 'all'>(options.initialMode ?? (favorites.value.length ? 'mine' : 'all'))
-  const editing = ref(false)
-  const draftFavorites = ref<string[]>([])
+  initializeScope(options.initialMode ?? (favorites.value.length ? 'mine' : 'all'))
   let timer: number | undefined
   const lastRefresh = ref(0)
   const simulatedServer = activeServerScenario() !== null
@@ -54,21 +54,18 @@ export function useUpcomingGames(options: {
           .filter((name): name is string => name !== null),
       ),
   )
-  const teamNames = computed(() =>
-    [...new Set(schedule.value.flatMap((game) => [game.homeTeam, game.awayTeam]))]
-      .filter((name) => zoebasTeamNames.value.has(name) && !testTeamNames.value.has(name))
-      .sort((left, right) => left.localeCompare(right)),
-  )
-  const teamSections = computed(() => groupTeams(teamNames.value, testTeamNames.value))
   const favoriteSections = computed(() =>
-    teamSections.value.map((section) => ({
+    groupTeams(
+      [...zoebasTeamNames.value].filter((name) => !testTeamNames.value.has(name)).sort(),
+      testTeamNames.value,
+    ).map((section) => ({
       group: section.group,
       teams: section.teams.map((name) => ({ key: name, label: name })),
     })),
   )
   const realFavoriteTeams = computed(() => favorites.value.filter((name) => !testTeamNames.value.has(name)))
-  const showMine = computed(
-    () => !options.testMode.value && mode.value === 'mine' && realFavoriteTeams.value.length > 0,
+  const selectedRealTeamNames = computed(() =>
+    scope.value === 'mine' ? realFavoriteTeams.value : selectedTeamName.value ? [selectedTeamName.value] : [],
   )
   const visibleSchedule = computed(() => {
     const scoped = simulatedServer
@@ -77,18 +74,14 @@ export function useUpcomingGames(options: {
           ...schedule.value,
           ...(options.testMode.value && localCompletedReport ? localCompletedReport.schedule : []),
         ].filter((game) => isTestScheduleGame(game) === options.testMode.value)
-    return showMine.value
+    return scope.value !== 'all'
       ? scoped.filter(
-          (game) => realFavoriteTeams.value.includes(game.homeTeam) || realFavoriteTeams.value.includes(game.awayTeam),
+          (game) =>
+            selectedRealTeamNames.value.includes(game.homeTeam) || selectedRealTeamNames.value.includes(game.awayTeam),
         )
       : scoped
   })
-  const selectableTeamNames = computed(() => teamNames.value)
-  const allDraftSelected = computed(
-    () =>
-      selectableTeamNames.value.length > 0 &&
-      selectableTeamNames.value.every((name) => draftFavorites.value.includes(name)),
-  )
+  const showMine = computed(() => scope.value !== 'all' && !options.testMode.value)
   const openGames = computed(() =>
     visibleSchedule.value.filter((game) => {
       const session = sessionForGame(game)
@@ -140,48 +133,6 @@ export function useUpcomingGames(options: {
   function isReadyGame(game: ScheduleGame) {
     if (!canPick(game) || isLiveGame(game)) return false
     return !sessionForGame(game) && now.value < gameStartMs(game)
-  }
-
-  function selectAll() {
-    mode.value = 'all'
-    editing.value = false
-  }
-
-  function startEditing() {
-    draftFavorites.value = [...realFavoriteTeams.value]
-    editing.value = true
-  }
-
-  function cancelEditing() {
-    draftFavorites.value = []
-    editing.value = false
-  }
-
-  function selectMine() {
-    mode.value = 'mine'
-    if (!favorites.value.length) startEditing()
-    else editing.value = false
-  }
-
-  function toggleDraft(teamName: string) {
-    draftFavorites.value = draftFavorites.value.includes(teamName)
-      ? draftFavorites.value.filter((name) => name !== teamName)
-      : [...draftFavorites.value, teamName]
-  }
-
-  function pickAllTeams() {
-    draftFavorites.value = [...selectableTeamNames.value]
-  }
-
-  function clearTeams() {
-    draftFavorites.value = []
-  }
-
-  function saveMyTeams() {
-    setFavorites(draftFavorites.value)
-    mode.value = favorites.value.length ? 'mine' : 'all'
-    editing.value = false
-    void refresh()
   }
 
   async function refreshSchedule() {
@@ -245,16 +196,12 @@ export function useUpcomingGames(options: {
     lastRefresh,
     schedule,
     allSessions,
-    mode,
-    editing,
-    draftFavorites,
     favoriteSections,
     showMine,
     openGames,
     upcomingDays,
     historyGames,
     historyDays,
-    allDraftSelected,
     sessionForGame,
     isCurrentGame,
     canPick,
@@ -262,13 +209,5 @@ export function useUpcomingGames(options: {
     isReadyGame,
     isExpandedDay,
     refresh,
-    selectAll,
-    selectMine,
-    startEditing,
-    cancelEditing,
-    toggleDraft,
-    pickAllTeams,
-    clearTeams,
-    saveMyTeams,
   }
 }

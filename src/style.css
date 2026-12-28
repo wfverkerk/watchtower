@@ -1635,6 +1635,24 @@
     @apply [opacity:1];
   }
 
+  .schedule-filter-manage {
+    @apply [min-height:2.25rem];
+    @apply [margin:0.25rem_0.125rem_0.125rem];
+    @apply [padding:0.5rem_0.75rem];
+    @apply [border:0];
+    @apply [border-top:1px_solid_color-mix(in_srgb,_var(--line)_70%,_transparent)];
+    @apply [color:var(--orange)];
+    @apply [background:transparent];
+    @apply [font-size:0.875rem];
+    @apply [font-weight:700];
+    @apply [text-align:left];
+  }
+
+  .statistics-page-header-actions {
+    @apply [flex-wrap:wrap];
+    @apply [justify-content:flex-end];
+  }
+
   .schedule-filter-menu {
     @apply [border-color:rgb(255_255_255_/_.12)];
     @apply [background:rgb(31_33_39_/_.93)];
@@ -3345,6 +3363,9 @@ body:has(.app-shell.scoring-live) {
   @apply [font-size:1.25rem];
   @apply [font-weight:700];
   @apply [text-align:center];
+}
+.topbar-statistics-title .schedule-filter {
+  @apply [justify-self:center];
 }
 
 @media (max-width: 43.75rem) {

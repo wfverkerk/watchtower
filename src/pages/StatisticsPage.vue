@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { reportError } from '../services/logger'
 import AppNotice from '../ui/AppNotice.vue'
-import TeamSelectionCard from '../features/statistics/TeamSelectionCard.vue'
 import CurrentMatchCard from '../features/statistics/CurrentMatchCard.vue'
 import PlayerStatisticsCard from '../features/statistics/PlayerStatisticsCard.vue'
 import StatisticsHistoryCard from '../features/statistics/StatisticsHistoryCard.vue'
@@ -20,9 +19,10 @@ import { fullTeamName } from '../domain/game'
 import { useLocale } from '../i18n/useLocale'
 import type { MatchLink } from '../services/matchEventLog'
 import { isSupabaseConfigured } from '../services/supabaseClient'
-import { activeServerScenario } from '../services/serverScenario'
 import type { ScheduleGame } from '../domain/schedule'
 import type { MatchSession } from '../services/sharedMatch'
+import { useFavoriteTeams } from '../composables/useFavoriteTeams'
+import { useTeamScope } from '../composables/useTeamScope'
 import { setLiveMatchTracker } from '../services/sharedMatch'
 import {
   finishStatisticsMatch,
@@ -47,7 +47,6 @@ const props = defineProps<{
 const emit = defineEmits<{ finished: []; 'match-completed': []; 'detail-open': [open: boolean] }>()
 const { t } = useLocale()
 const teams = ref<StatisticsTeam[]>([])
-const teamId = ref('')
 const roster = ref<StatisticsPlayer[]>([])
 const history = ref<StatisticsMatch[]>([])
 const officialHistory = computed(() => history.value.filter((match) => !match.practice))
@@ -60,8 +59,20 @@ const busy = ref(false)
 const error = ref('')
 let request = 0
 let scorerRefreshPending = false
+let teamRefreshPending = false
+const { favorites } = useFavoriteTeams()
+const { scope, selectedTeamName } = useTeamScope()
 
-const selectedTeam = computed(() => teams.value.find((team) => team.id === teamId.value))
+const selectedStatisticsTeams = computed(() => {
+  if (scope.value === 'all') return []
+  if (scope.value === 'mine') return teams.value.filter((team) => favorites.value.includes(team.name))
+  return teams.value.filter((team) => team.name === selectedTeamName.value)
+})
+const selectedTeam = computed(
+  () =>
+    selectedStatisticsTeams.value.find((team) => team.id === props.currentTeamId) ?? selectedStatisticsTeams.value[0],
+)
+const teamId = computed(() => selectedTeam.value?.id ?? '')
 const selectedPlayer = computed(() => roster.value.find((player) => player.id === selectedPlayerId.value))
 const playerGames = computed(() => {
   if (!selectedPlayerId.value) return []
@@ -152,7 +163,10 @@ async function run(action: () => Promise<void>) {
     error.value = !isSupabaseConfigured() ? t('sync.notConfigured') : errorMessage(reason)
   } finally {
     busy.value = false
-    if (scorerRefreshPending) {
+    if (teamRefreshPending) {
+      teamRefreshPending = false
+      void run(refreshTeam)
+    } else if (scorerRefreshPending) {
       scorerRefreshPending = false
       void run(refreshScorers)
     }
@@ -161,12 +175,6 @@ async function run(action: () => Promise<void>) {
 
 async function refreshTeams() {
   teams.value = await loadStatisticsTeams()
-  if (!teams.value.some((team) => team.id === teamId.value)) {
-    teamId.value =
-      teams.value.find((team) => team.id === props.currentTeamId)?.id ??
-      (activeServerScenario() === 'public-statistics' ? teams.value[0]?.id : undefined) ??
-      ''
-  }
 }
 
 async function refreshScorers() {
@@ -185,18 +193,34 @@ async function refreshScorers() {
 }
 
 async function refreshTeam() {
-  const current = teamId.value
+  const currentTeams = selectedStatisticsTeams.value
   const token = ++request
-  if (!current) {
+  if (!currentTeams.length) {
     roster.value = []
     history.value = []
+    selectedPlayerId.value = ''
     return
   }
-  const [players, matches] = await Promise.all([loadStatisticsRoster(current), loadStatisticsHistory(current)])
+  const results = await Promise.all(
+    currentTeams.map(async (team) => ({
+      players: await loadStatisticsRoster(team.id),
+      matches: (await loadStatisticsHistory(team.id)).map((match) => ({
+        ...match,
+        statisticsTeamId: team.id,
+      })),
+    })),
+  )
   if (token !== request) return
-  roster.value = players
-  history.value = matches
-  if (!players.some((player) => player.id === selectedPlayerId.value)) selectedPlayerId.value = ''
+  roster.value = results
+    .flatMap((result) => result.players)
+    .filter((player, index, all) => all.findIndex((other) => other.id === player.id) === index)
+  history.value = results
+    .flatMap((result) => result.matches)
+    .filter(
+      (match, index, all) =>
+        all.findIndex((other) => other.id === match.id && other.statisticsTeamId === match.statisticsTeamId) === index,
+    )
+  if (!roster.value.some((player) => player.id === selectedPlayerId.value)) selectedPlayerId.value = ''
 }
 
 onMounted(() => {
@@ -206,10 +230,11 @@ onMounted(() => {
     await refreshScorers()
   })
 })
-watch(teamId, () => {
+watch([scope, () => favorites.value.join('\0')], () => {
   selectedPlayerId.value = ''
   openedMatch.value = null
-  void run(refreshTeam)
+  if (busy.value) teamRefreshPending = true
+  else void run(refreshTeam)
 })
 watch(
   () => props.matchLink?.matchId,
@@ -274,7 +299,13 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
   const select = event.target as HTMLSelectElement
   const value = select.value
   await run(async () => {
-    await linkStatisticsPlayer(teamId.value, match.id, match.trackerId, localId, value || null)
+    await linkStatisticsPlayer(
+      match.statisticsTeamId ?? teamId.value,
+      match.id,
+      match.trackerId,
+      localId,
+      value || null,
+    )
     await refreshTeam()
   })
   const current = history.value.find((item) => item.id === match.id) ?? match
@@ -299,7 +330,10 @@ function openMatch(match: StatisticsMatch, localPlayerId: string) {
   >
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <p v-if="busy" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>
-    <TeamSelectionCard :busy="busy" :teams="teams" :team-id="teamId" @update:team-id="teamId = $event" />
+    <p v-if="selectedStatisticsTeams.length" class="statistics-hint">
+      {{ t('statistics.publicStatisticsHint') }}
+    </p>
+    <AppNotice v-if="scope === 'all'" tone="info">{{ t('statistics.selectTeamFirst') }}</AppNotice>
 
     <CurrentMatchCard
       v-if="matchLink && scorers"
@@ -317,7 +351,7 @@ function openMatch(match: StatisticsMatch, localPlayerId: string) {
       @finish="finishMatch"
     />
 
-    <template v-if="selectedTeam">
+    <template v-if="selectedStatisticsTeams.length">
       <PlayerStatisticsCard
         :roster="roster"
         :summaries="summaries"
