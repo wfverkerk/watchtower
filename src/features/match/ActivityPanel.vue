@@ -31,6 +31,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'edit-action': [action: GameAction]
+  'edit-substitution': [event: MatchTimelineEvent]
   'remove-opponent-score': [action: GameAction]
   undo: []
 }>()
@@ -409,13 +410,17 @@ function actionIconClass(action: GameAction) {
             >
             <div
               v-else
-              class="timeline-substitution [.scoring-live_&]:flex [.scoring-live_&]:min-w-0 [.scoring-live_&]:items-center [.scoring-live_&]:gap-3.5 [.scoring-live_&]:overflow-hidden [.scoring-live_&]:whitespace-nowrap"
+              class="timeline-substitution [.scoring-live_&]:grid [.scoring-live_&]:min-w-0 [.scoring-live_&]:w-full [.scoring-live_&]:grid-cols-[max-content_auto_minmax(0,1fr)] [.scoring-live_&]:items-center [.scoring-live_&]:gap-x-3.5 [.scoring-live_&]:gap-y-2"
             >
               <span
                 v-if="entry.item.out.length"
-                class="timeline-substitution-out [.scoring-live_&]:inline-flex [.scoring-live_&]:min-w-0 [.scoring-live_&]:items-center [.scoring-live_&]:gap-3.5 [.scoring-live_&]:opacity-50"
+                class="timeline-substitution-out timeline-substitution-column [.scoring-live_&]:flex [.scoring-live_&]:min-w-0 [.scoring-live_&]:flex-col [.scoring-live_&]:items-stretch [.scoring-live_&]:gap-2 [.scoring-live_&]:opacity-50"
               >
-                <template v-for="player in entry.item.out" :key="`out-${player.id}`">
+                <span
+                  v-for="player in entry.item.out"
+                  :key="`out-${player.id}`"
+                  class="timeline-substitution-player inline-flex min-w-0 items-center [.scoring-live_&]:gap-3.5"
+                >
                   <span
                     v-if="player.jerseyNumber"
                     class="timeline-jersey-number -mr-[0.4375rem] [.scoring-live_&]:!text-xl [.scoring-live_&]:!font-bold [.scoring-live_&]:!text-[#f6ae2d]"
@@ -425,19 +430,23 @@ function actionIconClass(action: GameAction) {
                     class="timeline-player [.scoring-live_&]:min-w-0 [.scoring-live_&]:overflow-hidden [.scoring-live_&]:text-ellipsis [.scoring-live_&]:!text-xl [.scoring-live_&]:!font-normal [.scoring-live_&]:!text-white"
                     >{{ displayPlayerName(player.name) }}</span
                   >
-                </template>
+                </span>
               </span>
               <span
                 v-if="entry.item.out.length && entry.item.in.length"
-                class="timeline-chevron [.scoring-live_&]:flex-none [.scoring-live_&]:!text-[1.625rem] [.scoring-live_&]:!text-white"
+                class="timeline-chevron [.scoring-live_&]:self-center [.scoring-live_&]:!text-[1.625rem] [.scoring-live_&]:!text-white"
                 aria-hidden="true"
                 >›</span
               >
               <span
                 v-if="entry.item.in.length"
-                class="timeline-substitution-in [.scoring-live_&]:inline-flex [.scoring-live_&]:min-w-0 [.scoring-live_&]:items-center [.scoring-live_&]:gap-3.5 [&_.timeline-player]:[.scoring-live_&]:!text-white"
+                class="timeline-substitution-in timeline-substitution-column [.scoring-live_&]:flex [.scoring-live_&]:min-w-0 [.scoring-live_&]:flex-col [.scoring-live_&]:items-stretch [.scoring-live_&]:gap-2 [&_.timeline-player]:[.scoring-live_&]:!text-white"
               >
-                <template v-for="player in entry.item.in" :key="`in-${player.id}`">
+                <span
+                  v-for="player in entry.item.in"
+                  :key="`in-${player.id}`"
+                  class="timeline-substitution-player inline-flex min-w-0 items-center [.scoring-live_&]:gap-3.5"
+                >
                   <span
                     v-if="player.jerseyNumber"
                     class="timeline-jersey-number -mr-[0.4375rem] [.scoring-live_&]:!text-xl [.scoring-live_&]:!font-bold [.scoring-live_&]:!text-[#f6ae2d]"
@@ -447,7 +456,7 @@ function actionIconClass(action: GameAction) {
                     class="timeline-player [.scoring-live_&]:min-w-0 [.scoring-live_&]:overflow-hidden [.scoring-live_&]:text-ellipsis [.scoring-live_&]:!text-xl [.scoring-live_&]:!font-normal [.scoring-live_&]:!text-white"
                     >{{ displayPlayerName(player.name) }}</span
                   >
-                </template>
+                </span>
               </span>
             </div>
           </div>
@@ -455,6 +464,15 @@ function actionIconClass(action: GameAction) {
             class="text-2xs text-[#aaa8a1] [.scoring-live_&]:font-['Barlow',sans-serif] [.scoring-live_&]:text-base [.scoring-live_&]:text-muted"
             >{{ actionTime(entry.item.createdAt) }}</time
           >
+          <button
+            v-if="!readOnly && entry.item.type === 'substitution'"
+            class="activity-edit size-7.5 shrink-0 rounded-md border border-line bg-control text-[.8125rem] text-[#77756e] hover:border-[#d9d5cd] hover:bg-hover hover:text-orange [.scoring-live_&]:h-12.5 [.scoring-live_&]:w-16 [.scoring-live_&]:rounded-lg [.scoring-live_&]:border-[#f6ca83] [.scoring-live_&]:bg-[#f6ca83] [.scoring-live_&]:text-base [.scoring-live_&]:font-semibold [.scoring-live_&]:text-page"
+            :aria-label="t('activity.editSubstitution')"
+            :title="t('activity.editSubstitution')"
+            @click="emit('edit-substitution', entry.item)"
+          >
+            {{ mockupLabels ? 'edit' : '✎' }}
+          </button>
         </div>
       </template>
     </TransitionGroup>

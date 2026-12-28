@@ -18,8 +18,8 @@ function mount(done: () => void) {
     render: () =>
       h(ThankYouOverlay, {
         teams: [
-          { id: 'home', name: 'Zoebas', points: 52 },
-          { id: 'away', name: 'Rivalen', points: 48 },
+          { id: 'home', name: 'U12-1', club: 'Zoebas', points: 52 },
+          { id: 'away', name: 'Rivalen', club: 'BC Friends', points: 48 },
         ],
         onDone: done,
       }),
@@ -34,7 +34,10 @@ describe('thank you overlay', () => {
     const overlay = document.querySelector('.thanks-overlay')!
     expect(overlay.getAttribute('role')).toBe('dialog')
     expect(overlay.textContent).toContain('Bedankt!')
-    expect(overlay.textContent).toContain('Zoebas 52 – 48 Rivalen')
+    expect(overlay.textContent).toContain('Zoebas U12-1')
+    expect(overlay.textContent).toContain('BC Friends Rivalen')
+    expect(overlay.textContent).toContain('52')
+    expect(overlay.textContent).toContain('48')
     expect(document.body.style.overflow).toBe('hidden')
     vi.advanceTimersByTime(6400)
     expect(done).not.toHaveBeenCalled()

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, type App } from 'vue'
+import { createApp, h, nextTick, type App } from 'vue'
 import { createInitialGameState, type Player } from '../../domain/game'
 import ScoringWorkspace from './ScoringWorkspace.vue'
 
@@ -106,5 +106,21 @@ describe('scoring workspace', () => {
     expect(document.querySelector('.court-lineup-number')?.textContent).toBe('7')
     expect(document.querySelector('.logging-panel')).toBeNull()
     expect(document.querySelector('.lineup-picker')).not.toBeNull()
+  })
+
+  it('toggles the game timeline panel', async () => {
+    app = createApp({ render: () => h(ScoringWorkspace, workspaceProps()) })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const toggle = document.querySelector<HTMLButtonElement>('.timeline-toggle')!
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector<HTMLElement>('#game-timeline-panel')?.style.display).not.toBe('none')
+
+    toggle.click()
+    await nextTick()
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.querySelector('.content-grid')?.classList).toContain('timeline-hidden')
+    expect(document.querySelector<HTMLElement>('#game-timeline-panel')?.style.display).toBe('none')
   })
 })

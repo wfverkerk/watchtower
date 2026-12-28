@@ -522,7 +522,7 @@ describe('statistics database authorization', () => {
     const starts = '2026-11-12T18:00:00Z'
     const game = {
       teams: [
-        { id: 'home', name: 'X12-1', color: '#000000' },
+        { id: 'home', name: 'M16-1', color: '#000000' },
         { id: 'away', name: 'M16-1', club: 'Vrienden', color: '#000000' },
       ],
       players: [
@@ -558,6 +558,36 @@ describe('statistics database authorization', () => {
       teamClubs: { away: 'Vrienden' },
     })
     expect(history.filter((item) => item.id !== matchId).every((item) => item.practice === false)).toBe(true)
+  })
+
+  it('rejects an offline submission when both teams and clubs are the same', async () => {
+    const starts = '2026-11-12T18:00:00Z'
+    const game = {
+      teams: [
+        { id: 'home', name: 'M16-1', club: 'Vrienden', color: '#000000' },
+        { id: 'away', name: ' m16-1 ', club: ' vrienden ', color: '#000000' },
+      ],
+      players: [],
+      actions: [],
+      matchInfo: {
+        id: 'practice-same-team',
+        date: '2026-11-12',
+        startTime: '19:00',
+        venue: '',
+        startsAt: starts,
+        kind: 'practice',
+      },
+    }
+
+    await asUser(coach)
+    await expect(
+      db.query('select public.submit_offline_match(null, $1, $2, $3, $4)', [
+        'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        game,
+        starts,
+        'Coach',
+      ]),
+    ).rejects.toThrow('Two different teams are required')
   })
 
   it("exposes other scorers' current events and score links with the official statistics history", async () => {

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   loadAdminLocationPolicy,
-  loadAdminClubChanges,
   loadAdminMatches,
   loadAdminUsageDashboard,
   loadAdminUserDefaults,
@@ -9,10 +8,10 @@ import {
   saveAdminUserDefaults,
 } from './admin'
 
-const { invoke, from } = vi.hoisted(() => ({ invoke: vi.fn(), from: vi.fn() }))
+const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
 
 vi.mock('./supabaseClient', () => ({
-  getSupabaseClient: () => ({ functions: { invoke }, from }),
+  getSupabaseClient: () => ({ functions: { invoke } }),
 }))
 
 afterEach(() => vi.clearAllMocks())
@@ -78,54 +77,6 @@ describe('admin match responses', () => {
         password: 'secret',
         expertMode: true,
       },
-    })
-  })
-
-  it('loads current-season club changes', async () => {
-    invoke.mockResolvedValue({
-      data: {
-        season: '2026/27',
-        added: [{ name: 'Nieuwe Club', sourceLogoUrl: null, logoFile: null }],
-        missingThisSeason: [{ name: 'Oude Club', sourceLogoUrl: null, logoFile: 'OUDE.png' }],
-      },
-      error: null,
-    })
-
-    await expect(loadAdminClubChanges('secret')).resolves.toEqual({
-      season: '2026/27',
-      added: [{ name: 'Nieuwe Club', sourceLogoUrl: null, logoFile: null }],
-      missingThisSeason: [{ name: 'Oude Club', sourceLogoUrl: null, logoFile: 'OUDE.png' }],
-    })
-  })
-
-  it('falls back to public club data while an older admin function is deployed', async () => {
-    invoke.mockResolvedValue({ data: null, error: { message: 'Invalid action.' } })
-    from.mockImplementation((table: string) => {
-      if (table === 'zoebas_schedule') {
-        return {
-          select: () => ({
-            gte: async () => ({
-              data: [
-                {
-                  home_club: 'Nieuwe Club',
-                  away_club: 'Zoebas',
-                  home_logo_url: 'https://example.test/club.png',
-                  away_logo_url: null,
-                },
-              ],
-              error: null,
-            }),
-          }),
-        }
-      }
-      return {
-        select: async () => ({ data: [{ name: 'Oude Club', logo_file: 'OUDE.png' }], error: null }),
-      }
-    })
-
-    await expect(loadAdminClubChanges('secret')).resolves.toMatchObject({
-      added: [{ name: 'Nieuwe Club', sourceLogoUrl: 'https://example.test/club.png', logoFile: null }],
-      missingThisSeason: [{ name: 'Oude Club', sourceLogoUrl: null, logoFile: 'OUDE.png' }],
     })
   })
 
