@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../i18n/useLocale'
 import type { Team } from '../../domain/game'
 import { regulationPeriods } from '../../domain/gameClock'
+import AppButton from '../../ui/AppButton.vue'
+import AppIconButton from '../../ui/AppIconButton.vue'
 import TeamScore from './TeamScore.vue'
 
 const { t, formatPeriod } = useLocale()
@@ -173,14 +175,13 @@ function finishMatch() {
         >
           <div class="period-popover-heading">
             <strong>{{ mockupLabels ? 'Period scores' : t('scoreboard.label') }}</strong>
-            <button
-              class="period-popover-close"
-              type="button"
+            <AppIconButton
+              class="period-popover-close !size-8"
               :aria-label="mockupLabels ? 'Close' : t('teamSetup.cancel')"
               @click="closePeriodPopover(true)"
             >
               ×
-            </button>
+            </AppIconButton>
           </div>
           <div class="period-score-list">
             <div
@@ -196,12 +197,7 @@ function finishMatch() {
             </div>
           </div>
           <div class="period-popover-actions">
-            <button
-              v-if="period !== 0 && !matchFinished"
-              class="period-popover-primary"
-              type="button"
-              @click="startNextPeriod"
-            >
+            <AppButton v-if="period !== 0 && !matchFinished" class="period-popover-primary" @click="startNextPeriod">
               {{
                 mockupLabels
                   ? 'Start next period'
@@ -211,15 +207,15 @@ function finishMatch() {
                         : 'scoreboard.nextPeriod',
                     )
               }}
-            </button>
-            <button
+            </AppButton>
+            <AppButton
               v-if="canFinishMatch && !matchFinished"
               class="period-popover-finish"
-              type="button"
+              variant="danger"
               @click="finishMatch"
             >
               {{ mockupLabels ? 'Close match' : t('statistics.finishMatch') }}
-            </button>
+            </AppButton>
           </div>
         </div>
       </div>

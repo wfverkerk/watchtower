@@ -269,9 +269,29 @@ function saveRoster(profile: TeamProfile) {
         !userProfileOpen,
     }"
   >
-    <header v-if="!scheduleLandingVisible" class="topbar flex h-14 items-center justify-end max-sm:h-12">
+    <header
+      v-if="!scheduleLandingVisible"
+      class="topbar flex h-14 items-center justify-end max-sm:h-12"
+      :class="{ 'topbar-statistics': statisticsOpen }"
+    >
+      <button
+        v-if="statisticsOpen"
+        class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page"
+        type="button"
+        :aria-label="t('sessions.practiceMenu')"
+        :title="t('sessions.practiceMenu')"
+        data-usage-screen="schedule"
+        data-usage-action="practice_menu"
+        @click="openPracticePage"
+      >
+        <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" />
+        </svg>
+      </button>
+      <h1 v-if="statisticsOpen" class="topbar-statistics-title">{{ t('statistics.title') }}</h1>
       <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
         <button
+          v-if="!statisticsOpen"
           class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page"
           type="button"
           :aria-label="t('sessions.practiceMenu')"

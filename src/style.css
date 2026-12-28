@@ -76,8 +76,10 @@
 
 @utility ui-selection-label {
   @apply inline-flex min-h-9.5 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-ink;
+  @apply transition-[background-color,border-color] hover:border-[#bdb9b0] hover:bg-hover;
   @apply has-checked:border-orange has-checked:bg-[color-mix(in_srgb,var(--orange)_8%,var(--panel))];
   @apply has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#f26a3655];
+  @apply motion-reduce:transition-none;
 }
 
 @utility ui-participation-toggle {
@@ -190,7 +192,7 @@
 
 @utility ui-team-option {
   @apply grid scale-100 justify-items-center gap-1.5 rounded-xl border-2 border-line bg-transparent p-2.5 text-inherit;
-  @apply transition-[transform,opacity,border-color] duration-180 motion-reduce:transition-none;
+  @apply transition-[transform,opacity,border-color,background-color] duration-180 not-disabled:hover:bg-hover motion-reduce:transition-none;
 
   .team-logo {
     @apply size-14;
@@ -3008,10 +3010,21 @@ body:has(.app-shell.scoring-live) {
   @apply [background:#84bc9c];
 }
 
+.scoring-live .period-popover-primary:not(:disabled):hover {
+  @apply [border-color:#72a98a];
+  @apply [background:#72a98a];
+}
+
 .scoring-live .period-popover-finish {
   @apply [border:1px_solid_#db5461];
   @apply [color:#ffffff];
   @apply [background:transparent];
+}
+
+.scoring-live .period-popover-finish:not(:disabled):hover {
+  @apply [border-color:#db5461];
+  @apply [color:#ffffff];
+  @apply [background:color-mix(in_srgb,_#db5461_18%,_transparent)];
 }
 
 .scoring-live .score-middle .new-match-button {
@@ -3335,6 +3348,22 @@ body:has(.app-shell.scoring-live) {
 .scoring-live .app-footer {
   @apply [padding-top:0.75rem];
   @apply [color:var(--muted)];
+}
+
+.topbar-statistics {
+  @apply [display:grid];
+  @apply [grid-template-columns:2rem_minmax(0,_1fr)_2rem];
+  @apply [justify-items:center];
+}
+.topbar-statistics .topbar-right {
+  @apply [justify-self:end];
+}
+.topbar-statistics-title {
+  @apply [margin:0];
+  @apply [font-family:var(--font-display)];
+  @apply [font-size:1.25rem];
+  @apply [font-weight:700];
+  @apply [text-align:center];
 }
 
 @media (max-width: 43.75rem) {
