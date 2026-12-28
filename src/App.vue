@@ -23,6 +23,9 @@ import AppIconButton from './ui/AppIconButton.vue'
 import AppTabBar from './ui/AppTabBar.vue'
 import { loadUserDefaults } from './services/userDefaults'
 import { reportError } from './services/logger'
+import { activeServerScenario } from './services/serverScenario'
+import { loadScheduleTab, saveScheduleTab } from './services/scheduleTab'
+import type { TeamScope } from './composables/useTeamScope'
 
 const { t, locale, formatPeriod } = useLocale()
 const { connection } = useSupabaseConnection()
@@ -183,6 +186,31 @@ const {
 })
 const statisticsDetailOpen = ref(false)
 const statisticsBackRequest = ref(0)
+const canSimulateServer = import.meta.env.DEV
+const statisticsTestTeamsActive = ref(
+  canSimulateServer && (activeServerScenario() !== null || loadScheduleTab() === 'test'),
+)
+
+function showStatisticsTestTeams() {
+  saveScheduleTab('test')
+  statisticsTestTeamsActive.value = true
+  if (activeServerScenario() !== 'public-statistics') {
+    const url = new URL(window.location.href)
+    url.searchParams.set('serverScenario', 'public-statistics')
+    window.location.assign(url)
+  }
+}
+
+function showStatisticsRealTeams(scope: TeamScope) {
+  saveScheduleTab(scope === 'all' ? 'all' : 'mine')
+  statisticsTestTeamsActive.value = false
+  if (activeServerScenario()) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('serverScenario')
+    window.location.assign(url)
+  }
+}
+
 watch(statisticsOpen, (open) => {
   if (!open) statisticsDetailOpen.value = false
 })
@@ -321,8 +349,13 @@ function saveRoster(profile: TeamProfile) {
         </svg>
       </AppIconButton>
       <div v-if="statisticsOpen" class="topbar-statistics-title">
-        <h1 class="sr-only">{{ t('statistics.title') }}</h1>
-        <TeamScopeSelector />
+        <h1>{{ t('statistics.title') }}</h1>
+        <TeamScopeSelector
+          :allow-test-games="canSimulateServer"
+          :test-games-active="statisticsTestTeamsActive"
+          @select-test="showStatisticsTestTeams"
+          @select-scope="showStatisticsRealTeams"
+        />
       </div>
       <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
         <span
@@ -387,6 +420,7 @@ function saveRoster(profile: TeamProfile) {
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :current-match-id="matchLink?.matchId ?? null"
+      :test-teams-active="statisticsTestTeamsActive"
       :back-request="statisticsBackRequest"
       @finished="markMatchFinished"
       @match-completed="showThankYou(false)"
@@ -422,6 +456,7 @@ function saveRoster(profile: TeamProfile) {
       @view="viewerMatchId = $event"
       @practice="openPracticePage"
       @settings="userProfileOpen = true"
+      @test-mode-change="statisticsTestTeamsActive = $event"
     />
 
     <TeamSetupDialog

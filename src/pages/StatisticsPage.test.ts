@@ -80,14 +80,84 @@ afterEach(() => {
 })
 
 describe('statistics page', () => {
-  it('requires a team selection before showing statistics', async () => {
+  it('shows no team statistics until a team is selected', async () => {
     useTeamScope().selectScope('all')
     app = createApp({ render: () => h(StatisticsPage, { matchLink: null, syncStatus: 'local' }) })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Kies hierboven een team'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Uitslagen'))
+    expect(document.body.textContent).not.toContain('Kies hierboven een team')
     expect(document.querySelector('.statistics-metrics')).toBeNull()
     expect(api.loadStatisticsRoster).not.toHaveBeenCalled()
+  })
+
+  it('loads the local dummy team while test teams are active', async () => {
+    useTeamScope().selectScope('all')
+    const outcomes = [
+      [52, 44],
+      [48, 43],
+      [40, 40],
+      [37, 45],
+      [46, 39],
+    ]
+    const formDates = ['2026-12-21', '2026-12-14', '2026-12-07', '2026-12-03', '2026-11-28']
+    api.loadStatisticsHistory.mockResolvedValue(
+      outcomes.map(([homePoints, awayPoints], index) => {
+        const game = createInitialGameState()
+        game.teams[0].zoebas = true
+        game.players = [{ id: 'home-one', teamId: 'home', name: '', jerseyNumber: '12', isOnCourt: false }]
+        const scoringActions = (points: number, teamId: string, prefix: string) => {
+          const values: number[] = []
+          let remaining = points
+          while (remaining) {
+            const value = Math.min(3, remaining)
+            values.push(value)
+            remaining -= value
+          }
+          return values.map((value, actionIndex) => ({
+            id: `${prefix}-${actionIndex}`,
+            playerId: teamId === 'home' ? 'home-one' : null,
+            teamId,
+            type: 'score' as const,
+            value,
+            createdAt: actionIndex + 1,
+          }))
+        }
+        game.actions = [
+          ...scoringActions(homePoints, 'home', `home-${index}`),
+          ...scoringActions(awayPoints, 'away', `away-${index}`),
+        ]
+        return {
+          id: `form-${index}`,
+          finishedAt: `${formDates[index]}T18:30:00.000Z`,
+          trackerId: 'scorer',
+          snapshotUpdatedAt: `${formDates[index]}T18:30:00.000Z`,
+          matchDate: formDates[index],
+          game,
+          links: {},
+          canEdit: false,
+          practice: false,
+        }
+      }),
+    )
+    app = createApp({
+      render: () =>
+        h(StatisticsPage, {
+          matchLink: null,
+          syncStatus: 'local',
+          testTeamsActive: true,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
+    expect(api.loadStatisticsRoster).toHaveBeenCalledWith('team')
+    expect(api.loadStatisticsHistory).toHaveBeenCalledWith('team')
+    expect(document.querySelectorAll('.schedule-game')).toHaveLength(5)
+    expect(document.querySelectorAll('.schedule-open-trigger')).toHaveLength(5)
+    expect(
+      [...document.querySelectorAll('.report-recent-form > span')].map((item) => item.getAttribute('data-result')),
+    ).toEqual(['win', 'win', 'draw', 'loss', 'win'])
   })
 
   it('loads history and rosters for all favorite teams', async () => {
@@ -166,7 +236,7 @@ describe('statistics page', () => {
     const playerRow = playerRows[0]
     const otherRow = playerRows[1]
     const playerButton = playerRow.querySelector<HTMLButtonElement>('button.report-player-select')!
-    expect(playerRow.querySelectorAll('td')[17]?.textContent?.trim()).toBe('3')
+    expect(playerRow.querySelectorAll('td')[18]?.textContent?.trim()).toBe('3')
     expect(document.body.textContent).toContain('#12')
     expect(document.body.textContent).not.toContain('Gedeelde spelerslijst beheren')
 
@@ -227,7 +297,7 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     const row = document.querySelector<HTMLTableRowElement>('tbody tr')!
-    expect(row.querySelectorAll('td')[17]?.textContent?.trim()).toBe('4')
+    expect(row.querySelectorAll('td')[18]?.textContent?.trim()).toBe('4')
     expect(row.querySelector('button.report-player-select')).not.toBeNull()
     expect(document.querySelector('.statistics-metrics')).toBeNull()
   })
@@ -294,7 +364,18 @@ describe('statistics page', () => {
     expect(document.querySelectorAll('.schedule-open-trigger')).toHaveLength(1)
     expect(rows[1].textContent).toContain('Geen statistieken')
 
-    rows[0].querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    const statisticsOnly = document.querySelector<HTMLButtonElement>('[role="switch"]')!
+    statisticsOnly.click()
+    await nextTick()
+    expect(statisticsOnly.getAttribute('aria-checked')).toBe('true')
+    expect(document.querySelectorAll('.schedule-game')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('Other opponent')
+
+    statisticsOnly.click()
+    await nextTick()
+    expect(statisticsOnly.getAttribute('aria-checked')).toBe('false')
+    const reportRow = document.querySelectorAll('.schedule-game')[0]
+    reportRow.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
     expect(detailOpen).toHaveBeenLastCalledWith(true)
   })
@@ -358,7 +439,7 @@ describe('statistics page', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Teamoverzicht'))
     const row = document.querySelector('tbody tr')!
-    expect(row.querySelectorAll('td')[17]?.textContent?.trim()).toBe('2')
+    expect(row.querySelectorAll('td')[18]?.textContent?.trim()).toBe('2')
     expect(row.querySelector('button.report-player-select')).not.toBeNull()
     expect(document.body.textContent).not.toContain('Totaal · 1 wedstrijden')
   })

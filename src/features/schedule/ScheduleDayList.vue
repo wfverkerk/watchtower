@@ -20,7 +20,10 @@ withDefaults(
 
 <template>
   <section class="schedule-list-section grid gap-2">
-    <h2 class="text-xl">{{ title }}</h2>
+    <header class="schedule-list-heading">
+      <h2 class="text-xl">{{ title }}</h2>
+      <slot name="header" />
+    </header>
     <AppCard class="schedule-list-card">
       <p v-if="!days.length" class="statistics-hint">{{ empty }}</p>
       <component

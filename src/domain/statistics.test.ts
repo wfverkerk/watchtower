@@ -6,12 +6,34 @@ import {
   matchBestBoxScoreKeys,
   matchPlayerId,
   shotPercentage,
+  shootingBenchmarkLevel,
   sumPlayerStats,
 } from './statistics'
 import { createInitialGameState, type GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
 
 describe('player statistics', () => {
+  it('classifies the 50/40/90 shooting benchmarks at every boundary', () => {
+    expect([29.9, 30, 40, 50].map((value) => shootingBenchmarkLevel(value, 'twoPoint'))).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'gold',
+    ])
+    expect([19.9, 20, 30, 40].map((value) => shootingBenchmarkLevel(value, 'threePoint'))).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'gold',
+    ])
+    expect([59.9, 60, 70, 90].map((value) => shootingBenchmarkLevel(value, 'freeThrow'))).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'gold',
+    ])
+  })
+
   it('counts points, all rebound types and shot outcomes without counting other players', () => {
     const action = (type: GameAction['type'], value = 1, playerId = 'a'): GameAction => ({
       id: crypto.randomUUID(),

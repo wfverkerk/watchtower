@@ -106,6 +106,7 @@ it('shows a completed match box score and returns to history', async () => {
     'FGM',
     'FGA',
     'FG%',
+    '2P%',
     '3PM',
     '3PA',
     '3P%',

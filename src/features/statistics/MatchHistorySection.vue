@@ -4,8 +4,9 @@ import type { MatchSession } from '../../services/sharedMatch'
 import ScheduleDayList from '../schedule/ScheduleDayList.vue'
 import ScheduleGameCard from '../schedule/ScheduleGameCard.vue'
 import { useLocale } from '../../i18n/useLocale'
+import { computed, ref } from 'vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     days: { date: string; games: ScheduleGame[] }[]
     sessionForGame: (game: ScheduleGame) => MatchSession | undefined
@@ -18,6 +19,17 @@ withDefaults(
 
 const emit = defineEmits<{ openStatistics: [game: ScheduleGame, session: MatchSession] }>()
 const { t, locale } = useLocale()
+const watchtowerOnly = ref(false)
+const visibleDays = computed(() =>
+  watchtowerOnly.value
+    ? props.days
+        .map((day) => ({
+          ...day,
+          games: day.games.filter((game) => props.sessionForGame(game)?.status === 'final'),
+        }))
+        .filter((day) => day.games.length)
+    : props.days,
+)
 
 function formatDay(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString(locale.value, {
@@ -47,12 +59,26 @@ function openStatistics(game: ScheduleGame, session: MatchSession | undefined) {
   <ScheduleDayList
     class="statistics-results-list"
     :title="t('sessions.historyTitle')"
-    :days="days"
-    :empty="t('sessions.historyEmpty')"
+    :days="visibleDays"
+    :empty="watchtowerOnly ? t('sessions.watchtowerStatisticsOnlyEmpty') : t('sessions.historyEmpty')"
     :format-day="formatDay"
     :expanded="(_date, index) => index < 2"
     :collapsible="collapsible"
   >
+    <template #header>
+      <button
+        type="button"
+        class="results-statistics-toggle"
+        role="switch"
+        :aria-checked="watchtowerOnly"
+        @click="watchtowerOnly = !watchtowerOnly"
+      >
+        <span>{{ t('sessions.watchtowerStatisticsOnly') }}</span>
+        <span class="results-statistics-toggle-track" aria-hidden="true">
+          <span class="results-statistics-toggle-thumb"></span>
+        </span>
+      </button>
+    </template>
     <template #game="{ game }">
       <ScheduleGameCard
         :game="game"

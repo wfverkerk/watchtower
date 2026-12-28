@@ -47,6 +47,7 @@ const columns: TeamStatisticsImageColumn[] = [
   { label: 'FGM', value: (stats) => stats.fieldGoals.made },
   { label: 'FGA', value: (stats) => stats.fieldGoals.attempted },
   { label: 'FG%', value: (stats) => percentage(stats.fieldGoals.made, stats.fieldGoals.attempted) },
+  { label: '2P%', value: (stats) => percentage(stats.twoPointers.made, stats.twoPointers.attempted) },
   { label: '3PM', value: (stats) => stats.threePointers.made },
   { label: '3PA', value: (stats) => stats.threePointers.attempted },
   { label: '3P%', value: (stats) => percentage(stats.threePointers.made, stats.threePointers.attempted) },

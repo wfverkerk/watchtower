@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
-import type { PlayerBoxScore } from '../../domain/statistics'
+import { shootingBenchmarkLevel, type PlayerBoxScore, type ShootingBenchmark } from '../../domain/statistics'
 import { useLocale } from '../../i18n/useLocale'
 
 type BoxScoreRow = {
@@ -11,10 +11,17 @@ type BoxScoreRow = {
   plusMinus: number | null
 }
 
+type RecentResult = {
+  code: 'W' | 'D' | 'L'
+  label: string
+  result: 'win' | 'draw' | 'loss'
+}
+
 type Column = {
   label: string
   description: string
   value: (stats: PlayerBoxScore) => number | string
+  benchmark?: ShootingBenchmark
   leading?: boolean
 }
 
@@ -24,6 +31,7 @@ const props = withDefaults(
     rows: BoxScoreRow[]
     selectedId?: string
     selectable?: boolean
+    recentForm?: RecentResult[]
     totals?: { stats: PlayerBoxScore; plusMinus: number | null }
     meta?: string
     actionLabel?: string
@@ -61,12 +69,19 @@ const columns: Column[] = [
     description: 'Field Goal Percentage',
     value: (stats) => splitPercentage(stats.fieldGoals.made, stats.fieldGoals.attempted),
   },
+  {
+    label: '2P%',
+    description: 'Two-Point Field Goal Percentage',
+    value: (stats) => splitPercentage(stats.twoPointers.made, stats.twoPointers.attempted),
+    benchmark: 'twoPoint',
+  },
   { label: '3PM', description: 'Three-Point Field Goals Made', value: (stats) => stats.threePointers.made },
   { label: '3PA', description: 'Three-Point Field Goals Attempted', value: (stats) => stats.threePointers.attempted },
   {
     label: '3P%',
     description: 'Three-Point Field Goal Percentage',
     value: (stats) => splitPercentage(stats.threePointers.made, stats.threePointers.attempted),
+    benchmark: 'threePoint',
   },
   { label: 'FTM', description: 'Free Throws Made', value: (stats) => stats.freeThrows.made },
   { label: 'FTA', description: 'Free Throws Attempted', value: (stats) => stats.freeThrows.attempted },
@@ -74,6 +89,7 @@ const columns: Column[] = [
     label: 'FT%',
     description: 'Free Throw Percentage',
     value: (stats) => splitPercentage(stats.freeThrows.made, stats.freeThrows.attempted),
+    benchmark: 'freeThrow',
   },
   { label: 'OREB', description: 'Offensive Rebounds', value: (stats) => stats.offensiveRebounds },
   { label: 'DREB', description: 'Defensive Rebounds', value: (stats) => stats.defensiveRebounds },
@@ -164,6 +180,12 @@ watch(
           i
         </button>
         <span v-if="infoVisible" :id="infoId" class="report-stat-tooltip" role="tooltip">{{ infoLabel }}</span>
+      </span>
+      <span v-if="recentForm?.length" class="report-recent-form" :aria-label="t('statistics.recentForm')">
+        <span v-for="(item, index) in recentForm" :key="`${item.result}-${index}`" :data-result="item.result">
+          <span class="sr-only">{{ item.label }}</span>
+          <span aria-hidden="true">{{ item.code }}</span>
+        </span>
       </span>
       <button v-if="actionLabel" type="button" class="report-export" :disabled="actionBusy" @click="emit('export')">
         {{ actionLabel }}
@@ -272,7 +294,14 @@ watch(
               </span>
             </th>
             <td v-for="column in columns" :key="column.label" :class="{ 'report-leading': column.leading }">
-              {{ column.value(row.stats) }}
+              <span
+                v-if="column.benchmark"
+                :data-benchmark-level="shootingBenchmarkLevel(Number(column.value(row.stats)), column.benchmark)"
+                class="report-shooting-percentage"
+              >
+                {{ column.value(row.stats) }}
+              </span>
+              <template v-else>{{ column.value(row.stats) }}</template>
             </td>
             <td :title="row.plusMinus === null ? t('report.plusMinusUnavailable') : undefined">
               {{ plusMinusLabel(row.plusMinus) }}
@@ -282,7 +311,16 @@ watch(
         <tfoot v-if="totals">
           <tr>
             <th scope="row">{{ t('statistics.team') }}</th>
-            <td v-for="column in columns" :key="column.label">{{ column.value(totals.stats) }}</td>
+            <td v-for="column in columns" :key="column.label">
+              <span
+                v-if="column.benchmark"
+                :data-benchmark-level="shootingBenchmarkLevel(Number(column.value(totals.stats)), column.benchmark)"
+                class="report-shooting-percentage"
+              >
+                {{ column.value(totals.stats) }}
+              </span>
+              <template v-else>{{ column.value(totals.stats) }}</template>
+            </td>
             <td>{{ plusMinusLabel(totals.plusMinus) }}</td>
           </tr>
         </tfoot>

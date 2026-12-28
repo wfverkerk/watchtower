@@ -85,7 +85,10 @@ describe('upcoming sessions', () => {
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Aankomende wedstrijden'))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Programma'))
+    const header = document.querySelector('.schedule-toolbar-title')!
+    expect(header.querySelector('h1')?.textContent).toBe('Wedstrijden')
+    expect(header.querySelector('.schedule-filter')).not.toBeNull()
     expect(document.body.textContent).not.toContain('Historie')
   })
 
@@ -813,7 +816,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(document.querySelector('.server-diagnostics')).not.toBeNull())
     expect(document.querySelector('.server-diagnostics')).not.toBeNull()
     const modes = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')]
-    expect(modes.map((button) => button.textContent)).toEqual(['Favorieten', 'Testwedstrijden', 'Alle teams'])
+    expect(modes.map((button) => button.textContent)).toEqual(['Favorieten', 'Test teams', 'Alle teams'])
     expect(modes[1].getAttribute('aria-pressed')).toBe('true')
     expect(document.querySelector('.history-day')).toBeNull()
   })
@@ -850,7 +853,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
     expect(
       [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].map((button) => button.textContent),
-    ).toEqual(['Team A', 'Favorieten', 'Testwedstrijden', 'Alle teams'])
+    ).toEqual(['Team A', 'Favorieten', 'Test teams', 'Alle teams'])
     expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Favorieten')
     const changeButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
       (button) => button.textContent === 'Favorieten wijzigen',
@@ -950,7 +953,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Team A'))
     expect(document.body.textContent).not.toContain('Harlem Globetrotters')
     const testButton = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].find(
-      (button) => button.textContent === 'Testwedstrijden',
+      (button) => button.textContent === 'Test teams',
     )!
     testButton.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Harlem Globetrotters'))
@@ -987,7 +990,7 @@ describe('upcoming sessions', () => {
 
     await vi.waitFor(() => expect(document.body.textContent).toContain('Harlem Globetrotters'))
     const selected = document.querySelector<HTMLButtonElement>('.landing-toggle [aria-pressed="true"]')
-    expect(selected?.textContent).toBe('Testwedstrijden')
+    expect(selected?.textContent).toBe('Test teams')
   })
 
   it('offers the practice game under the empty overview', async () => {
@@ -1007,7 +1010,7 @@ describe('upcoming sessions', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Er zijn geen officiële wedstrijden vandaag.'))
     const testButton = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].find(
-      (button) => button.textContent === 'Testwedstrijden',
+      (button) => button.textContent === 'Test teams',
     )!
     testButton.click()
     await vi.waitFor(() => expect(document.querySelector('.server-diagnostics')).not.toBeNull())

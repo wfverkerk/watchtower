@@ -387,13 +387,14 @@ const baseProps: Record<string, Record<string, unknown>> = {
   PlayerStatisticsCard: {
     roster,
     summaries: [{ player: roster[0]!, games: 1, totals: stats, plusMinus: 8 }],
-    matchCount: 1,
-    selectedPlayerId: roster[0]!.id,
-    selectedPlayer: roster[0],
-    playerGames: [{ match: statisticsMatch, stats }],
-    totals: stats,
-    matchLabel: () => 'Zoebas – Tigers',
-    displayPlayer: (player: StatisticsPlayer) => player.name ?? 'Privé',
+    teamName: 'Zoebas X12-1',
+    recentForm: [
+      { code: 'W', label: 'Winst', result: 'win' },
+      { code: 'W', label: 'Winst', result: 'win' },
+      { code: 'D', label: 'Gelijk', result: 'draw' },
+      { code: 'L', label: 'Verlies', result: 'loss' },
+      { code: 'W', label: 'Winst', result: 'win' },
+    ],
   },
   PracticePage: { configured: true, hasCurrentGame: false, displayName: 'Milan' },
   RosterEditor: {
@@ -406,7 +407,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   RosterPlayerRow: { player: profiles[0]!.players[0], numberLabel: 'Nummer', nameLabel: 'Naam' },
   ScheduleDayList: {
-    title: 'Aankomende wedstrijden',
+    title: 'Programma',
     days: [{ date: scheduleGame.date, games: [scheduleGame] }],
     empty: 'Geen wedstrijden',
     formatDay: () => 'Woensdag 16 december',
@@ -470,7 +471,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   TeamLogo: { name: 'Onbekend team', placeholder: true },
   TeamMatchList: {
-    title: 'Aankomende wedstrijden',
+    title: 'Programma',
     matches: [
       {
         id: 'match-1',

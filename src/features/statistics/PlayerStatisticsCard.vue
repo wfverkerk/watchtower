@@ -18,6 +18,7 @@ const props = defineProps<{
   roster: StatisticsPlayer[]
   summaries: PlayerSummary[]
   teamName: string
+  recentForm: { code: 'W' | 'D' | 'L'; label: string; result: 'win' | 'draw' | 'loss' }[]
 }>()
 
 const { t, locale } = useLocale()
@@ -89,6 +90,7 @@ async function exportPng() {
         :title="t('statistics.teamOverview')"
         :rows="boxScoreRows"
         :selected-id="focusedPlayerId"
+        :recent-form="recentForm"
         :action-label="exporting ? t('statistics.exportingPng') : t('statistics.exportPng')"
         :action-busy="exporting"
         :info-label="`${t('report.statisticsAccuracyHint')} ${t('statistics.practiceExcludedFromTotals')}`"

@@ -50,6 +50,7 @@ const emit = defineEmits<{
   view: [id: string]
   practice: []
   settings: []
+  'test-mode-change': [active: boolean]
 }>()
 const { t, locale } = useLocale()
 const profileConnectionLabel = computed(() => props.connectionLabel ?? t('app.connectionChecking'))
@@ -106,12 +107,14 @@ function showRealGames(scope: TeamScope) {
     return
   }
   testMode.value = false
+  emit('test-mode-change', false)
 }
 
 function showTestGames() {
   if (!canSimulateServer) return
   saveScheduleTab('test')
   testMode.value = true
+  emit('test-mode-change', true)
 }
 
 function statusLabel(status: SessionStatus) {
@@ -145,13 +148,16 @@ function loggingStartedLabel(game: ScheduleGame) {
 <template>
   <section class="sessions-page grid gap-4 pb-8">
     <div class="schedule-toolbar">
-      <TeamScopeSelector
-        :allow-test-games="canSimulateServer"
-        :test-games-active="testMode"
-        :favorite-sections="favoriteSections"
-        @select-test="showTestGames"
-        @select-scope="showRealGames"
-      />
+      <div class="schedule-toolbar-title">
+        <h1 class="schedule-page-title">{{ t('app.upcomingGamesTab') }}</h1>
+        <TeamScopeSelector
+          :allow-test-games="canSimulateServer"
+          :test-games-active="testMode"
+          :favorite-sections="favoriteSections"
+          @select-test="showTestGames"
+          @select-scope="showRealGames"
+        />
+      </div>
       <button
         class="avatar relative grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-[#ffe3d7] text-xs font-bold text-[#795f45] max-xs:size-7 max-xs:shrink-0 max-xs:basis-7"
         type="button"
