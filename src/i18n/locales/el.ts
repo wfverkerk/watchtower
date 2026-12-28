@@ -541,7 +541,7 @@ export const elMessages = {
     loggingStarted: 'Η καταγραφή ξεκίνησε: {date}',
     matchStatisticsTitle: 'Στατιστικά αγώνα',
     matchStatisticsPending: 'Το περιεχόμενο αυτής της σελίδας στατιστικών θα προστεθεί αργότερα.',
-    myTeams: 'Αγαπημένες',
+    myTeams: 'Όλες οι αγαπημένες',
     allTeams: 'Όλες οι ομάδες',
     pickMyTeams: 'Επιλέξτε τις ομάδες που θέλετε να ακολουθείτε',
     saveMyTeams: 'Αποθήκευση',

@@ -537,7 +537,7 @@ export const trMessages = {
     loggingStarted: 'Kayıt başlatıldı: {date}',
     matchStatisticsTitle: 'Maç istatistikleri',
     matchStatisticsPending: 'Bu istatistik sayfasının içeriği daha sonra eklenecektir.',
-    myTeams: 'Favoriler',
+    myTeams: 'Tüm favoriler',
     allTeams: 'Tüm takımlar',
     pickMyTeams: 'Takip etmek istediğiniz takımları seçin',
     saveMyTeams: 'Kaydet',

@@ -539,7 +539,7 @@ export const plMessages = {
     loggingStarted: 'Rejestrowanie rozpoczęto: {date}',
     matchStatisticsTitle: 'Statystyki meczu',
     matchStatisticsPending: 'Zawartość tej strony statystyk zostanie dodana później.',
-    myTeams: 'Ulubione',
+    myTeams: 'Wszystkie ulubione',
     allTeams: 'Wszystkie drużyny',
     pickMyTeams: 'Wybierz drużyny, które chcesz obserwować',
     saveMyTeams: 'Zapisz',

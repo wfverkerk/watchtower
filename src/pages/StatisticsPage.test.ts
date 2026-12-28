@@ -305,6 +305,56 @@ describe('statistics page', () => {
   it('shows the full game history below team statistics and opens available reports', async () => {
     historyApi.loadSchedule.mockResolvedValue([
       {
+        id: 'test-game-newest',
+        kind: 'result',
+        date: '2026-01-06',
+        startTime: '19:00',
+        homeTeam: 'Team',
+        awayTeam: 'Test opponent',
+        homeScore: 10,
+        awayScore: 20,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+      {
+        id: 'third-latest',
+        kind: 'result',
+        date: '2026-01-05',
+        startTime: '19:00',
+        homeTeam: 'Team',
+        awayTeam: 'Fifth opponent',
+        homeScore: 60,
+        awayScore: 50,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+      {
+        id: 'second-latest',
+        kind: 'result',
+        date: '2026-01-04',
+        startTime: '19:00',
+        homeTeam: 'Team',
+        awayTeam: 'Team',
+        homeScore: 50,
+        awayScore: 40,
+        status: 'Final',
+        venue: 'Sports hall',
+        homeClub: 'Opponent club',
+        awayClub: 'Zoebas',
+      },
+      {
+        id: 'middle',
+        kind: 'result',
+        date: '2026-01-03',
+        startTime: '19:00',
+        awayTeam: 'Team',
+        homeTeam: 'Third opponent',
+        homeScore: 40,
+        awayScore: 40,
+        status: 'Final',
+        venue: 'Sports hall',
+      },
+      {
         id: 'with-report',
         kind: 'result',
         date: '2026-01-02',
@@ -359,7 +409,10 @@ describe('statistics page', () => {
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    await vi.waitFor(() => expect(document.querySelectorAll('.schedule-game')).toHaveLength(2))
+    await vi.waitFor(() => expect(document.querySelectorAll('.schedule-game')).toHaveLength(5))
+    expect(
+      [...document.querySelectorAll('.report-recent-form > span')].map((item) => item.getAttribute('data-result')),
+    ).toEqual(['win', 'loss', 'draw', 'win', 'loss'])
     const rows = [...document.querySelectorAll('.schedule-game')]
     expect(document.querySelectorAll('.schedule-open-trigger')).toHaveLength(1)
     expect(rows[1].textContent).toContain('Geen statistieken')
@@ -374,8 +427,7 @@ describe('statistics page', () => {
     statisticsOnly.click()
     await nextTick()
     expect(statisticsOnly.getAttribute('aria-checked')).toBe('false')
-    const reportRow = document.querySelectorAll('.schedule-game')[0]
-    reportRow.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
     expect(detailOpen).toHaveBeenLastCalledWith(true)
   })

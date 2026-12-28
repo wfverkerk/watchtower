@@ -540,7 +540,7 @@ export const csMessages = {
     loggingStarted: 'Záznam zahájen: {date}',
     matchStatisticsTitle: 'Statistiky zápasu',
     matchStatisticsPending: 'Obsah této stránky se statistikami bude doplněn později.',
-    myTeams: 'Oblíbené',
+    myTeams: 'Všechny oblíbené',
     allTeams: 'Všechny týmy',
     pickMyTeams: 'Vyberte týmy, které chcete sledovat',
     saveMyTeams: 'Uložit',

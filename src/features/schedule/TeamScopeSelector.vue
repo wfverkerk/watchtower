@@ -28,7 +28,10 @@ const root = ref<HTMLElement | null>(null)
 const activeLabel = computed(() => {
   if (props.testGamesActive) return t('sessions.testGames')
   if (scope.value === 'all') return t('sessions.allTeams')
-  if (scope.value === 'mine') return t('sessions.myTeams')
+  if (scope.value === 'mine') {
+    if (favorites.value.length === 1) return favorites.value[0]!
+    return favorites.value.length > 1 ? t('sessions.myTeams') : t('sessions.allTeams')
+  }
   return selectedTeamName.value ?? t('sessions.allTeams')
 })
 const allDraftSelected = computed(
@@ -88,9 +91,19 @@ function selectTestGames() {
 function saveFavorites() {
   setFavorites(draftFavorites.value)
   if (selectedTeamName.value && !favorites.value.includes(selectedTeamName.value)) {
-    selectScope(favorites.value.length ? 'mine' : 'all')
+    selectScope(favorites.value.length === 1 ? `team:${favorites.value[0]}` : favorites.value.length ? 'mine' : 'all')
+  } else if (scope.value === 'mine') {
+    selectScope(favorites.value.length === 1 ? `team:${favorites.value[0]}` : favorites.value.length ? 'mine' : 'all')
   }
   editing.value = false
+}
+
+function isTeamActive(team: string) {
+  return (
+    !props.testGamesActive &&
+    (scope.value === `team:${team}` ||
+      (scope.value === 'mine' && favorites.value.length === 1 && favorites.value[0] === team))
+  )
 }
 
 function cancelEditor() {
@@ -139,9 +152,9 @@ onUnmounted(() => {
         type="button"
         role="menuitemradio"
         class="schedule-filter-option"
-        :class="{ 'is-active': scope === `team:${team}` && !testGamesActive }"
-        :aria-checked="scope === `team:${team}` && !testGamesActive"
-        :aria-pressed="scope === `team:${team}` && !testGamesActive"
+        :class="{ 'is-active': isTeamActive(team) }"
+        :aria-checked="isTeamActive(team)"
+        :aria-pressed="isTeamActive(team)"
         @click="chooseScope(`team:${team}`)"
       >
         <span>{{ team }}</span>
@@ -150,6 +163,7 @@ onUnmounted(() => {
         ></span>
       </button>
       <button
+        v-if="favorites.length > 1"
         type="button"
         role="menuitemradio"
         class="schedule-filter-option"

@@ -544,7 +544,7 @@ export const nlMessages = {
     loggingStarted: 'Loggen gestart: {date}',
     matchStatisticsTitle: 'Wedstrijdstatistieken',
     matchStatisticsPending: 'De inhoud van deze statistiekenpagina wordt later ingevuld.',
-    myTeams: 'Favorieten',
+    myTeams: 'Alle favorieten',
     allTeams: 'Alle teams',
     pickMyTeams: 'Kies de teams die je wilt volgen',
     saveMyTeams: 'Opslaan',

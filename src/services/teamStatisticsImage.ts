@@ -1,4 +1,9 @@
-import type { PlayerBoxScore } from '../domain/statistics'
+import {
+  shootingBenchmarkLevel,
+  type PlayerBoxScore,
+  type ShootingBenchmark,
+  type ShootingBenchmarkLevel,
+} from '../domain/statistics'
 
 export type TeamStatisticsImageRow = {
   name: string
@@ -10,6 +15,7 @@ export type TeamStatisticsImageRow = {
 type TeamStatisticsImageColumn = {
   label: string
   value: (stats: PlayerBoxScore) => number | string
+  benchmark?: ShootingBenchmark
 }
 
 export type TeamStatisticsImageInput = {
@@ -24,6 +30,12 @@ const width = 1920
 const margin = 64
 const playerWidth = 300
 const plusMinusWidth = 110
+const shootingBenchmarkColors: Record<ShootingBenchmarkLevel, string> = {
+  danger: '#f4a2aa',
+  warning: '#f27b4f',
+  success: '#86d7a5',
+  gold: '#f6ca83',
+}
 
 function escapeXml(value: string) {
   return value.replace(
@@ -47,13 +59,25 @@ const columns: TeamStatisticsImageColumn[] = [
   { label: 'FGM', value: (stats) => stats.fieldGoals.made },
   { label: 'FGA', value: (stats) => stats.fieldGoals.attempted },
   { label: 'FG%', value: (stats) => percentage(stats.fieldGoals.made, stats.fieldGoals.attempted) },
-  { label: '2P%', value: (stats) => percentage(stats.twoPointers.made, stats.twoPointers.attempted) },
+  {
+    label: '2P%',
+    value: (stats) => percentage(stats.twoPointers.made, stats.twoPointers.attempted),
+    benchmark: 'twoPoint',
+  },
   { label: '3PM', value: (stats) => stats.threePointers.made },
   { label: '3PA', value: (stats) => stats.threePointers.attempted },
-  { label: '3P%', value: (stats) => percentage(stats.threePointers.made, stats.threePointers.attempted) },
+  {
+    label: '3P%',
+    value: (stats) => percentage(stats.threePointers.made, stats.threePointers.attempted),
+    benchmark: 'threePoint',
+  },
   { label: 'FTM', value: (stats) => stats.freeThrows.made },
   { label: 'FTA', value: (stats) => stats.freeThrows.attempted },
-  { label: 'FT%', value: (stats) => percentage(stats.freeThrows.made, stats.freeThrows.attempted) },
+  {
+    label: 'FT%',
+    value: (stats) => percentage(stats.freeThrows.made, stats.freeThrows.attempted),
+    benchmark: 'freeThrow',
+  },
   { label: 'OREB', value: (stats) => stats.offensiveRebounds },
   { label: 'DREB', value: (stats) => stats.defensiveRebounds },
   { label: 'REB', value: (stats) => stats.rebounds },
@@ -72,25 +96,27 @@ export function buildTeamStatisticsSvg(input: TeamStatisticsImageInput) {
   const rowHeight = 82
   const tableTop = 220
   const height = tableTop + headerHeight + input.rows.length * rowHeight + 96
-  const statCells = (values: (number | string)[], fill: string, offsetX: number, y: number) =>
-    values
-      .map(
-        (value, index) =>
-          `<text x="${offsetX + statWidth * index + statWidth / 2}" y="${y}" text-anchor="middle" fill="${fill}" font-family="Arial,sans-serif" font-size="24" font-weight="700">${escapeXml(String(value))}</text>`,
-      )
+  const statCells = (stats: PlayerBoxScore, offsetX: number, y: number) =>
+    columns
+      .map((column, index) => {
+        const value = column.value(stats)
+        const fill = column.benchmark
+          ? shootingBenchmarkColors[shootingBenchmarkLevel(Number(value), column.benchmark)]
+          : '#fff'
+        return `<text x="${offsetX + statWidth * index + statWidth / 2}" y="${y}" text-anchor="middle" fill="${fill}" font-family="Arial,sans-serif" font-size="24" font-weight="700">${escapeXml(String(value))}</text>`
+      })
       .join('')
   const rows = input.rows
     .map((row, index) => {
       const y = tableTop + headerHeight + index * rowHeight
       const textY = y + 52
-      const values = columns.map((column) => column.value(row.stats))
       const plusMinus = row.plusMinus === null ? '—' : row.plusMinus > 0 ? `+${row.plusMinus}` : row.plusMinus
       return `<g data-player="${escapeXml(row.jerseyNumber)}">
         <rect x="${margin}" y="${y}" width="${tableWidth}" height="${rowHeight}" fill="${index % 2 ? '#34272f' : '#2a1f2d'}"/>
         <rect x="${margin + 18}" y="${y + 17}" width="48" height="48" rx="12" fill="#f6ca83"/>
         <text x="${margin + 42}" y="${textY}" text-anchor="middle" fill="#2a1f2d" font-family="Arial,sans-serif" font-size="23" font-weight="800">${escapeXml(row.jerseyNumber || '—')}</text>
         <text x="${margin + 82}" y="${textY}" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="700">${escapeXml(row.name)}</text>
-        ${statCells(values, '#fff', margin + playerWidth, textY)}
+        ${statCells(row.stats, margin + playerWidth, textY)}
         <text x="${width - margin - plusMinusWidth / 2}" y="${textY}" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="24" font-weight="700">${escapeXml(String(plusMinus))}</text>
       </g>`
     })

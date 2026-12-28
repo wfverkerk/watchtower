@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, type App } from 'vue'
+import { createApp, h, nextTick, type App } from 'vue'
 import UpcomingGamesPage from './UpcomingGamesPage.vue'
 import { useFavoriteTeams } from '../composables/useFavoriteTeams'
 import { useTeamScope } from '../composables/useTeamScope'
@@ -816,8 +816,8 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(document.querySelector('.server-diagnostics')).not.toBeNull())
     expect(document.querySelector('.server-diagnostics')).not.toBeNull()
     const modes = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')]
-    expect(modes.map((button) => button.textContent)).toEqual(['Favorieten', 'Test teams', 'Alle teams'])
-    expect(modes[1].getAttribute('aria-pressed')).toBe('true')
+    expect(modes.map((button) => button.textContent)).toEqual(['Test teams', 'Alle teams'])
+    expect(modes[0].getAttribute('aria-pressed')).toBe('true')
     expect(document.querySelector('.history-day')).toBeNull()
   })
 
@@ -853,8 +853,14 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
     expect(
       [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].map((button) => button.textContent),
-    ).toEqual(['Team A', 'Favorieten', 'Test teams', 'Alle teams'])
-    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Favorieten')
+    ).toEqual(['Team A', 'Test teams', 'Alle teams'])
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Team A')
+    useFavoriteTeams().setFavorites(['Team A', 'Team B'])
+    await nextTick()
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].map((button) => button.textContent),
+    ).toEqual(['Team A', 'Team B', 'Alle favorieten', 'Test teams', 'Alle teams'])
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Alle favorieten')
     const changeButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
       (button) => button.textContent === 'Favorieten wijzigen',
     )!
@@ -902,7 +908,7 @@ describe('upcoming sessions', () => {
       [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === label)!
     const selected = () =>
       [...document.querySelectorAll('.favorite-team-tile.is-favorite')].map((tile) => tile.getAttribute('aria-label'))
-    button('Favorieten').click()
+    button('Favorieten wijzigen').click()
     await vi.waitFor(() => expect(document.querySelector('.favorite-team-tile')).not.toBeNull())
     expect(document.body.textContent).not.toContain('Test A')
     expect(document.body.textContent).not.toContain('Test B')
@@ -915,7 +921,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(button('Opslaan').disabled).toBe(false))
     button('Opslaan').click()
     await vi.waitFor(() => expect(document.querySelector('.my-teams-editor')).toBeNull())
-    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Favorieten')
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Alle teams')
     expect(document.querySelector('.my-teams-change')).toBeNull()
     useFavoriteTeams().setFavorites([])
   })

@@ -18,7 +18,7 @@ import { fullTeamName, getScore } from '../domain/game'
 import { useLocale } from '../i18n/useLocale'
 import type { MatchLink } from '../services/matchEventLog'
 import { isSupabaseConfigured } from '../services/supabaseClient'
-import { groupByDay, type ScheduleGame } from '../domain/schedule'
+import { groupByDay, isTestScheduleGame, type ScheduleGame } from '../domain/schedule'
 import type { MatchSession } from '../services/sharedMatch'
 import { useFavoriteTeams } from '../composables/useFavoriteTeams'
 import { useTeamScope } from '../composables/useTeamScope'
@@ -56,25 +56,6 @@ const teams = ref<StatisticsTeam[]>([])
 const roster = ref<StatisticsPlayer[]>([])
 const history = ref<StatisticsMatch[]>([])
 const officialHistory = computed(() => history.value.filter((match) => !match.practice))
-const recentForm = computed(() =>
-  officialHistory.value
-    .slice()
-    .sort((left, right) => right.finishedAt.localeCompare(left.finishedAt))
-    .slice(0, 5)
-    .map((match) => {
-      const trackedTeam = match.game.teams.find((team) => team.zoebas) ?? match.game.teams[0]
-      const scores = getScore(match.game)
-      const trackedPoints = scores.find((item) => item.id === trackedTeam?.id)?.points ?? 0
-      const opponentPoints = scores.find((item) => item.id !== trackedTeam?.id)?.points ?? 0
-      const result: 'win' | 'draw' | 'loss' =
-        trackedPoints > opponentPoints ? 'win' : trackedPoints < opponentPoints ? 'loss' : 'draw'
-      return {
-        result,
-        code: (result === 'win' ? 'W' : result === 'draw' ? 'D' : 'L') as 'W' | 'D' | 'L',
-        label: t(`statistics.form.${result}`),
-      }
-    }),
-)
 const openedScheduleMatch = ref<{ game: ScheduleGame; session: MatchSession } | null>(null)
 const scorers = ref<MatchScorers | null>(null)
 const scorerId = ref('')
@@ -143,6 +124,37 @@ const displayedHistoryDays = computed(() => {
       }),
   )
 })
+const recentForm = computed(() => {
+  if (historyTestMode.value) {
+    return officialHistory.value
+      .slice()
+      .sort((left, right) => right.finishedAt.localeCompare(left.finishedAt))
+      .slice(0, 5)
+      .map((match) => {
+        const trackedTeam = match.game.teams.find((team) => team.zoebas) ?? match.game.teams[0]
+        const scores = getScore(match.game)
+        const trackedPoints = scores.find((item) => item.id === trackedTeam?.id)?.points ?? 0
+        const opponentPoints = scores.find((item) => item.id !== trackedTeam?.id)?.points ?? 0
+        return formResult(trackedPoints, opponentPoints)
+      })
+  }
+
+  const teamName = selectedTeam.value?.name
+  if (!teamName) return []
+  return displayedHistoryDays.value
+    .flatMap((day) => day.games)
+    .filter((game) => !isTestScheduleGame(game) && game.homeScore !== null && game.awayScore !== null)
+    .flatMap((game) => {
+      const side = scheduleSideForTeam(game, teamName)
+      if (!side) return []
+      const trackedPoints = side === 'home' ? game.homeScore! : game.awayScore!
+      const opponentPoints = side === 'home' ? game.awayScore! : game.homeScore!
+      return [{ sortKey: `${game.date}T${game.startTime}`, item: formResult(trackedPoints, opponentPoints) }]
+    })
+    .sort((left, right) => right.sortKey.localeCompare(left.sortKey))
+    .slice(0, 5)
+    .map(({ item }) => item)
+})
 const teamId = computed(() => selectedTeam.value?.id ?? '')
 const summaries = computed(() =>
   roster.value.map((player) => {
@@ -172,6 +184,41 @@ const summaries = computed(() =>
 const editableMatches = computed(() => history.value.filter((match) => match.canEdit))
 function displayPlayer(player: StatisticsPlayer) {
   return player.name || `#${player.jerseyNumber}`
+}
+
+function formResult(trackedPoints: number, opponentPoints: number) {
+  const result: 'win' | 'draw' | 'loss' =
+    trackedPoints > opponentPoints ? 'win' : trackedPoints < opponentPoints ? 'loss' : 'draw'
+  return {
+    result,
+    code: (result === 'win' ? 'W' : result === 'draw' ? 'D' : 'L') as 'W' | 'D' | 'L',
+    label: t(`statistics.form.${result}`),
+  }
+}
+
+function scheduleSideForTeam(game: ScheduleGame, teamName: string): 'home' | 'away' | null {
+  const normalizedTeam = normalizeTeamName(teamName)
+  const homeMatches = [
+    normalizeTeamName(game.homeTeam),
+    normalizeTeamName(`${game.homeClub ?? ''} ${game.homeTeam}`),
+  ].includes(normalizedTeam)
+  const awayMatches = [
+    normalizeTeamName(game.awayTeam),
+    normalizeTeamName(`${game.awayClub ?? ''} ${game.awayTeam}`),
+  ].includes(normalizedTeam)
+  const zoebas = normalizeTeamName('Zoebas')
+
+  if (homeMatches && awayMatches) {
+    if (normalizeTeamName(game.homeClub ?? '') === zoebas) return 'home'
+    if (normalizeTeamName(game.awayClub ?? '') === zoebas) return 'away'
+  }
+  if (homeMatches) return 'home'
+  if (awayMatches) return 'away'
+  return null
+}
+
+function normalizeTeamName(value: string) {
+  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 }
 
 function displayedSessionForGame(game: ScheduleGame): MatchSession | undefined {

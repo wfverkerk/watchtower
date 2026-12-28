@@ -540,7 +540,7 @@ export const enMessages = {
     loggingStarted: 'Logging started: {date}',
     matchStatisticsTitle: 'Match statistics',
     matchStatisticsPending: 'The contents of this statistics page will be added later.',
-    myTeams: 'Favorites',
+    myTeams: 'All favorites',
     allTeams: 'All teams',
     pickMyTeams: 'Choose the teams you want to follow',
     saveMyTeams: 'Save',
