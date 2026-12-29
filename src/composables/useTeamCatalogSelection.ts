@@ -90,7 +90,7 @@ export function useTeamCatalogSelection(options: {
             (player.catalogName === name ||
               player.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ||
               player.id === `${team.id}-player-${index + 1}`),
-        ) ?? profile.players[index]
+        )
       if (saved) used.add(saved.id)
       return {
         id: saved?.id ?? `${team.id}-player-${index + 1}`,
@@ -104,7 +104,7 @@ export function useTeamCatalogSelection(options: {
     })
     profile.name = team.name
     profile.catalogTeamId = team.id
-    profile.players = [...catalogPlayers, ...profile.players.filter((player) => !used.has(player.id))]
+    profile.players = catalogPlayers
     selectedCatalogTeamId.value = team.id
     catalogPlayerIds.value = catalogPlayers.map((player) => player.id)
     void jerseys.load(team, true)
@@ -176,11 +176,6 @@ export function useTeamCatalogSelection(options: {
         isOnCourt: saved?.isOnCourt ?? false,
       }
     })
-    if (legacyProfile) {
-      players.push(
-        ...legacyProfile.players.filter((player) => !usedPlayerIds.has(player.id)).map((player) => ({ ...player })),
-      )
-    }
     profile = {
       id: legacyProfile?.id ?? `zoebas-${team.id}`,
       name: team.name,
@@ -260,7 +255,6 @@ export function useTeamCatalogSelection(options: {
   function useSharedRoster() {
     const profile = currentProfile.value
     if (!profile) return
-    const sharedIds = new Set(sharedRoster.value.map((player) => player.id))
     const shared = sharedRoster.value.map((player): TeamProfilePlayer => {
       const saved = profile.players.find((item) => item.id === player.id || item.id === `home-${player.id}`)
       const number = saved?.jerseyNumber || player.jerseyNumber
@@ -273,17 +267,7 @@ export function useTeamCatalogSelection(options: {
         isOnCourt: saved?.isOnCourt ?? false,
       }
     })
-    profile.players = [
-      ...shared,
-      ...profile.players
-        .filter(
-          (player) =>
-            !sharedIds.has(player.id) && !(player.id.startsWith('home-') && sharedIds.has(player.id.slice(5))),
-        )
-        .map((player) =>
-          props.rosterProfile ? { ...player } : { ...player, isParticipating: false, isOnCourt: false },
-        ),
-    ]
+    profile.players = shared
   }
 
   return {

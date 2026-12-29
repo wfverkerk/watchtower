@@ -105,6 +105,39 @@ describe('shared team roster', () => {
     })
   })
 
+  it('removes players that are not part of the selected team catalog', async () => {
+    const profile = {
+      id: 'profile',
+      name: 'X14-1',
+      catalogTeamId: 'x14-1',
+      players: [
+        { id: 'p1', name: 'Marley', jerseyNumber: '4', isParticipating: true, isOnCourt: false },
+        { id: 'old-p2', name: 'Other club player', jerseyNumber: '5', isParticipating: true, isOnCourt: false },
+      ],
+    }
+    app = createApp({
+      render: () =>
+        h(TeamSetupDialog, {
+          profiles: [profile],
+          selectedProfileIds: ['profile', 'away'],
+          catalogTeams: [{ id: 'x14-1', name: 'X14-1', sourceTeamId: 'source', playerNames: ['Marley'] }],
+          catalogLoading: false,
+          catalogError: '',
+          canCancel: true,
+          error: '',
+          rosterProfile: profile,
+          home: true,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => {
+      const names = [...document.querySelectorAll<HTMLInputElement>('input[aria-label="Naam speler"]')]
+        .map((input) => input.value)
+      expect(names).toEqual(['Marley'])
+    })
+  })
+
   it('uses a stable player ID but never inserts the private name into the match setup', async () => {
     const profile = {
       id: 'profile',
@@ -143,6 +176,9 @@ describe('shared team roster', () => {
         name: 'Speler 12',
         statisticsPrivate: true,
       }),
+    )
+    expect(loadTeamSetupDraft()?.profiles[0].players).not.toContainEqual(
+      expect.objectContaining({ name: 'Public' }),
     )
   })
 
