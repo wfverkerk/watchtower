@@ -41,6 +41,17 @@ afterAll(async () => {
   await db.close()
 })
 
+describe('database migration versioning', () => {
+  it('uses a unique version for every migration', async () => {
+    const versions = (await readdir('supabase/migrations'))
+      .filter((name) => name.endsWith('.sql'))
+      .map((name) => name.match(/^(\d+)_/)?.[1])
+
+    expect(versions.every(Boolean)).toBe(true)
+    expect(new Set(versions).size).toBe(versions.length)
+  })
+})
+
 describe('statistics database authorization', () => {
   it('records and summarizes anonymous product usage without raw app data', async () => {
     await asUser(viewer)
