@@ -826,7 +826,9 @@ function selectComponent(name: string) {
 
 <template>
   <div class="min-h-screen bg-page font-sans text-ink">
-    <header class="flex h-[72px] items-center justify-between border-b border-line bg-panel px-7">
+    <header
+      class="flex min-h-[72px] items-center justify-between gap-4 border-b border-line bg-panel px-7 max-[760px]:flex-wrap max-[760px]:px-4 max-[760px]:py-3"
+    >
       <div class="flex items-center gap-3">
         <span class="grid size-9 place-items-center rounded-[10px] bg-orange font-display text-sm font-bold text-white"
           >W</span
@@ -836,22 +838,30 @@ function selectComponent(name: string) {
           <p class="m-0 text-[11px] text-muted">Ontwikkelomgeving · {{ componentItems.length }} componenten</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <nav class="flex items-center gap-2 max-[760px]:w-full" aria-label="Ontwikkelnavigatie">
         <a
-          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page"
+          class="rounded-md border border-orange bg-[color-mix(in_srgb,var(--orange)_14%,var(--panel))] px-3 py-2 text-xs font-bold text-[#ffad86] no-underline max-[760px]:flex-1 max-[760px]:text-center"
+          href="./dev"
+          aria-current="page"
+          >Componenten</a
+        >
+        <a
+          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page max-[760px]:flex-1 max-[760px]:text-center"
           href="./style"
           >Stijlgids</a
         >
         <a
-          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page"
+          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page max-[760px]:flex-1 max-[760px]:text-center"
           href="./"
           >Naar de app</a
         >
-      </div>
+      </nav>
     </header>
 
-    <div class="grid min-h-[calc(100vh-72px)] grid-cols-[260px_minmax(0,1fr)]">
-      <aside class="h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4">
+    <div class="grid min-h-[calc(100vh-72px)] grid-cols-[280px_minmax(0,1fr)] max-[900px]:block">
+      <aside
+        class="sticky top-0 h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4 max-[900px]:static max-[900px]:h-auto max-[900px]:max-h-[310px] max-[900px]:overflow-y-auto max-[900px]:border-r-0 max-[900px]:border-b"
+      >
         <label class="relative block">
           <span class="sr-only">Zoek component</span>
           <input
@@ -861,7 +871,10 @@ function selectComponent(name: string) {
             placeholder="Zoek een component…"
           />
         </label>
-        <nav class="mt-5" aria-label="Componentcatalogus">
+        <nav
+          class="mt-5 max-[900px]:grid max-[900px]:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] max-[900px]:gap-x-4"
+          aria-label="Componentcatalogus"
+        >
           <section v-for="group in groups" :key="group.name" class="mb-5">
             <div class="mb-2 px-2">
               <h2 class="m-0 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">{{ group.name }}</h2>
@@ -885,20 +898,20 @@ function selectComponent(name: string) {
         </nav>
       </aside>
 
-      <main class="min-w-0 p-7">
+      <main class="min-w-0 p-7 max-[900px]:p-4">
         <section class="mx-auto max-w-[1260px]">
-          <div class="flex items-start justify-between gap-6">
+          <div class="flex items-start justify-between gap-6 max-[1100px]:flex-col">
             <div>
               <p class="eyebrow">Component preview</p>
-              <h1 class="m-0 font-display text-[30px]">{{ selected.name }}</h1>
-              <div class="mt-1 flex items-center gap-2">
+              <h1 class="m-0 font-display text-[30px] break-all">{{ selected.name }}</h1>
+              <div class="mt-1 flex flex-wrap items-center gap-2">
                 <span class="rounded bg-panel px-2 py-0.5 text-[10px] font-bold text-muted">{{ selected.group }}</span>
-                <code class="text-[11px] text-muted">{{ selected.path }}</code>
+                <code class="text-[11px] break-all text-muted">{{ selected.path }}</code>
               </div>
             </div>
-            <div class="rounded-lg border border-line bg-panel px-4 py-3">
+            <div class="max-w-full rounded-lg border border-line bg-panel px-4 py-3 max-[1100px]:w-full">
               <p class="mb-2 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Zichtbaar op</p>
-              <div class="flex max-w-[520px] flex-wrap justify-end gap-1.5">
+              <div class="flex max-w-[520px] flex-wrap justify-end gap-1.5 max-[1100px]:justify-start">
                 <span
                   v-for="page in usedOnPages"
                   :key="page"
@@ -934,9 +947,11 @@ function selectComponent(name: string) {
               <span class="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Live preview</span>
               <span class="text-[10px] text-muted">{{ activeScene.label }}</span>
             </div>
-            <div class="relative min-h-[440px] overflow-auto p-10 [transform:translateZ(0)]">
+            <div
+              class="relative grid min-h-[440px] place-items-center overflow-auto p-10 [transform:translateZ(0)] max-[700px]:min-h-[360px] max-[700px]:p-4"
+            >
               <div
-                class="relative mx-auto min-h-[360px] max-w-[920px] rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)] [&.scoring-live]:min-h-0 [&.scoring-live]:w-[768px] [&.scoring-live]:max-w-none [&.scoring-live]:rounded-none [&.scoring-live]:bg-page [&.scoring-live]:p-0 [&.scoring-live]:shadow-none [&.scoring-live.dev-action-preview]:w-[738px] [&_.team-setup-dialog]:max-h-[620px] [&_.thanks-overlay]:absolute [&_.thanks-overlay]:min-h-[360px] [&_[class*='backdrop']]:absolute [&_[class*='backdrop']]:min-h-[360px] [&_[class*='backdrop']]:p-[18px]"
+                class="relative mx-auto grid min-h-[300px] w-full max-w-[920px] place-items-center rounded-xl bg-page p-7 shadow-[0_8px_32px_rgba(0,0,0,0.08)] max-[700px]:min-h-[260px] max-[700px]:p-4 [&.scoring-live]:min-h-0 [&.scoring-live]:w-[768px] [&.scoring-live]:max-w-none [&.scoring-live]:rounded-none [&.scoring-live]:bg-page [&.scoring-live]:p-0 [&.scoring-live]:shadow-none [&.scoring-live.dev-action-preview]:w-[738px] [&_.team-setup-dialog]:max-h-[620px] [&_.thanks-overlay]:absolute [&_.thanks-overlay]:min-h-[300px] [&_[class*='backdrop']]:absolute [&_[class*='backdrop']]:min-h-[300px] [&_[class*='backdrop']]:p-[18px]"
                 :class="{ 'app-shell scoring-live': scoringPreview, 'dev-action-preview': narrowScoringPreview }"
               >
                 <p
@@ -956,7 +971,9 @@ function selectComponent(name: string) {
             </div>
           </section>
 
-          <div class="mt-5 flex items-center justify-between gap-4 rounded-xl border border-line bg-panel px-4 py-3">
+          <div
+            class="mt-5 flex items-center justify-between gap-4 rounded-xl border border-line bg-panel px-4 py-3 max-[700px]:items-start max-[700px]:flex-col"
+          >
             <div>
               <p class="m-0 text-xs font-bold">Toegestaan voor deze preview</p>
               <p class="mt-1 mb-0 text-[11px] text-muted">

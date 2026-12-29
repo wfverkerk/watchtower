@@ -331,7 +331,7 @@ async function copy(value: string) {
 <template>
   <div class="min-h-screen bg-page font-sans text-ink">
     <header
-      class="flex h-[72px] items-center justify-between border-b border-line bg-panel px-7 max-[900px]:h-auto max-[900px]:min-h-[72px] max-[900px]:flex-wrap max-[900px]:gap-3 max-[900px]:py-3.5"
+      class="flex min-h-[72px] items-center justify-between gap-4 border-b border-line bg-panel px-7 max-[900px]:flex-wrap max-[900px]:gap-3 max-[900px]:px-4 max-[900px]:py-3.5"
     >
       <div class="flex items-center gap-3">
         <span class="grid size-9 place-items-center rounded-[10px] bg-orange font-display text-sm font-bold text-white"
@@ -342,23 +342,29 @@ async function copy(value: string) {
           <p class="m-0 text-[11px] text-muted">Visuele taal · {{ sources.length }} bronbestanden</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <nav class="flex items-center gap-2 max-[760px]:w-full" aria-label="Ontwikkelnavigatie">
         <a
-          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page"
+          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page max-[760px]:flex-1 max-[760px]:text-center"
           href="./dev"
           >Componenten</a
         >
         <a
-          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page"
+          class="rounded-md border border-orange bg-[color-mix(in_srgb,var(--orange)_14%,var(--panel))] px-3 py-2 text-xs font-bold text-[#ffad86] no-underline max-[760px]:flex-1 max-[760px]:text-center"
+          href="./style"
+          aria-current="page"
+          >Stijlgids</a
+        >
+        <a
+          class="rounded-md border border-line px-3 py-2 text-xs font-bold text-ink no-underline hover:bg-page max-[760px]:flex-1 max-[760px]:text-center"
           href="./"
           >Naar de app</a
         >
-      </div>
+      </nav>
     </header>
 
     <div class="grid min-h-[calc(100vh-72px)] grid-cols-[260px_minmax(0,1fr)] max-[900px]:block">
       <aside
-        class="sticky top-0 h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4 max-[900px]:static max-[900px]:flex max-[900px]:h-auto max-[900px]:gap-1.5 max-[900px]:overflow-x-auto max-[900px]:border-r-0 max-[900px]:border-b"
+        class="sticky top-0 h-[calc(100vh-72px)] overflow-y-auto border-r border-line bg-panel p-4 max-[900px]:static max-[900px]:flex max-[900px]:h-auto max-[900px]:gap-1.5 max-[900px]:overflow-x-auto max-[900px]:border-r-0 max-[900px]:border-b max-[900px]:p-3"
       >
         <p class="px-2 pt-1 text-[10px] font-bold tracking-[0.12em] text-muted uppercase max-[900px]:hidden">
           Ontwerpsysteem
@@ -387,10 +393,12 @@ async function copy(value: string) {
       <main class="min-w-0 px-7 py-8 max-[900px]:px-4 max-[900px]:py-6">
         <div class="mx-auto max-w-[1260px]">
           <section id="overzicht" class="scroll-mt-6">
-            <div class="flex items-end justify-between gap-6">
+            <div class="flex items-end justify-between gap-6 max-[700px]:items-start max-[700px]:flex-col">
               <div>
                 <p class="eyebrow">Watchtower design language</p>
-                <h1 class="m-0 font-display text-[34px] tracking-[-1.2px]">Helder tijdens de wedstrijd.</h1>
+                <h1 class="m-0 font-display text-[34px] tracking-[-1.2px] text-balance max-[700px]:text-[30px]">
+                  Helder tijdens de wedstrijd.
+                </h1>
                 <p class="mt-3 mb-0 max-w-[720px] text-sm leading-6 text-muted">
                   Een compacte, sportieve stijl met krachtige contrasten, warme accenten en direct leesbare cijfers. De
                   interface blijft rustig op mobiel en schaalbaar naar het scorebord op tablet.
@@ -629,25 +637,33 @@ async function copy(value: string) {
             </div>
 
             <div class="mt-5 rounded-xl border border-line bg-panel p-6">
-              <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4">
+              <div
+                class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4 max-[600px]:grid-cols-1 max-[600px]:gap-2"
+              >
                 <code class="text-[10px] text-muted">Display / 34 px</code>
                 <p class="m-0 font-['Space_Grotesk',sans-serif] text-[34px] font-bold tracking-[-1.2px]">
                   Wedstrijdstatistieken
                 </p>
               </div>
-              <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4">
+              <div
+                class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4 max-[600px]:grid-cols-1 max-[600px]:gap-2"
+              >
                 <code class="text-[10px] text-muted">Heading / 25 px</code>
                 <h3 class="m-0 font-['Space_Grotesk',sans-serif] text-[25px] font-bold tracking-[-0.7px]">
                   Zoebas X12-1
                 </h3>
               </div>
-              <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4">
+              <div
+                class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 border-b border-line py-4 max-[600px]:grid-cols-1 max-[600px]:gap-2"
+              >
                 <code class="text-[10px] text-muted">Body / 13 px</code>
                 <p class="m-0 text-[13px] leading-5 text-muted">
                   Heldere informatie ondersteunt snelle keuzes tijdens de wedstrijd, zonder de interface te belasten.
                 </p>
               </div>
-              <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 pt-4">
+              <div
+                class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 pt-4 max-[600px]:grid-cols-1 max-[600px]:gap-2"
+              >
                 <code class="text-[10px] text-muted">Label / 10 px</code>
                 <p class="m-0 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">Aankomende wedstrijden</p>
               </div>
