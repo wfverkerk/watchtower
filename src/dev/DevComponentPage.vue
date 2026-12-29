@@ -646,6 +646,8 @@ const scenes: Record<string, PreviewScene[]> = {
     { label: 'Standaard', props: { variant: 'default', primary: 'REB', caption: 'Rebound' } },
     { label: 'Score', props: { variant: 'scoring', primary: '+3', caption: 'Driepunter' } },
     { label: 'Gemist', props: { variant: 'missed', primary: '3', caption: 'Gemist' } },
+    { label: 'Incident', props: { variant: 'incident', primary: 'FOUL', caption: 'Overtreding' } },
+    { label: 'Assist', props: { variant: 'assist', primary: 'AST', caption: 'Assist' } },
     { label: 'Tegenstander', props: { variant: 'opponent', primary: '+2', caption: 'Uit-team' } },
   ],
   GameControls: [
