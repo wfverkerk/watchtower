@@ -649,7 +649,7 @@ async function copy(value: string) {
               </div>
               <div class="grid grid-cols-[150px_minmax(0,1fr)] items-baseline gap-4 pt-4">
                 <code class="text-[10px] text-muted">Label / 10 px</code>
-                <p class="m-0 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">Aankomende wedstrijden</p>
+                <p class="m-0 text-[10px] font-bold tracking-[0.12em] text-muted uppercase">Programma</p>
               </div>
             </div>
           </section>

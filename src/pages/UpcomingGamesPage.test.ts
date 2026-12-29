@@ -1,13 +1,23 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, type App } from 'vue'
+import { createApp, h, nextTick, type App } from 'vue'
 import UpcomingGamesPage from './UpcomingGamesPage.vue'
 import { useFavoriteTeams } from '../composables/useFavoriteTeams'
+import { useTeamScope } from '../composables/useTeamScope'
 import { joinMatchSession, listMatchSessions, openScheduleSession, transferMatchScorer } from '../services/sharedMatch'
 import { loadMatchScorers } from '../services/statistics'
 import { loadSchedule } from '../services/zoebasSchedule'
 import { scheduleTabStorageKey, saveScheduleTab } from '../services/scheduleTab'
+import { loadMatchLocationPolicy, requestMatchLocation } from '../services/matchLocation'
 
+vi.mock('../services/matchLocation', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../services/matchLocation')>()
+  return {
+    ...original,
+    loadMatchLocationPolicy: vi.fn(async () => ({ enabled: true, maxDistanceMetres: 100 })),
+    requestMatchLocation: vi.fn(async () => ({ latitude: 52.1, longitude: 4.3 })),
+  }
+})
 vi.mock('../services/sharedMatch', () => ({
   listMatchSessions: vi.fn(async () => [
     {
@@ -58,11 +68,12 @@ afterEach(() => {
   document.body.replaceChildren()
   window.history.replaceState({}, '', '/')
   window.localStorage.removeItem(scheduleTabStorageKey)
+  useTeamScope().selectScope('all')
   vi.restoreAllMocks()
 })
 
 describe('upcoming sessions', () => {
-  it('shows only history content in the history view', async () => {
+  it('keeps completed games on the statistics page', async () => {
     app = createApp({
       render: () =>
         h(UpcomingGamesPage, {
@@ -70,14 +81,15 @@ describe('upcoming sessions', () => {
           hasCurrentGame: false,
           currentMatchId: null,
           displayName: 'Scorer',
-          view: 'history',
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Historie'))
-    expect(document.body.textContent).not.toContain('Aankomende wedstrijden')
-    expect(document.body.querySelector('.practice-open-game')).toBeNull()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Programma'))
+    const header = document.querySelector('.schedule-toolbar-title')!
+    expect(header.querySelector('h1')?.textContent).toBe('Wedstrijden')
+    expect(header.querySelector('.schedule-filter')).not.toBeNull()
+    expect(document.body.textContent).not.toContain('Historie')
   })
 
   it('shows the database connection indicator on the profile button', () => {
@@ -399,7 +411,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() =>
       expect(join).toHaveBeenCalledWith('match', 'away', expect.objectContaining({ id: 'game-a' })),
     )
-    expect(transferMatchScorer).toHaveBeenCalledWith('match')
+    expect(transferMatchScorer).toHaveBeenCalledWith('match', { latitude: 52.1, longitude: 4.3 })
   })
 
   it('automatically records the Zoebas side when Zoebas plays away', async () => {
@@ -529,6 +541,70 @@ describe('upcoming sessions', () => {
     expect(join).not.toHaveBeenCalled()
   })
 
+  it('does not make someone the scorer when location access is denied', async () => {
+    vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null))
+    vi.mocked(requestMatchLocation).mockRejectedValueOnce(
+      new (await import('../services/matchLocation')).MatchLocationError('denied'),
+    )
+    const join = vi.fn()
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+          onJoin: join,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.role-options')).not.toBeNull())
+    document.querySelectorAll<HTMLButtonElement>('.role-option')[0].click()
+    await vi.waitFor(() => expect(document.querySelector('.join-side-picker')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.join-side-option')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.disabled).toBe(false),
+    )
+    document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain('geweigerd'))
+    expect(transferMatchScorer).not.toHaveBeenCalled()
+    expect(join).not.toHaveBeenCalled()
+  })
+
+  it('does not request a browser location when the admin restriction is disabled', async () => {
+    vi.mocked(loadMatchScorers).mockResolvedValueOnce(scorerInfo(null))
+    vi.mocked(loadMatchLocationPolicy)
+      .mockResolvedValueOnce({ enabled: false, maxDistanceMetres: 250 })
+      .mockResolvedValueOnce({ enabled: false, maxDistanceMetres: 250 })
+    const join = vi.fn()
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+          onJoin: join,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(document.querySelector('.schedule-game')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.schedule-open-trigger')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.role-options')).not.toBeNull())
+    document.querySelectorAll<HTMLButtonElement>('.role-option')[0].click()
+    await vi.waitFor(() => expect(document.querySelector('.join-side-picker')).not.toBeNull())
+    document.querySelector<HTMLButtonElement>('.join-side-option')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.disabled).toBe(false),
+    )
+    document.querySelector<HTMLButtonElement>('.join-side-picker .match-sync-primary')!.click()
+    await vi.waitFor(() => expect(join).toHaveBeenCalled())
+    expect(requestMatchLocation).not.toHaveBeenCalled()
+    expect(transferMatchScorer).toHaveBeenCalledWith('match', undefined)
+  })
+
   it('lets you watch a game nobody has started yet: the session opens without a scorer', async () => {
     const now = new Date()
     const pad = (value: number) => String(value).padStart(2, '0')
@@ -617,7 +693,7 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() =>
       expect(join).toHaveBeenCalledWith('new-match', 'home', expect.objectContaining({ id: 'game-b' })),
     )
-    expect(transferMatchScorer).toHaveBeenCalledWith('new-match')
+    expect(transferMatchScorer).toHaveBeenCalledWith('new-match', { latitude: 52.1, longitude: 4.3 })
     expect(openScheduleSession).toHaveBeenCalledWith(
       'game-b',
       expect.objectContaining({
@@ -661,7 +737,7 @@ describe('upcoming sessions', () => {
     expect(document.querySelectorAll('.schedule-position')).toHaveLength(1)
   })
 
-  it('groups history per day with the first two sections expanded and labels games with statistics', async () => {
+  it('leaves completed games off the upcoming schedule', async () => {
     const result = (id: string, date: string, hasStats: boolean) => ({
       id,
       kind: 'result' as const,
@@ -691,67 +767,12 @@ describe('upcoming sessions', () => {
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
-    await vi.waitFor(() => expect(document.querySelectorAll('details.history-day')).toHaveLength(2))
-    const days = [...document.querySelectorAll<HTMLDetailsElement>('details.history-day')]
-    expect(days.map((day) => day.open)).toEqual([true, true])
-    expect(days[0].querySelectorAll('article')).toHaveLength(2)
-    expect(document.querySelectorAll('.stats-label.has-stats')).toHaveLength(1)
-    expect(document.querySelectorAll('.stats-label.no-stats')).toHaveLength(2)
+    await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
+    expect(document.querySelector('.history-day')).toBeNull()
+    expect(document.querySelector('.stats-label')).toBeNull()
   })
 
-  it('opens the Watchtower version from a historical FOYS game', async () => {
-    const result = {
-      id: 'r1',
-      kind: 'result' as const,
-      date: '2026-11-10',
-      startTime: '18:00',
-      homeTeam: 'Team A',
-      awayTeam: 'Team B',
-      homeScore: 60,
-      awayScore: 55,
-      status: 'Finished',
-      venue: '',
-      hasStats: true,
-    }
-    const session = {
-      id: 'watchtower-match',
-      scheduleId: 'r1',
-      startsAt: '2026-11-10T17:00:00.000Z',
-      loggingStartedAt: '2026-11-10T17:43:12.000Z',
-      teams: [
-        { id: 'home', name: 'Team A', color: '#000' },
-        { id: 'away', name: 'Team B', color: '#fff' },
-      ],
-      status: 'final' as const,
-      closed: true,
-      canClose: false,
-      canReview: false,
-      homeScore: 58,
-      awayScore: 57,
-    }
-    vi.mocked(listMatchSessions).mockResolvedValueOnce([session])
-    vi.mocked(loadSchedule).mockResolvedValueOnce([result])
-    const statistics = vi.fn()
-    app = createApp({
-      render: () =>
-        h(UpcomingGamesPage, {
-          configured: true,
-          hasCurrentGame: false,
-          currentMatchId: null,
-          displayName: 'Scorer',
-          onStatistics: statistics,
-        }),
-    })
-    app.mount(document.body.appendChild(document.createElement('div')))
-    await vi.waitFor(() => expect(document.querySelector('.stats-label.has-stats')).not.toBeNull())
-    const watchtowerButton = document.querySelector<HTMLButtonElement>('.stats-label.has-stats')!
-    expect(watchtowerButton.textContent).toBe('Watchtower-versie bekijken')
-    expect(document.querySelector('.schedule-time')?.getAttribute('title')).toContain('Loggen gestart:')
-    watchtowerButton.click()
-    expect(statistics).toHaveBeenCalledWith(result, session)
-  })
-
-  it('puts completed report data in the separate test games mode', async () => {
+  it('keeps completed report data off the upcoming schedule in test games mode', async () => {
     window.history.replaceState({}, '', '/?serverScenario=completed-report')
     const testGame = {
       id: 'scenario-game',
@@ -781,7 +802,6 @@ describe('upcoming sessions', () => {
     }
     vi.mocked(listMatchSessions).mockResolvedValueOnce([session])
     vi.mocked(loadSchedule).mockResolvedValueOnce([testGame, regularGame])
-    const statistics = vi.fn()
     app = createApp({
       render: () =>
         h(UpcomingGamesPage, {
@@ -789,23 +809,21 @@ describe('upcoming sessions', () => {
           hasCurrentGame: false,
           currentMatchId: null,
           displayName: 'Scorer',
-          onStatistics: statistics,
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    await vi.waitFor(() => expect(document.querySelector('.history-day .stats-label.has-stats')).not.toBeNull())
+    await vi.waitFor(() => expect(document.querySelector('.server-diagnostics')).not.toBeNull())
     expect(document.querySelector('.server-diagnostics')).not.toBeNull()
     const modes = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')]
-    expect(modes.map((button) => button.textContent)).toEqual(['Mijn teams', 'Alle teams', 'Testwedstrijden'])
-    expect(modes[2].getAttribute('aria-pressed')).toBe('true')
-    expect(document.querySelectorAll('.history-day article')).toHaveLength(2)
-    document.querySelector<HTMLButtonElement>('.history-day .stats-label.has-stats')!.click()
-    expect(statistics).toHaveBeenCalledWith(testGame, session)
+    expect(modes.map((button) => button.textContent)).toEqual(['Test teams', 'Alle teams'])
+    expect(modes[0].getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('.history-day')).toBeNull()
   })
 
-  it('filters on my teams when favorites exist and reopens the team editor from the bottom button', async () => {
+  it('filters on favorites and reopens the team editor from the header menu', async () => {
     useFavoriteTeams().setFavorites(['Team A'])
+    useTeamScope().selectScope('mine')
     const result = (id: string, homeTeam: string, awayTeam: string) => ({
       id,
       kind: 'result' as const,
@@ -832,15 +850,62 @@ describe('upcoming sessions', () => {
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
-    await vi.waitFor(() => expect(document.querySelectorAll('details.history-day article')).toHaveLength(1))
-    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Mijn teams')
+    await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].map((button) => button.textContent),
+    ).toEqual(['Team A', 'Test teams', 'Alle teams'])
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Team A')
+    useFavoriteTeams().setFavorites(['Team A', 'Team B'])
+    await nextTick()
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].map((button) => button.textContent),
+    ).toEqual(['Team A', 'Team B', 'Alle favorieten', 'Test teams', 'Alle teams'])
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Alle favorieten')
     const changeButton = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
-      (button) => button.textContent === 'Mijn teams wijzigen',
+      (button) => button.textContent === 'Favorieten wijzigen',
     )!
     changeButton.click()
     await vi.waitFor(() => expect(document.querySelector('.my-teams-editor')).not.toBeNull())
-    expect(document.querySelector('.history-day')).toBeNull()
+    expect(document.querySelector('.my-teams-editor')).not.toBeNull()
+    expect(document.querySelector('.my-teams-change')).toBeNull()
     useFavoriteTeams().setFavorites([])
+  })
+
+  it('keeps a single team schedule expanded but collapses all teams', async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000)
+    const pad = (value: number) => String(value).padStart(2, '0')
+    useFavoriteTeams().setFavorites(['Team A'])
+    useTeamScope().selectScope('team:Team A')
+    vi.mocked(loadSchedule).mockResolvedValueOnce([
+      {
+        id: 'future',
+        kind: 'program',
+        date: `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`,
+        startTime: '18:00',
+        homeTeam: 'Team A',
+        awayTeam: 'Team B',
+        homeScore: null,
+        awayScore: null,
+        status: '',
+        venue: '',
+      },
+    ])
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    await vi.waitFor(() => expect(document.querySelector('.history-day')).not.toBeNull())
+    expect(document.querySelector('.history-day')?.tagName).toBe('DIV')
+
+    useTeamScope().selectScope('all')
+    await vi.waitFor(() => expect(document.querySelector('.history-day')?.tagName).toBe('DETAILS'))
   })
 
   it('selects all teams except test teams and only saves once at least one team is chosen', async () => {
@@ -880,7 +945,7 @@ describe('upcoming sessions', () => {
       [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === label)!
     const selected = () =>
       [...document.querySelectorAll('.favorite-team-tile.is-favorite')].map((tile) => tile.getAttribute('aria-label'))
-    button('Mijn teams').click()
+    button('Favorieten wijzigen').click()
     await vi.waitFor(() => expect(document.querySelector('.favorite-team-tile')).not.toBeNull())
     expect(document.body.textContent).not.toContain('Test A')
     expect(document.body.textContent).not.toContain('Test B')
@@ -893,22 +958,67 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(button('Opslaan').disabled).toBe(false))
     button('Opslaan').click()
     await vi.waitFor(() => expect(document.querySelector('.my-teams-editor')).toBeNull())
-    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Mijn teams')
-    expect(document.body.textContent).toContain('Mijn teams wijzigen')
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('V12-1')
+    expect(document.querySelector('.my-teams-change')).toBeNull()
+    useFavoriteTeams().setFavorites([])
+  })
+
+  it('selects all favorites after saving multiple teams', async () => {
+    useFavoriteTeams().setFavorites([])
+    const game = (id: string, homeTeam: string, awayTeam: string) => ({
+      id,
+      kind: 'result' as const,
+      date: '2026-11-08',
+      startTime: '18:00',
+      homeTeam,
+      awayTeam,
+      homeClub: 'Zoebas',
+      awayClub: 'Other',
+      homeScore: 60,
+      awayScore: 55,
+      status: 'Finished',
+      venue: '',
+      hasStats: false,
+    })
+    vi.mocked(loadSchedule).mockResolvedValueOnce([game('m1', 'V12-1', 'Team X'), game('m2', 'V14-1', 'Team Y')])
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+          onJoin: vi.fn(),
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
+
+    const button = (label: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === label)!
+    button('Favorieten wijzigen').click()
+    await vi.waitFor(() => expect(document.querySelector('.favorite-team-tile')).not.toBeNull())
+    button('Selecteer alles').click()
+    await vi.waitFor(() => expect(button('Opslaan').disabled).toBe(false))
+    button('Opslaan').click()
+
+    await vi.waitFor(() => expect(document.querySelector('.my-teams-editor')).toBeNull())
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Alle favorieten')
     useFavoriteTeams().setFavorites([])
   })
 
   it('shows Globetrotters and Generals only in test games mode', async () => {
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
     const result = (id: string, homeTeam: string, awayTeam: string) => ({
       id,
-      kind: 'result' as const,
-      date: '2026-11-10',
+      kind: 'program' as const,
+      date: tomorrow,
       startTime: '18:00',
       homeTeam,
       awayTeam,
-      homeScore: 60,
-      awayScore: 55,
-      status: 'Finished',
+      homeScore: null,
+      awayScore: null,
+      status: '',
       venue: '',
       hasStats: false,
     })
@@ -927,31 +1037,30 @@ describe('upcoming sessions', () => {
     })
     app.mount(document.body.appendChild(document.createElement('div')))
 
-    await vi.waitFor(() => expect(document.querySelectorAll('.history-day article')).toHaveLength(1))
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Team A'))
     expect(document.body.textContent).not.toContain('Harlem Globetrotters')
     const testButton = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].find(
-      (button) => button.textContent === 'Testwedstrijden',
+      (button) => button.textContent === 'Test teams',
     )!
     testButton.click()
     await vi.waitFor(() => expect(document.body.textContent).toContain('Harlem Globetrotters'))
-    expect(document.querySelectorAll('.history-day article')).toHaveLength(2)
-    expect(document.querySelectorAll('.history-day .stats-label.has-stats')).toHaveLength(1)
     expect(document.body.textContent).not.toContain('Team A')
   })
 
   it('restores the last selected schedule tab', async () => {
     saveScheduleTab('test')
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
     vi.mocked(loadSchedule).mockResolvedValueOnce([
       {
         id: 'foys-game',
-        kind: 'result',
-        date: '2026-11-10',
+        kind: 'program',
+        date: tomorrow,
         startTime: '18:00',
         homeTeam: 'Harlem Globetrotters',
         awayTeam: 'Washington Generals',
-        homeScore: 60,
-        awayScore: 55,
-        status: 'Finished',
+        homeScore: null,
+        awayScore: null,
+        status: '',
         venue: '',
       },
     ])
@@ -968,7 +1077,7 @@ describe('upcoming sessions', () => {
 
     await vi.waitFor(() => expect(document.body.textContent).toContain('Harlem Globetrotters'))
     const selected = document.querySelector<HTMLButtonElement>('.landing-toggle [aria-pressed="true"]')
-    expect(selected?.textContent).toBe('Testwedstrijden')
+    expect(selected?.textContent).toBe('Test teams')
   })
 
   it('offers the practice game under the empty overview', async () => {
@@ -988,7 +1097,7 @@ describe('upcoming sessions', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
     await vi.waitFor(() => expect(document.body.textContent).toContain('Er zijn geen officiële wedstrijden vandaag.'))
     const testButton = [...document.querySelectorAll<HTMLButtonElement>('.schedule-filter-option')].find(
-      (button) => button.textContent === 'Testwedstrijden',
+      (button) => button.textContent === 'Test teams',
     )!
     testButton.click()
     await vi.waitFor(() => expect(document.querySelector('.server-diagnostics')).not.toBeNull())

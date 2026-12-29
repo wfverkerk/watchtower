@@ -71,15 +71,9 @@ function chooseColor(teamId: string, color: string) {
           ></span>
           <span
             v-if="clubLabel"
-            class="team-club team-club-pretty break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75"
+            class="team-club break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75"
             :title="props.team.club ?? clubLabel"
             >{{ clubLabel }}</span
-          >
-          <span
-            v-if="clubName"
-            class="team-club team-club-full break-anywhere text-center text-[var(--team-club-size)] leading-[1.2] font-bold opacity-75"
-            :title="clubName"
-            >{{ clubName }}</span
           >
         </div>
         <div v-if="teamLabel || fouls >= 5" class="team-name-row flex max-w-full items-center gap-1.5">

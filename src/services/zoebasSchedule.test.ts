@@ -36,6 +36,7 @@ describe('live FOYS schedule merge', () => {
               status: 'Live',
               homeScore: 28,
               awayScore: 24,
+              address: { latitude: 52.1, longitude: 4.3 },
             },
           ],
         },
@@ -47,6 +48,8 @@ describe('live FOYS schedule merge', () => {
       homeScore: 28,
       awayScore: 24,
       status: 'Live',
+      latitude: 52.1,
+      longitude: 4.3,
     })
   })
 
@@ -63,6 +66,7 @@ describe('live FOYS schedule merge', () => {
             awayTeamName: 'M18-2',
             status: 'Planned',
             accommodationName: 'De Crosser',
+            address: { latitude: 52.2, longitude: 4.4 },
           },
           {
             id: 44,
@@ -82,6 +86,8 @@ describe('live FOYS schedule merge', () => {
       kind: 'program',
       date: '2026-12-06',
       venue: 'De Crosser',
+      latitude: 52.2,
+      longitude: 4.4,
     })
   })
 

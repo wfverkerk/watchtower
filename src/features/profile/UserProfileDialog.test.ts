@@ -17,7 +17,6 @@ describe('profile settings', () => {
       render: () =>
         h(UserProfileDialog, {
           profile: profile.value,
-          teams: [],
           error: '',
           connection: 'online',
           connectionLabel: 'Verbonden met de online database',
@@ -25,7 +24,9 @@ describe('profile settings', () => {
     })
     app.mount(document.body.appendChild(document.createElement('div')))
     expect(document.querySelector('.profile-build-id')).toBeNull()
-    profile.value = { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false }
+    expect(document.querySelectorAll<HTMLInputElement>('input[type="text"]')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('Omschrijving')
+    profile.value = { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false }
     await nextTick()
     expect(document.querySelector('.profile-build-id')?.textContent).toBe(`Build: ${__BUILD_ID__}`)
     expect(document.querySelector('input[name="profile-theme"]')).toBeNull()
@@ -36,8 +37,7 @@ describe('profile settings', () => {
     app = createApp({
       render: () =>
         h(UserProfileDialog, {
-          profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-          teams: [],
+          profile: { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false },
           error: '',
           connection: 'online',
           connectionLabel: 'Verbonden met de online database',
@@ -57,12 +57,36 @@ describe('profile settings', () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ expertMode: true }))
   })
 
+  it('uses the server default during onboarding without overwriting a user choice', async () => {
+    const defaultExpertMode = ref(false)
+    app = createApp({
+      render: () =>
+        h(UserProfileDialog, {
+          profile: null,
+          defaultExpertMode: defaultExpertMode.value,
+          error: '',
+          connection: 'online',
+          connectionLabel: 'Verbonden',
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    defaultExpertMode.value = true
+    await nextTick()
+    const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="profile-expert-mode"]')]
+    expect(radios[1].checked).toBe(true)
+
+    radios[0].click()
+    defaultExpertMode.value = false
+    await nextTick()
+    expect(radios[0].checked).toBe(true)
+  })
+
   it('shows the full database connection status in profile settings', () => {
     app = createApp({
       render: () =>
         h(UserProfileDialog, {
-          profile: { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false },
-          teams: [],
+          profile: { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false },
           error: '',
           connection: 'offline',
           connectionLabel: 'Geen verbinding met de online database',

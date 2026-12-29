@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import ScoringWorkspace from './features/match/ScoringWorkspace.vue'
 import TeamSetupDialog from './features/team-setup/TeamSetupDialog.vue'
 import UserProfileDialog from './features/profile/UserProfileDialog.vue'
+import TeamScopeSelector from './features/schedule/TeamScopeSelector.vue'
 import UpcomingGamesPage from './pages/UpcomingGamesPage.vue'
 import { getPeriodScores, isPracticeGame, type GameAction } from './domain/game'
 import type { TeamProfile } from './services/teamProfiles'
@@ -18,10 +19,17 @@ import { useUserProfile } from './composables/useUserProfile'
 import { useAppNavigation } from './composables/useAppNavigation'
 import { useAppMatchSessions } from './composables/useAppMatchSessions'
 import AppNotice from './ui/AppNotice.vue'
+import AppIconButton from './ui/AppIconButton.vue'
 import AppTabBar from './ui/AppTabBar.vue'
+import { loadUserDefaults } from './services/userDefaults'
+import { reportError } from './services/logger'
+import { activeServerScenario } from './services/serverScenario'
+import { loadScheduleTab, saveScheduleTab } from './services/scheduleTab'
+import type { TeamScope } from './composables/useTeamScope'
 
 const { t, locale, formatPeriod } = useLocale()
 const { connection } = useSupabaseConnection()
+const defaultExpertMode = ref(false)
 const connectionLabel = computed(() =>
   t(
     connection.value === 'online'
@@ -40,8 +48,15 @@ const {
   cancelUserProfileEdit,
   resetApp,
 } = useUserProfile(locale, t)
+onMounted(() => {
+  if (userProfile.value) return
+  void loadUserDefaults()
+    .then((defaults) => {
+      defaultExpertMode.value = defaults.expertMode
+    })
+    .catch((reason) => reportError('Failed to load user defaults.', reason))
+})
 const StatisticsPage = defineAsyncComponent(() => import('./pages/StatisticsPage.vue'))
-const MatchStatisticsPage = defineAsyncComponent(() => import('./pages/MatchStatisticsPage.vue'))
 const PracticePage = defineAsyncComponent(() => import('./pages/PracticePage.vue'))
 const MatchViewerPage = defineAsyncComponent(() => import('./pages/MatchViewerPage.vue'))
 const pageError = ref('')
@@ -108,6 +123,7 @@ const {
   openTeamSetup,
   cancelTeamSetup,
   openLineupEditor,
+  openSubstitutionEditor,
   beginPeriod,
   toggleDraftCourtPlayer,
   saveLineup,
@@ -136,15 +152,12 @@ const {
   viewerMatchId,
   rosterEditing,
   statisticsOpen,
-  matchStatistics,
   practiceOpen,
   homeOpen,
-  scheduleView,
   practiceSetup,
   thankYou,
   openStatistics,
   openSchedule,
-  openMatchStatistics,
   openPracticePage,
   startPractice,
   cancelSetup,
@@ -162,6 +175,7 @@ const {
     game.teams.map((team, index) => ({
       id: team.id,
       name: team.name,
+      ...(team.club || team.zoebas ? { club: team.club ?? 'Zoebas' } : {}),
       points: scores.value[index]?.points ?? 0,
     })),
   openTeamSetup,
@@ -170,6 +184,60 @@ const {
     pageError.value = ''
   },
 })
+const statisticsDetailOpen = ref(false)
+const statisticsBackRequest = ref(0)
+const canSimulateServer = import.meta.env.DEV
+const statisticsTestTeamsActive = ref(
+  canSimulateServer && (activeServerScenario() !== null || loadScheduleTab() === 'test'),
+)
+
+function showStatisticsTestTeams() {
+  saveScheduleTab('test')
+  statisticsTestTeamsActive.value = true
+  if (activeServerScenario() !== 'public-statistics') {
+    const url = new URL(window.location.href)
+    url.searchParams.set('serverScenario', 'public-statistics')
+    window.location.assign(url)
+  }
+}
+
+function showStatisticsRealTeams(scope: TeamScope) {
+  saveScheduleTab(scope === 'all' ? 'all' : 'mine')
+  statisticsTestTeamsActive.value = false
+  if (activeServerScenario()) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('serverScenario')
+    window.location.assign(url)
+  }
+}
+
+watch(statisticsOpen, (open) => {
+  if (!open) statisticsDetailOpen.value = false
+})
+const topbarBackVisible = computed(
+  () =>
+    statisticsDetailOpen.value ||
+    practiceOpen.value ||
+    !!viewerMatchId.value ||
+    rosterEditing.value ||
+    (!homeOpen.value && (practiceSetup.value || !teamSetupOpen.value || canCancelTeamSetup.value)),
+)
+
+function goBack() {
+  if (statisticsDetailOpen.value && statisticsOpen.value) {
+    statisticsBackRequest.value += 1
+  } else if (practiceOpen.value) {
+    practiceOpen.value = false
+  } else if (viewerMatchId.value) {
+    viewerMatchId.value = null
+  } else if (rosterEditing.value) {
+    rosterEditing.value = false
+  } else if (teamSetupOpen.value) {
+    cancelSetup()
+  } else if (!homeOpen.value) {
+    homeOpen.value = true
+  }
+}
 const { sharedInitialGame, sharedInitialError, joinSession } = useAppMatchSessions({
   game,
   matchLink,
@@ -252,27 +320,44 @@ function saveRoster(profile: TeamProfile) {
         !practiceOpen &&
         !statisticsOpen &&
         !viewerMatchId &&
-        !matchStatistics &&
         !teamSetupOpen &&
         !rosterEditing &&
         !userProfileOpen,
     }"
   >
-    <header v-if="!scheduleLandingVisible" class="topbar flex h-14 items-center justify-end max-sm:h-12">
-      <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
-        <button
-          class="share-match-button grid size-8 shrink-0 basis-8 place-items-center rounded-full border border-line bg-panel p-0 text-ink hover:bg-page"
-          type="button"
-          :aria-label="t('sessions.practiceMenu')"
-          :title="t('sessions.practiceMenu')"
-          data-usage-screen="schedule"
-          data-usage-action="practice_menu"
-          @click="openPracticePage"
+    <header
+      v-if="!scheduleLandingVisible"
+      class="topbar flex h-14 items-center justify-end max-sm:h-12"
+      :class="{ 'topbar-statistics': statisticsOpen, 'topbar-subpage': topbarBackVisible }"
+    >
+      <AppIconButton
+        v-if="topbarBackVisible"
+        class="topbar-back-button !size-8"
+        :aria-label="t('roles.back')"
+        :title="t('roles.back')"
+        @click="goBack"
+      >
+        <svg
+          class="size-4 fill-none stroke-current"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
         >
-          <svg class="size-4 fill-none stroke-current" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M12 10.5v6M9 13.5h6" />
-          </svg>
-        </button>
+          <path d="m14 5-7 7 7 7M7 12h11" />
+        </svg>
+      </AppIconButton>
+      <div v-if="statisticsOpen" class="topbar-statistics-title">
+        <h1>{{ t('statistics.title') }}</h1>
+        <TeamScopeSelector
+          :allow-test-games="canSimulateServer"
+          :test-games-active="statisticsTestTeamsActive"
+          @select-test="showStatisticsTestTeams"
+          @select-scope="showStatisticsRealTeams"
+        />
+      </div>
+      <div class="topbar-right flex items-center gap-4.5 max-xs:gap-2.5">
         <span
           v-if="!teamSetupOpen && !homeOpen"
           class="offline-indicator flex items-center gap-2 text-xs text-[#66645e] max-xs:text-2xs"
@@ -316,31 +401,29 @@ function saveRoster(profile: TeamProfile) {
     <UserProfileDialog
       v-if="userProfileOpen"
       :profile="userProfile"
-      :teams="teamCatalog"
       :error="userProfileError"
       :connection="connection"
       :connection-label="connectionLabel"
+      :default-expert-mode="defaultExpertMode"
       @cancel="cancelUserProfileEdit"
       @save="saveUserPreferences"
       @locale-change="previewProfileLocale"
       @reset="resetApp"
     />
 
-    <MatchStatisticsPage
-      v-if="matchStatistics && !userProfileOpen"
-      :game="matchStatistics.game"
-      :session="matchStatistics.session"
-      @close="matchStatistics = null"
-    />
-
     <StatisticsPage
-      v-else-if="statisticsOpen && !userProfileOpen"
+      v-if="statisticsOpen && !userProfileOpen"
       :match-link="matchLink"
       :sync-status="matchSyncStatus"
       :current-team-id="game.catalogTeamId"
-      @close="statisticsOpen = false"
+      :configured="matchSyncConfigured"
+      :has-current-game="hasCurrentGame"
+      :current-match-id="matchLink?.matchId ?? null"
+      :test-teams-active="statisticsTestTeamsActive"
+      :back-request="statisticsBackRequest"
       @finished="markMatchFinished"
       @match-completed="showThankYou(false)"
+      @detail-open="statisticsDetailOpen = $event"
     />
 
     <PracticePage
@@ -348,7 +431,6 @@ function saveRoster(profile: TeamProfile) {
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :display-name="userProfile.name"
-      @close="practiceOpen = false"
       @start="startPractice"
     />
 
@@ -356,7 +438,6 @@ function saveRoster(profile: TeamProfile) {
       v-else-if="viewerMatchId && userProfile && !userProfileOpen"
       :key="viewerMatchId"
       :match-id="viewerMatchId"
-      @close="viewerMatchId = null"
     />
 
     <UpcomingGamesPage
@@ -364,7 +445,6 @@ function saveRoster(profile: TeamProfile) {
       :configured="matchSyncConfigured"
       :has-current-game="hasCurrentGame"
       :practice-game="openPracticeGame"
-      :view="scheduleView"
       :display-name="userProfile.name"
       :profile-initial="userProfile.name.trim().charAt(0).toLocaleUpperCase() || '?'"
       :connection="connection"
@@ -372,10 +452,10 @@ function saveRoster(profile: TeamProfile) {
       :current-match-id="matchLink?.matchId ?? null"
       @resume="homeOpen = false"
       @join="joinSession"
-      @statistics="openMatchStatistics"
       @view="viewerMatchId = $event"
       @practice="openPracticePage"
       @settings="userProfileOpen = true"
+      @test-mode-change="statisticsTestTeamsActive = $event"
     />
 
     <TeamSetupDialog
@@ -455,7 +535,6 @@ function saveRoster(profile: TeamProfile) {
       :next-period-label="nextPeriodLabel"
       :starting-period="startingPeriod"
       :lineup-error="lineupError"
-      @back="homeOpen = true"
       @team-color-change="updateTeamColor"
       @toggle-game="toggleGame"
       @new-match="homeOpen = true"
@@ -466,6 +545,7 @@ function saveRoster(profile: TeamProfile) {
       @add-action="addAction"
       @opponent-score="addOpponentScore"
       @edit-action="handleEditAction"
+      @edit-substitution="openSubstitutionEditor"
       @remove-opponent-score="removeOpponentScore"
       @undo="undoLastAction"
       @cancel-pending-action="cancelPendingAction"

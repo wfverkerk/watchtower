@@ -17,9 +17,7 @@ afterEach(() => {
 })
 
 it('shows a completed match box score and returns to history', async () => {
-  const close = vi.fn()
   vi.mocked(createPlayerReportPngs).mockResolvedValue([
-    new Blob(['png'], { type: 'image/png' }),
     new Blob(['png'], { type: 'image/png' }),
     new Blob(['png'], { type: 'image/png' }),
   ])
@@ -28,7 +26,7 @@ it('shows a completed match box score and returns to history', async () => {
     finishedAt: '2026-11-10T20:00:00.000Z',
     game: {
       teams: [
-        { id: 'home', name: 'Team A', color: '#000' },
+        { id: 'home', name: 'Team A', color: '#000', zoebas: true },
         { id: 'away', name: 'Team B', color: '#fff' },
       ],
       players: [
@@ -91,7 +89,6 @@ it('shows a completed match box score and returns to history', async () => {
           canClose: false,
           canReview: false,
         },
-        onClose: close,
       }),
   })
   app.mount(document.body.appendChild(document.createElement('div')))
@@ -101,10 +98,70 @@ it('shows a completed match box score and returns to history', async () => {
   expect(document.body.textContent).toContain('Team A – Team B')
   expect(document.querySelectorAll('.report-player-result img')).toHaveLength(2)
   expect(document.body.textContent).toContain('Schotlocaties')
-  expect(document.querySelectorAll('.report-player-stats > div')).toHaveLength(12)
+  const boxScoreHeaders = [...document.querySelectorAll('.report-box-score thead th')].map((header) =>
+    header.textContent?.replace(/\s+/g, ' ').trim(),
+  )
+  expect(boxScoreHeaders).toEqual([
+    'Speler',
+    'FGM',
+    'FGA',
+    'FG%',
+    '2P%',
+    '3PM',
+    '3PA',
+    '3P%',
+    'eFG%',
+    'FTM',
+    'FTA',
+    'FT%',
+    'TS%',
+    'OREB',
+    'DREB',
+    'REB',
+    'AST',
+    'STL',
+    'BLK',
+    'TO',
+    'PF',
+    'PTS',
+    '+/-',
+  ])
+  const fieldGoalsMade = [...document.querySelectorAll<HTMLButtonElement>('.report-column-help')].find(
+    (button) => button.textContent?.trim() === 'FGM',
+  )!
+  fieldGoalsMade.click()
+  await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Field Goals Made'))
+  expect(document.querySelector<HTMLButtonElement>('.report-stat-info')?.getAttribute('aria-label')).toContain(
+    'betrouwbaarheid van alle statistieken',
+  )
+  expect(document.querySelector('.report-box-score tbody td:last-child')?.textContent?.trim()).toBe('—')
+  const viewport = document.querySelector<HTMLElement>('.report-table-wrap')!
+  Object.defineProperties(viewport, {
+    clientWidth: { configurable: true, value: 200 },
+    scrollWidth: { configurable: true, value: 1200 },
+    scrollLeft: { configurable: true, writable: true, value: 0 },
+  })
+  viewport.dispatchEvent(new Event('scroll'))
+  expect(viewport.classList).toContain('can-scroll-right')
+  viewport.scrollLeft = 1000
+  viewport.dispatchEvent(new Event('scroll'))
+  expect(viewport.classList).not.toContain('can-scroll-right')
+  expect(viewport.classList).toContain('is-scrolled-right')
+  expect(document.querySelectorAll('.report-player-stats > div')).toHaveLength(14)
   expect(document.querySelector('.report-player-stats')?.textContent).toContain('Veldschoten')
   expect(document.querySelector('.report-player-stats')?.textContent).toContain('Turnovers')
-  expect(document.querySelector('.report-player-stats [data-best="true"]')?.textContent).toContain('Wedstrijdbest')
+  expect(document.querySelector('.report-player-stats')?.textContent).toContain('eFG%')
+  expect(document.querySelector('.report-player-stats')?.textContent).toContain('TS%')
+  const fieldGoals = [...document.querySelectorAll('.report-player-stats > div')].find((card) =>
+    card.textContent?.includes('Veldschoten'),
+  )!
+  expect(fieldGoals.querySelector('strong b')?.textContent).toBe('1')
+  expect(fieldGoals.querySelector('strong i')?.textContent).toBe(' / 2')
+  const statLabels = [...document.querySelectorAll('.report-player-stats > div > span')].map(
+    (label) => label.textContent,
+  )
+  expect(statLabels.slice(3, 7)).toEqual(['Turnovers', 'Vrije worpen', 'Veldschoten', '3-punters'])
+  expect(document.querySelector('.report-player-stats [data-best="true"]')?.textContent).toContain('Game high')
   expect(document.querySelector('.report-player-result')?.textContent).toContain('Sporthal')
   expect(document.querySelectorAll('.shot-chart-made')).toHaveLength(1)
   expect(document.querySelectorAll('.shot-chart-missed')).toHaveLength(1)
@@ -118,7 +175,7 @@ it('shows a completed match box score and returns to history', async () => {
   playerRows[0].querySelector<HTMLTableCellElement>('td')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Sari'))
   document.querySelector<HTMLButtonElement>('.report-share')!.click()
-  await vi.waitFor(() => expect(downloads).toHaveLength(3))
+  await vi.waitFor(() => expect(downloads).toHaveLength(2))
   expect(createPlayerReportPngs).toHaveBeenCalledWith(
     expect.arrayContaining([
       expect.objectContaining({
@@ -127,12 +184,12 @@ it('shows a completed match box score and returns to history', async () => {
         awayLogoUrl: 'data:image/svg+xml,<svg/>',
       }),
       expect.objectContaining({ playerName: 'Noor' }),
-      expect.objectContaining({ playerName: 'Morris' }),
     ]),
   )
-  expect(downloads).toEqual(['20261110_sari_stats.png', '20261110_noor_stats.png', '20261110_morris_stats.png'])
+  expect(downloads).toEqual(['20261110_sari_stats.png', '20261110_noor_stats.png'])
+  expect(document.querySelector('.report-team-tabs')).toBeNull()
+  expect(document.querySelector('.report-box-score')?.textContent).not.toContain('Morris')
   document.querySelector<HTMLButtonElement>('.report-player-carousel button:last-child')!.click()
   await vi.waitFor(() => expect(document.querySelector('.report-player-card h2')?.textContent).toBe('Noor'))
-  document.querySelector<HTMLButtonElement>('.page-header button')!.click()
-  expect(close).toHaveBeenCalledOnce()
+  expect(document.querySelector('.page-header button')).toBeNull()
 })

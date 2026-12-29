@@ -15,6 +15,7 @@ export const serverScenarioNames = [
   'foys-final',
   'manually-closed',
   'completed-report',
+  'public-statistics',
 ] as const
 export type ServerScenarioName = (typeof serverScenarioNames)[number]
 
@@ -55,6 +56,7 @@ export function serverScenarioDescription(name: ServerScenarioName) {
     'foys-final': 'FOYS heeft de wedstrijd definitief gemaakt',
     'manually-closed': 'Actieve FOYS-wedstrijd die in Watchtower handmatig is gesloten',
     'completed-report': 'Afgeronde testwedstrijd met boxscore en schotlocaties',
+    'public-statistics': 'Lokale demoteam met vijf consistente officiële wedstrijden voor de statistiekenpagina',
   }
   return descriptions[name]
 }
@@ -85,6 +87,7 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     'foys-final': 'Final',
     'manually-closed': 'Live',
     'completed-report': 'Final',
+    'public-statistics': 'Final',
   }
   const schedule: ScheduleGame[] =
     name === 'empty'
@@ -155,7 +158,7 @@ export function loadServerScenario(name = activeServerScenario()): Scenario | nu
     actions: name === 'completed-report' ? completedReportActions() : [],
     gameStarted: name === 'completed-report',
     period: name === 'completed-report' ? 4 : 0,
-    catalogTeamId: undefined,
+    catalogTeamId: name === 'public-statistics' ? 'local-demo-team' : undefined,
     matchInfo: { id: 'scenario-game', date, startTime: time, venue: 'Testhal', startsAt: sessions[0]?.startsAt },
   }
   state = { name, schedule, sessions, game, scorerId }
@@ -180,6 +183,10 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
       return { match_id: 'scenario-match', game_data: scenario.game }
     case 'join_match_session':
       return { match_id: 'scenario-match', game_data: scenario.game }
+    case 'match_location_policy':
+      return { enabled: false, maxDistanceMetres: 100 }
+    case 'user_defaults':
+      return { expertMode: false }
     case 'transfer_match_scorer': {
       const previousScorerId = state!.scorerId
       state!.scorerId = scenarioUserId
@@ -214,6 +221,44 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
           }
         : null
     case 'completed_match_report':
+      if (scenario.name === 'public-statistics') {
+        const match = localStatisticsHistory().find((item) => item.id === args.p_match_id)
+        if (!match) return null
+        return {
+          id: match.id,
+          finishedAt: match.finishedAt,
+          trackerId: match.trackerId,
+          gameData: {
+            ...match.snapshot,
+            teams: match.snapshot.teams,
+            players: match.snapshot.players,
+            actions: match.snapshot.actions,
+            timeline: match.snapshot.timeline,
+            gameStarted: true,
+            matchInfo: {
+              id: match.id,
+              date: match.snapshot.matchDate,
+              startTime: '18:30',
+              startsAt: match.finishedAt,
+              venue: 'Testhal',
+              ...(match.practice ? { kind: 'practice' as const } : {}),
+            },
+          },
+          snapshot: {
+            players: match.snapshot.players.map((player) => ({
+              id: player.id,
+              teamId: player.teamId,
+              jerseyNumber: player.jerseyNumber,
+              statisticsPrivate: player.statisticsPrivate,
+              isOnCourt: player.isOnCourt,
+            })),
+            actions: match.snapshot.actions,
+            timeline: match.snapshot.timeline,
+          },
+          contributions: [],
+          scoreLinks: [],
+        }
+      }
       if (scenario.name !== 'completed-report') return null
       return {
         id: 'scenario-match',
@@ -226,8 +271,10 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
             teamId: player.teamId,
             jerseyNumber: player.jerseyNumber,
             statisticsPrivate: false,
+            isOnCourt: player.isOnCourt,
           })),
           actions: scenario.game.actions,
+          timeline: scenario.game.timeline,
         },
         contributions: [],
         scoreLinks: [],
@@ -236,12 +283,252 @@ export async function scenarioRpc(name: string, args: Record<string, unknown> = 
     case 'set_match_live_state':
     case 'set_match_score_link':
       return null
+    case 'statistics_my_teams':
+      if (scenario.name !== 'public-statistics') return []
+      return [{ id: 'local-demo-team', name: 'Zoebas X14-1 (lokaal)', isCoach: false }]
+    case 'statistics_roster':
+      if (scenario.name !== 'public-statistics' || args.p_team_id !== 'local-demo-team') return []
+      return localStatisticsRoster()
+    case 'statistics_history':
+      if (scenario.name !== 'public-statistics' || args.p_team_id !== 'local-demo-team') return []
+      return localStatisticsHistory()
     default:
       throw new Error(`Server scenario does not implement RPC "${name}". Args: ${JSON.stringify(args)}`)
   }
 }
 
 export const scenarioTrackerId = scenarioUserId
+
+function localStatisticsRoster() {
+  return [
+    { id: 'demo-p1', name: 'Michael', jerseyNumber: '23', isPrivate: false },
+    { id: 'demo-p2', name: 'LeBron', jerseyNumber: '6', isPrivate: false },
+    { id: 'demo-p3', name: 'Kareem', jerseyNumber: '33', isPrivate: false },
+    { id: 'demo-p4', name: 'Bill', jerseyNumber: '10', isPrivate: false },
+    { id: 'demo-p5', name: 'Magic', jerseyNumber: '32', isPrivate: false },
+    { id: 'demo-p6', name: 'Wilt', jerseyNumber: '13', isPrivate: false },
+    { id: 'demo-p7', name: 'Larry', jerseyNumber: '31', isPrivate: false },
+    { id: 'demo-p8', name: 'Tim', jerseyNumber: '21', isPrivate: false },
+    { id: 'demo-p9', name: 'Shaquille', jerseyNumber: '34', isPrivate: false },
+    { id: 'demo-p10', name: 'Kobe', jerseyNumber: '24', isPrivate: false },
+    { id: 'demo-p11', name: 'Hakeem', jerseyNumber: '11', isPrivate: false },
+    { id: 'demo-p12', name: 'Stephen', jerseyNumber: '30', isPrivate: false },
+  ]
+}
+
+function localStatisticsHistory() {
+  const roster = localStatisticsRoster()
+  const dates = ['2026-12-21', '2026-12-14', '2026-12-07', '2026-12-03', '2026-11-28']
+  const opponents = [
+    { name: 'Tigers X14-1', club: 'BC Tigers' },
+    { name: 'Lions X14-2', club: 'Lions' },
+    { name: 'Comets X14-1', club: 'Comets' },
+    { name: 'Flyers X14-1', club: 'Flyers' },
+    { name: 'Fysio Stars', club: 'Zoebas' },
+  ]
+  const scores = [
+    [8, 7, 6, 5, 4, 4, 3, 3, 3, 3, 3, 3],
+    [7, 6, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2],
+    [6, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 2],
+    [5, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2],
+    [7, 6, 5, 4, 4, 4, 3, 3, 3, 3, 2, 2],
+  ]
+  const opponentScores = [44, 43, 40, 45, 39]
+
+  return dates.map((date, matchIndex) => {
+    const players = roster.map((player) => ({
+      id: `home-${player.id}`,
+      teamId: 'home',
+      name: player.name ?? '',
+      jerseyNumber: player.jerseyNumber,
+      isOnCourt: true,
+      statisticsPrivate: player.isPrivate,
+    }))
+    const playerActions = roster.flatMap((player, playerIndex) => {
+      const prefix = `${matchIndex + 1}${playerIndex + 1}`
+      const playerId = `home-${player.id}`
+      const points = scores[matchIndex]![playerIndex]!
+      const shotValues = demoPlayerShotValues(points, matchIndex, playerIndex)
+      return [
+        ...shotValues.map((value, index) => ({
+          id: `score-${prefix}-${index}`,
+          teamId: 'home',
+          playerId,
+          type: 'score' as const,
+          value,
+          createdAt: Number(`${matchIndex + 1}${playerIndex + 1}${index + 1}`),
+          ...(value > 1 ? { shotLocation: demoShotLocation(matchIndex, playerIndex, index, value as 2 | 3) } : {}),
+        })),
+        ...Array.from({ length: (matchIndex * 2 + playerIndex) % 4 }, (_, index) => ({
+          id: `assist-${prefix}-${index}`,
+          teamId: 'home',
+          playerId,
+          type: 'assist' as const,
+          value: 1,
+          createdAt: Number(`${matchIndex + 1}${playerIndex + 1}${index + 2}`),
+        })),
+        ...Array.from({ length: ((matchIndex + playerIndex) % 6) + 1 }, (_, index) => ({
+          id: `rebound-${prefix}-${index}`,
+          teamId: 'home',
+          playerId,
+          type: 'rebound' as const,
+          value: 1,
+          createdAt: Number(`${matchIndex + 2}${playerIndex + 1}${index + 1}`),
+        })),
+        ...(playerIndex % 2 === 0
+          ? [
+              {
+                id: `turnover-${prefix}`,
+                teamId: 'home',
+                playerId,
+                type: 'turnover' as const,
+                value: 1,
+                createdAt: Number(`${matchIndex + 3}${playerIndex + 1}1`),
+              },
+            ]
+          : []),
+        ...(playerIndex === 2
+          ? [
+              {
+                id: `block-${prefix}`,
+                teamId: 'home',
+                playerId,
+                type: 'block' as const,
+                value: 1,
+                createdAt: Number(`${matchIndex + 4}${playerIndex + 1}1`),
+              },
+            ]
+          : []),
+        ...(playerIndex === 1
+          ? [
+              {
+                id: `steal-${prefix}`,
+                teamId: 'home',
+                playerId,
+                type: 'steal' as const,
+                value: 1,
+                createdAt: Number(`${matchIndex + 5}${playerIndex + 1}1`),
+              },
+            ]
+          : []),
+        ...demoMissedShotValues(matchIndex, playerIndex).map((value, index) => ({
+          id: `miss-${prefix}-${value}-${index}`,
+          teamId: 'home',
+          playerId,
+          type: 'missed_shot' as const,
+          value,
+          createdAt: Number(`${matchIndex + 6}${playerIndex + 1}${index + 1}`),
+          ...(value > 1 ? { shotLocation: demoShotLocation(matchIndex, playerIndex, 9 + index, value as 2 | 3) } : {}),
+        })),
+      ]
+    })
+    const actions = [
+      ...playerActions,
+      ...demoShotValues(opponentScores[matchIndex]!, matchIndex + 20).map((value, index) => ({
+        id: `opponent-score-${matchIndex + 1}-${index}`,
+        teamId: 'away' as const,
+        playerId: null,
+        type: 'score' as const,
+        value,
+        createdAt: 100_000 + index,
+        ...(value > 1 ? { shotLocation: demoShotLocation(matchIndex, 20, index, value as 2 | 3) } : {}),
+      })),
+    ]
+    const finishedAt = `${date}T18:30:00.000Z`
+    const opponent = opponents[matchIndex]!
+
+    return {
+      id: `local-demo-match-${matchIndex + 1}`,
+      finishedAt,
+      trackerId: scenarioUserId,
+      snapshotUpdatedAt: finishedAt,
+      practice: false,
+      teamClubs: { home: 'Zoebas', away: opponent.club },
+      canEdit: false,
+      links: {},
+      contributions: [],
+      scoreLinks: [],
+      snapshot: {
+        teams: [
+          { id: 'home', name: 'X14-1', club: 'Zoebas', zoebas: true, color: '#f26a36' },
+          { id: 'away', name: opponent.name, club: opponent.club, color: '#536fbd' },
+        ],
+        players,
+        actions,
+        timeline: [{ id: `period-${matchIndex + 1}`, type: 'period_start' as const, period: 1, createdAt: 0 }],
+        matchDate: date,
+        catalogTeamId: 'local-demo-team',
+      },
+    }
+  })
+}
+
+function demoShotValues(points: number, offset: number, includeFreeThrow = false) {
+  const values: (1 | 2 | 3)[] = includeFreeThrow ? [1] : []
+  let remaining = includeFreeThrow ? points - 1 : points
+  while (remaining > 0) {
+    const useThree = remaining >= 3 && (remaining % 2 === 1 || (offset + values.length) % 3 === 0)
+    const value = remaining === 1 ? 1 : useThree ? 3 : 2
+    values.push(value)
+    remaining -= value
+  }
+  return values
+}
+
+function demoPlayerShotValues(points: number, matchIndex: number, playerIndex: number) {
+  if (matchIndex === 0 && (playerIndex === 10 || playerIndex === 11)) return [3] as const
+  if (matchIndex === 1 && (playerIndex === 10 || playerIndex === 11)) return [2] as const
+  return demoShotValues(points, matchIndex + playerIndex, true)
+}
+
+function demoMissedShotValues(matchIndex: number, playerIndex: number) {
+  const totals: Record<1 | 2 | 3, number> = {
+    1:
+      new Map([
+        [7, 5],
+        [8, 4],
+        [9, 2],
+      ]).get(playerIndex) ?? 0,
+    2:
+      new Map([
+        [0, 3],
+        [2, 2],
+        [4, 4],
+        [10, 2],
+        [5, 3],
+      ]).get(playerIndex) ?? 0,
+    3:
+      new Map([
+        [1, 3],
+        [3, 2],
+        [6, 5],
+        [10, 3],
+        [11, 2],
+      ]).get(playerIndex) ?? 0,
+  }
+
+  return ([1, 2, 3] as const).flatMap((value) => {
+    const total = totals[value]
+    const count = Math.floor(total / 5) + (matchIndex < total % 5 ? 1 : 0)
+    return Array.from({ length: count }, () => value)
+  })
+}
+
+function demoShotLocation(matchIndex: number, playerIndex: number, shotIndex: number, value: 2 | 3) {
+  const seed = matchIndex * 17 + playerIndex * 11 + shotIndex * 7
+  if (value === 3) {
+    return {
+      area: 'opponent' as const,
+      x: 12 + ((seed * 7) % 77),
+      y: 35 + ((seed * 5) % 28),
+    }
+  }
+  return {
+    area: 'opponent' as const,
+    x: 24 + ((seed * 9) % 53),
+    y: 18 + ((seed * 4) % 52),
+  }
+}
 
 function dateTimeMinutesAgo(minutes: number) {
   const now = new Date(devNow() - minutes * 60_000)

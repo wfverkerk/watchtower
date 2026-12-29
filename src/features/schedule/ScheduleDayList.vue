@@ -9,33 +9,41 @@ withDefaults(
     empty: string
     formatDay: (date: string) => string
     expanded?: (date: string, index: number) => boolean
+    collapsible?: boolean
   }>(),
   {
     expanded: () => false,
+    collapsible: true,
   },
 )
 </script>
 
 <template>
   <section class="schedule-list-section grid gap-2">
-    <h2 class="text-xl">{{ title }}</h2>
+    <header class="schedule-list-heading">
+      <h2 class="text-xl">{{ title }}</h2>
+      <slot name="header" />
+    </header>
     <AppCard class="schedule-list-card">
       <p v-if="!days.length" class="statistics-hint">{{ empty }}</p>
-      <details
+      <component
+        :is="collapsible ? 'details' : 'div'"
         v-for="(day, index) in days"
         :key="day.date"
         class="history-day border-t border-line py-2"
-        :open="expanded(day.date, index)"
+        :open="collapsible ? expanded(day.date, index) : undefined"
       >
-        <summary
-          class="schedule-day-summary cursor-pointer py-1.5 font-bold capitalize [&_small]:ml-1.5 [&_small]:font-normal [&_small]:opacity-70"
+        <component
+          :is="collapsible ? 'summary' : 'div'"
+          class="schedule-day-summary py-1.5 font-bold capitalize [&_small]:ml-1.5 [&_small]:font-normal [&_small]:opacity-70"
+          :class="{ 'cursor-pointer': collapsible }"
         >
           {{ formatDay(day.date) }} <small>{{ day.games.length }}</small>
-        </summary>
+        </component>
         <template v-for="game in day.games" :key="game.id">
           <slot name="game" :game="game" :day="day" />
         </template>
-      </details>
+      </component>
     </AppCard>
   </section>
 </template>

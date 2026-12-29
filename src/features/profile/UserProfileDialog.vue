@@ -3,17 +3,16 @@ import { computed, ref, watch } from 'vue'
 import { appLocales, localeFlags, localeLabels, type AppLocale } from '../../i18n/types'
 import { useLocale } from '../../i18n/useLocale'
 import type { UserProfile } from '../../services/userProfile'
-import type { ZoebasTeam } from '../../services/zoebasTeams'
 import type { ConnectionState } from '../../composables/useSupabaseConnection'
 import ResponsiveSheet from '../../ui/ResponsiveSheet.vue'
 import AppButton from '../../ui/AppButton.vue'
 
 const props = defineProps<{
   profile: UserProfile | null
-  teams: ZoebasTeam[]
   error: string
   connection: ConnectionState
   connectionLabel: string
+  defaultExpertMode?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -26,37 +25,23 @@ const emit = defineEmits<{
 const { t, locale } = useLocale()
 const buildId = __BUILD_ID__
 const name = ref(props.profile?.name ?? '')
-const description = ref(props.profile?.description ?? '')
 const selectedLocale = ref<AppLocale>(props.profile?.locale ?? locale.value)
 const keepScreenAwake = ref(props.profile?.keepScreenAwake ?? true)
-const expertMode = ref(props.profile?.expertMode ?? false)
-const databasePlayerNames = computed(() => [
-  ...new Set(props.teams.flatMap((team) => team.playerNames).filter(Boolean)),
-])
-const examplePlayerName = ref('')
+const expertMode = ref(props.profile?.expertMode ?? props.defaultExpertMode ?? false)
+const expertModeTouched = ref(false)
 const canSave = computed(() => name.value.trim().length > 0)
 
 watch(
-  databasePlayerNames,
-  (playerNames) => {
-    if (!examplePlayerName.value && playerNames.length) {
-      examplePlayerName.value = playerNames[Math.floor(Math.random() * playerNames.length)]
-    }
+  () => props.defaultExpertMode,
+  (value) => {
+    if (!props.profile && !expertModeTouched.value && typeof value === 'boolean') expertMode.value = value
   },
-  { immediate: true },
-)
-
-const descriptionPlaceholder = computed(() =>
-  examplePlayerName.value
-    ? t('userProfile.descriptionPlaceholder', { playerName: examplePlayerName.value })
-    : t('userProfile.descriptionPlaceholderFallback'),
 )
 
 function save() {
   if (!canSave.value) return
   emit('save', {
     name: name.value.trim(),
-    description: description.value.trim(),
     locale: selectedLocale.value,
     keepScreenAwake: keepScreenAwake.value,
     expertMode: expertMode.value,
@@ -89,13 +74,6 @@ function save() {
         />
       </label>
 
-      <label class="match-sync-field">
-        <span
-          >{{ t('userProfile.descriptionLabel') }} <small>{{ t('userProfile.optional') }}</small></span
-        >
-        <input v-model="description" type="text" maxlength="120" :placeholder="descriptionPlaceholder" />
-      </label>
-
       <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
         <legend class="mb-1.5 text-xs font-semibold text-ink">{{ t('userProfile.language') }}</legend>
         <label v-for="language in appLocales" :key="language" class="profile-language-option ui-selection-label">
@@ -126,7 +104,14 @@ function save() {
       <fieldset class="profile-language-options m-0 flex flex-wrap gap-2 border-0 p-0">
         <legend class="mb-1.5 text-xs font-semibold text-ink">{{ t('userProfile.expertMode') }}</legend>
         <label v-for="option in [false, true]" :key="String(option)" class="profile-language-option ui-selection-label">
-          <input v-model="expertMode" class="sr-only" type="radio" name="profile-expert-mode" :value="option" />
+          <input
+            v-model="expertMode"
+            class="sr-only"
+            type="radio"
+            name="profile-expert-mode"
+            :value="option"
+            @change="expertModeTouched = true"
+          />
           <span>{{ t(option ? 'userProfile.expertModeChoice' : 'userProfile.normalMode') }}</span>
         </label>
         <small class="basis-full text-xs leading-[1.4] text-muted">{{ t('userProfile.expertModeHint') }}</small>

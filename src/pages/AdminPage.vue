@@ -3,7 +3,12 @@ import { computed, nextTick, ref, watch } from 'vue'
 import {
   closeAdminMatch,
   loadAdminClubs,
+  loadAdminLocationPolicy,
   loadAdminMatches,
+  loadAdminUsageDashboard,
+  loadAdminUserDefaults,
+  saveAdminLocationPolicy,
+  saveAdminUserDefaults,
   updateAdminClub,
   type AdminClub,
   type AdminMatch,
@@ -13,8 +18,11 @@ import { useOpponentTeams } from '../composables/useOpponentTeams'
 import { suggestPrettyClubName } from '../services/opponentTeams'
 import { usePwaUpdates } from '../composables/usePwaUpdates'
 import TeamLogo from '../features/team-setup/TeamLogo.vue'
+import AppIconButton from '../ui/AppIconButton.vue'
+import UsageAnalyticsCard from '../features/statistics/UsageAnalyticsCard.vue'
+import type { UsageDashboard } from '../services/usageDashboard'
 
-type AdminTab = 'matches' | 'clubs' | 'permissions'
+type AdminTab = 'matches' | 'clubs' | 'usage' | 'settings' | 'permissions'
 
 const password = ref('')
 const authenticated = ref(false)
@@ -26,11 +34,17 @@ const onlyPrettyNames = ref(false)
 const busy = ref(false)
 const closingId = ref('')
 const savingClubId = ref('')
+const savingLocationPolicy = ref(false)
+const locationRestrictionEnabled = ref(true)
+const locationDistanceMetres = ref(100)
+const defaultExpertMode = ref(false)
 const activeTab = ref<AdminTab>('matches')
 const error = ref('')
 const success = ref('')
 const { refreshOpponentTeams } = useOpponentTeams()
-const updateBlocked = computed(() => busy.value || !!savingClubId.value || !!closingId.value)
+const updateBlocked = computed(
+  () => busy.value || !!savingClubId.value || savingLocationPolicy.value || !!closingId.value,
+)
 const { updateAvailable, updateApp } = usePwaUpdates(updateBlocked)
 
 watch([updateAvailable, updateBlocked], ([available, blocked]) => {
@@ -40,6 +54,8 @@ watch([updateAvailable, updateBlocked], ([available, blocked]) => {
 const adminTabs: { id: AdminTab; label: string }[] = [
   { id: 'matches', label: 'Wedstrijden' },
   { id: 'clubs', label: 'Clubnamen' },
+  { id: 'usage', label: 'Gebruik' },
+  { id: 'settings', label: 'Instellingen' },
   { id: 'permissions', label: 'Rechten' },
 ]
 
@@ -70,6 +86,7 @@ const clubLogos = computed(() =>
     name: club.name,
     prettyName: club.prettyName ?? undefined,
     logoFile: club.logoFile,
+    sourceLogoUrl: club.sourceLogoUrl,
   })),
 )
 
@@ -238,6 +255,7 @@ async function signIn() {
       loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
     )
     authenticated.value = true
+    await loadLocationPolicy()
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -263,6 +281,7 @@ async function refresh() {
     clubDrafts.value = Object.fromEntries(
       loadedClubs.map((club) => [club.id, club.prettyName ?? suggestPrettyClubName(club.name)]),
     )
+    await loadLocationPolicy()
   } catch (reason) {
     authenticated.value = false
     matches.value = []
@@ -270,6 +289,20 @@ async function refresh() {
     error.value = errorMessage(reason)
   } finally {
     busy.value = false
+  }
+}
+
+async function loadLocationPolicy() {
+  try {
+    const [policy, defaults] = await Promise.all([
+      loadAdminLocationPolicy(password.value),
+      loadAdminUserDefaults(password.value),
+    ])
+    locationRestrictionEnabled.value = policy.enabled
+    locationDistanceMetres.value = policy.maxDistanceMetres
+    defaultExpertMode.value = defaults.expertMode
+  } catch (reason) {
+    error.value = `Wedstrijden zijn geladen, maar instellingen niet: ${errorMessage(reason)}`
   }
 }
 
@@ -288,6 +321,10 @@ async function closeMatch(match: AdminMatch) {
   } finally {
     closingId.value = ''
   }
+}
+
+function loadAdminUsage(days: number): Promise<UsageDashboard> {
+  return loadAdminUsageDashboard(password.value, days)
 }
 
 async function saveClub(club: AdminClub, prettyName = clubDrafts.value[club.id] ?? '') {
@@ -310,6 +347,37 @@ async function saveClub(club: AdminClub, prettyName = clubDrafts.value[club.id] 
 
 async function resetClub(club: AdminClub) {
   await saveClub(club, '')
+}
+
+async function saveLocationPolicy() {
+  if (savingLocationPolicy.value) return
+  const distance = Math.trunc(locationDistanceMetres.value)
+  if (!Number.isInteger(distance) || distance < 1 || distance > 10_000) {
+    error.value = 'De maximale afstand moet tussen 1 en 10.000 meter liggen.'
+    return
+  }
+  savingLocationPolicy.value = true
+  error.value = ''
+  success.value = ''
+  try {
+    const [policy, defaults] = await Promise.all([
+      saveAdminLocationPolicy(password.value, {
+        enabled: locationRestrictionEnabled.value,
+        maxDistanceMetres: distance,
+      }),
+      saveAdminUserDefaults(password.value, { expertMode: defaultExpertMode.value }),
+    ])
+    locationRestrictionEnabled.value = policy.enabled
+    locationDistanceMetres.value = policy.maxDistanceMetres
+    defaultExpertMode.value = defaults.expertMode
+    success.value = policy.enabled
+      ? `Instellingen opgeslagen: locatiebeperking maximaal ${policy.maxDistanceMetres} meter; Expertmodus standaard ${defaults.expertMode ? 'aan' : 'uit'}.`
+      : `Instellingen opgeslagen: locatiebeperking uit; Expertmodus standaard ${defaults.expertMode ? 'aan' : 'uit'}.`
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    savingLocationPolicy.value = false
+  }
 }
 
 function signOut() {
@@ -552,9 +620,9 @@ function signOut() {
             Voor nieuwe clubs wordt een voorstel getoond zonder “BC”. Laat het veld leeg om de volledige naam te
             gebruiken.
           </p>
-          <div class="admin-clubs max-h-[32rem] overflow-y-auto rounded-[10px] border border-line">
+          <div class="admin-clubs overflow-hidden rounded-[10px] border border-line">
             <div
-              class="sticky top-0 z-10 grid grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_auto] gap-3 border-b border-line bg-panel px-3 py-2 text-[.625rem] font-bold text-muted max-[35rem]:hidden"
+              class="grid grid-cols-[minmax(10rem,1fr)_minmax(10rem,1fr)_auto] gap-3 border-b border-line bg-panel px-3 py-2 text-[.625rem] font-bold text-muted max-[35rem]:hidden"
             >
               <span>Volledige naam</span>
               <span>Pretty name</span>
@@ -569,15 +637,14 @@ function signOut() {
               <div class="min-w-0">
                 <span class="mb-1 hidden text-[.625rem] font-bold text-muted max-[35rem]:block">Volledige naam</span>
                 <div class="flex min-w-0 items-center gap-2">
-                  <TeamLogo :name="club.name" :teams="clubLogos" placeholder />
+                  <TeamLogo :name="club.name" :teams="clubLogos" placeholder preview />
                   <strong class="block truncate" :title="club.name">{{ club.name }}</strong>
                 </div>
               </div>
               <div class="flex min-w-0 items-center gap-2">
-                <button
+                <AppIconButton
                   v-if="club.prettyName"
-                  type="button"
-                  class="admin-club-reset grid size-10 flex-none cursor-pointer place-items-center rounded-lg border border-line bg-transparent p-0 text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-55"
+                  class="admin-club-reset"
                   :disabled="!!savingClubId"
                   :title="`Herstel ${club.name} naar de volledige naam`"
                   :aria-label="`Herstel ${club.name} naar de volledige naam`"
@@ -594,7 +661,7 @@ function signOut() {
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                     <path d="M3 3v5h5" />
                   </svg>
-                </button>
+                </AppIconButton>
                 <label class="grid min-w-0 flex-1 gap-1">
                   <span class="text-[.625rem] font-bold text-muted max-[35rem]:block min-[35rem]:sr-only"
                     >Pretty name</span
@@ -609,9 +676,9 @@ function signOut() {
                 </label>
               </div>
               <div class="flex items-center justify-end">
-                <button
+                <AppIconButton
                   type="submit"
-                  class="grid size-10 cursor-pointer place-items-center rounded-lg border border-orange bg-orange p-0 text-white disabled:cursor-not-allowed disabled:opacity-55"
+                  variant="primary"
                   :disabled="savingClubId === club.id || (clubDrafts[club.id] ?? '').trim() === (club.prettyName ?? '')"
                   :title="savingClubId === club.id ? `Opslaan…` : `Sla pretty name van ${club.name} op`"
                   :aria-label="savingClubId === club.id ? `Opslaan…` : `Sla pretty name van ${club.name} op`"
@@ -627,13 +694,114 @@ function signOut() {
                     <path d="M5 3h12l4 4v14H3V3Z" />
                     <path d="M7 3v6h10V3M7 21v-7h10v7" />
                   </svg>
-                </button>
+                </AppIconButton>
               </div>
             </form>
             <p v-if="!filteredClubs.length" class="m-0 bg-control p-5 text-center text-xs text-muted">
               Geen clubs gevonden.
             </p>
           </div>
+        </section>
+
+        <section v-if="activeTab === 'usage'" id="admin-panel-usage" role="tabpanel" aria-labelledby="admin-tab-usage">
+          <UsageAnalyticsCard :load="loadAdminUsage" />
+        </section>
+
+        <section
+          v-if="activeTab === 'settings'"
+          id="admin-panel-settings"
+          role="tabpanel"
+          aria-labelledby="admin-tab-settings"
+        >
+          <div>
+            <p class="m-0 text-[.6875rem] font-bold tracking-[.12em] text-orange uppercase">Wedstrijdbeveiliging</p>
+            <h2 id="admin-location-title" class="mt-[.1875rem] font-display text-xl">Locatiebeperking voor scorers</h2>
+          </div>
+          <p class="mt-2.5 mb-3 text-xs leading-normal text-muted">
+            Alleen scorers binnen de ingestelde afstand mogen registreren. Verlaat de scorer die afstand, dan wordt de
+            scorerrol automatisch vrijgegeven.
+          </p>
+          <form class="grid gap-2" @submit.prevent="saveLocationPolicy">
+            <div class="admin-setting-row overflow-hidden rounded-lg border border-line bg-control">
+              <label class="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-3 py-2.5">
+                <span class="grid gap-0.5">
+                  <strong class="text-sm">Locatiecontrole</strong>
+                  <small class="text-xs text-muted">Scorers moeten zich bij de wedstrijdlocatie bevinden</small>
+                </span>
+                <span class="relative flex shrink-0">
+                  <input
+                    v-model="locationRestrictionEnabled"
+                    class="peer sr-only"
+                    type="checkbox"
+                    role="switch"
+                    :aria-checked="locationRestrictionEnabled"
+                  />
+                  <span
+                    class="relative h-6 w-11 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
+                    aria-hidden="true"
+                  ></span>
+                </span>
+              </label>
+              <label class="flex min-h-12 items-center justify-between gap-4 border-t border-line bg-page px-3 py-2.5">
+                <span class="grid gap-0.5 pl-3">
+                  <strong class="text-xs text-ink">Maximale afstand</strong>
+                  <small class="text-xs text-muted">Afstand vanaf de wedstrijdlocatie in meters</small>
+                </span>
+                <input
+                  v-model.number="locationDistanceMetres"
+                  class="min-h-9 w-28 rounded-lg border border-line bg-panel px-3 py-1.5 text-right text-ink"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  :disabled="!locationRestrictionEnabled"
+                  required
+                />
+              </label>
+            </div>
+            <label
+              class="admin-setting-row flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-lg border border-line bg-control px-3 py-2.5"
+            >
+              <span class="grid gap-0.5">
+                <strong class="text-sm">Expertmodus standaard aan</strong>
+                <small class="text-xs font-normal text-muted">Voor nieuwe gebruikersprofielen</small>
+              </span>
+              <span class="relative flex shrink-0">
+                <input
+                  v-model="defaultExpertMode"
+                  class="peer sr-only"
+                  type="checkbox"
+                  role="switch"
+                  :aria-checked="defaultExpertMode"
+                />
+                <span
+                  class="relative h-6 w-11 rounded-full bg-line transition-colors after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-panel after:shadow-sm after:transition-transform peer-checked:bg-orange peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange"
+                  aria-hidden="true"
+                ></span>
+              </span>
+            </label>
+            <div class="flex justify-end pt-1">
+              <AppIconButton
+                type="submit"
+                variant="primary"
+                :disabled="savingLocationPolicy || busy"
+                :title="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
+                :aria-label="savingLocationPolicy ? 'Opslaan…' : 'Instellingen opslaan'"
+              >
+                <svg
+                  class="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M5 3h12l4 4v14H3V3Z" />
+                  <path d="M7 3v6h10V3M7 21v-7h10v7" />
+                </svg>
+              </AppIconButton>
+            </div>
+          </form>
         </section>
 
         <section

@@ -1,16 +1,41 @@
 import { describe, expect, it } from 'vitest'
 import {
   calculatePlayerBoxScore,
+  calculatePlayerPlusMinus,
   calculatePlayerStats,
+  effectiveFieldGoalPercentage,
   matchBestBoxScoreKeys,
   matchPlayerId,
   shotPercentage,
+  shootingBenchmarkLevel,
   sumPlayerStats,
+  trueShootingPercentage,
 } from './statistics'
-import type { GameAction } from './game'
+import { createInitialGameState, type GameAction } from './game'
 import type { StatisticsPlayer } from '../services/statistics'
 
 describe('player statistics', () => {
+  it('classifies the 50/40/90 shooting benchmarks at every boundary', () => {
+    expect([29.9, 30, 40, 50].map((value) => shootingBenchmarkLevel(value, 'twoPoint'))).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'gold',
+    ])
+    expect([19.9, 20, 30, 40].map((value) => shootingBenchmarkLevel(value, 'threePoint'))).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'gold',
+    ])
+    expect([59.9, 60, 70, 90].map((value) => shootingBenchmarkLevel(value, 'freeThrow'))).toEqual([
+      'danger',
+      'warning',
+      'success',
+      'gold',
+    ])
+  })
+
   it('counts points, all rebound types and shot outcomes without counting other players', () => {
     const action = (type: GameAction['type'], value = 1, playerId = 'a'): GameAction => ({
       id: crypto.randomUUID(),
@@ -78,6 +103,10 @@ describe('player statistics', () => {
     expect(shotPercentage(stats.fieldGoals)).toBe(67)
     expect(stats.offensiveRebounds).toBe(1)
     expect(stats.defensiveRebounds).toBe(1)
+    expect(effectiveFieldGoalPercentage(stats)).toBeCloseTo(83.3333)
+    expect(trueShootingPercentage(stats)).toBeCloseTo(77.3196)
+    expect(effectiveFieldGoalPercentage(calculatePlayerBoxScore([], 'a'))).toBe(0)
+    expect(trueShootingPercentage(calculatePlayerBoxScore([], 'a'))).toBe(0)
   })
 
   it('marks match leaders by totals and shooting percentage', () => {
@@ -104,5 +133,30 @@ describe('player statistics', () => {
     expect(best.has('fieldGoals')).toBe(false)
     expect(best.has('threePointers')).toBe(true)
     expect(best.has('fouls')).toBe(false)
+  })
+
+  it('calculates plus/minus from the on-court timeline and reports missing lineup data', () => {
+    const game = createInitialGameState()
+    game.players = game.players.slice(0, 2).map((player) => ({ ...player, isOnCourt: true }))
+    game.timeline = [
+      { id: 'start', type: 'period_start', period: 1, createdAt: 0 },
+      {
+        id: 'sub',
+        type: 'substitution',
+        period: 1,
+        createdAt: 20,
+        out: [{ id: 'home-1', name: 'Speler 1', jerseyNumber: '1' }],
+        in: [],
+      },
+    ]
+    game.actions = [
+      { id: 'one', teamId: 'home', playerId: 'home-1', type: 'score', value: 2, createdAt: 10 },
+      { id: 'two', teamId: 'away', playerId: null, type: 'score', value: 3, createdAt: 15 },
+      { id: 'three', teamId: 'home', playerId: 'home-2', type: 'score', value: 2, createdAt: 30 },
+    ]
+
+    expect(calculatePlayerPlusMinus(game, 'home-1')).toBe(-1)
+    delete game.timeline
+    expect(calculatePlayerPlusMinus(game, 'home-1')).toBeNull()
   })
 })

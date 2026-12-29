@@ -6,6 +6,10 @@ type AdminRequest = {
   matchId?: unknown
   clubId?: unknown
   prettyName?: unknown
+  enabled?: unknown
+  maxDistanceMetres?: unknown
+  expertMode?: unknown
+  days?: unknown
 }
 
 type MatchRow = {
@@ -100,6 +104,66 @@ Deno.serve(async (request) => {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
+
+  if (body.action === 'location-policy') {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'match_location_restriction')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data.value)
+  }
+
+  if (body.action === 'location-policy:update') {
+    if (
+      typeof body.enabled !== 'boolean' ||
+      typeof body.maxDistanceMetres !== 'number' ||
+      !Number.isInteger(body.maxDistanceMetres) ||
+      body.maxDistanceMetres < 1 ||
+      body.maxDistanceMetres > 10_000
+    ) {
+      return jsonResponse({ error: 'Invalid location policy.' }, 400)
+    }
+    const value = { enabled: body.enabled, maxDistanceMetres: body.maxDistanceMetres }
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ key: 'match_location_restriction', value, updated_at: new Date().toISOString() })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(value)
+  }
+
+  if (body.action === 'user-defaults') {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'user_defaults')
+      .single()
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data.value)
+  }
+
+  if (body.action === 'user-defaults:update') {
+    if (typeof body.expertMode !== 'boolean') {
+      return jsonResponse({ error: 'Invalid user defaults.' }, 400)
+    }
+    const value = { expertMode: body.expertMode }
+    const { error } = await supabase
+      .from('app_settings')
+      .upsert({ key: 'user_defaults', value, updated_at: new Date().toISOString() })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(value)
+  }
+
+  if (body.action === 'usage-dashboard') {
+    const days =
+      typeof body.days === 'number' && Number.isInteger(body.days) && body.days >= 1 && body.days <= 90
+        ? body.days
+        : 30
+    const { data, error } = await supabase.rpc('product_usage_dashboard', { p_days: days })
+    if (error) return jsonResponse({ error: error.message }, 500)
+    return jsonResponse(data)
+  }
 
   if (body.action === 'list') {
     const { data, error } = await supabase
@@ -200,7 +264,7 @@ Deno.serve(async (request) => {
   if (body.action === 'list-clubs') {
     const { data, error } = await supabase
       .from('opponent_teams')
-      .select('id,name,pretty_name,logo_file')
+      .select('id,name,pretty_name,logo_file,source_logo_url')
       .order('name')
     if (error) return jsonResponse({ error: error.message }, 500)
     return jsonResponse(data ?? [])
@@ -217,7 +281,7 @@ Deno.serve(async (request) => {
       .from('opponent_teams')
       .update({ pretty_name: prettyName || null })
       .eq('id', body.clubId)
-      .select('id,name,pretty_name,logo_file')
+      .select('id,name,pretty_name,logo_file,source_logo_url')
       .single()
     if (error) return jsonResponse({ error: error.message }, error.code === 'PGRST116' ? 404 : 500)
     return jsonResponse(data)

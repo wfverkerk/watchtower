@@ -48,6 +48,8 @@ describe('player report image', () => {
         fieldGoals: 'Veldschoten',
         threePointers: '3-punters',
         freeThrows: 'Vrije worpen',
+        effectiveFieldGoal: 'eFG%',
+        trueShooting: 'TS%',
         turnovers: 'Turnovers',
         fouls: 'Fouten',
         blocks: 'Blocks',
@@ -64,6 +66,8 @@ describe('player report image', () => {
     expect(svg).toContain('width="1080" height="1920"')
     expect(svg).toContain('PUNTEN')
     expect(svg).toContain('50%')
+    expect(svg).toContain('EFG%')
+    expect(svg).toContain('TS%')
     expect(svg).toContain('WEDSTRIJDBEST')
     expect(svg).toContain('Sporthal Noord')
     expect(svg).toContain('data:image/png;base64,AAAA')

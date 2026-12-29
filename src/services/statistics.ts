@@ -18,6 +18,7 @@ export type StatisticsMatch = {
   links: Record<string, string>
   canEdit: boolean
   practice: boolean
+  statisticsTeamId?: string
 }
 export type CompletedMatchReport = {
   id: string
@@ -35,12 +36,6 @@ export type MatchScorers = {
   lastEventAt?: string | null
   canTakeOver?: boolean
   scorers: { id: string; name: string; updatedAt: string | null }[]
-}
-
-export async function joinStatisticsTeam(code: string) {
-  const value = await rpc('statistics_join_team', { p_code: code.trim() })
-  if (!isRecord(value) || typeof value.id !== 'string') throw new Error('Invalid team access response.')
-  return value.id
 }
 
 export async function loadStatisticsTeams(): Promise<StatisticsTeam[]> {
@@ -244,6 +239,7 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
       !Array.isArray(item.snapshot.teams) ||
       !Array.isArray(item.snapshot.players) ||
       !Array.isArray(item.snapshot.actions) ||
+      !(item.snapshot.timeline === undefined || Array.isArray(item.snapshot.timeline)) ||
       !(item.snapshot.matchDate === null || typeof item.snapshot.matchDate === 'string')
     ) {
       throw new Error('Invalid statistics match.')
@@ -255,9 +251,10 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
         return { ...team, color: '#000000', ...(typeof club === 'string' ? { club } : {}) }
       }),
       players: item.snapshot.players.map((player: unknown) =>
-        isRecord(player) ? { ...player, name: '', isOnCourt: false } : player,
+        isRecord(player) ? { ...player, name: '', isOnCourt: player.isOnCourt === true } : player,
       ),
       actions: item.snapshot.actions,
+      ...(item.snapshot.timeline === undefined ? {} : { timeline: item.snapshot.timeline }),
       gameStarted: false,
     })
     game.actions = enrichOfficialActions(
@@ -297,7 +294,8 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     !isRecord(value.gameData) ||
     !isRecord(value.snapshot) ||
     !Array.isArray(value.snapshot.players) ||
-    !Array.isArray(value.snapshot.actions)
+    !Array.isArray(value.snapshot.actions) ||
+    !(value.snapshot.timeline === undefined || Array.isArray(value.snapshot.timeline))
   ) {
     throw new Error('Invalid completed match report.')
   }
@@ -309,7 +307,8 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
       typeof player.id !== 'string' ||
       typeof player.teamId !== 'string' ||
       typeof player.jerseyNumber !== 'string' ||
-      typeof player.statisticsPrivate !== 'boolean'
+      typeof player.statisticsPrivate !== 'boolean' ||
+      !(player.isOnCourt === undefined || typeof player.isOnCourt === 'boolean')
     ) {
       throw new Error('Invalid completed match player.')
     }
@@ -320,7 +319,7 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
       jerseyNumber: player.jerseyNumber,
       statisticsPrivate: player.statisticsPrivate,
       name: original?.name ?? `Speler ${player.jerseyNumber}`,
-      isOnCourt: false,
+      isOnCourt: player.isOnCourt === true,
       isParticipating: true,
     }
   })
@@ -328,6 +327,7 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     ...publicGame,
     players: snapshotPlayers,
     actions: value.snapshot.actions,
+    ...(value.snapshot.timeline === undefined ? {} : { timeline: value.snapshot.timeline }),
     gameStarted: true,
   })
   game.actions = enrichOfficialActions(

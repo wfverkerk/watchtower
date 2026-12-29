@@ -17,7 +17,7 @@ describe('app tab bar', () => {
     app = createApp({
       render: () =>
         h(AppTabBar, {
-          activeTab: 'history',
+          activeTab: 'statistics',
           onOpenSchedule: openSchedule,
           onOpenStatistics: openStatistics,
         }),
@@ -25,15 +25,14 @@ describe('app tab bar', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
 
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('.app-tab-bar-item')]
+    expect(tabs).toHaveLength(2)
     expect(tabs[1].classList.contains('is-active')).toBe(true)
     expect(tabs[1].getAttribute('aria-current')).toBe('page')
     expect(tabs[0].hasAttribute('aria-current')).toBe(false)
 
     tabs[0].click()
     tabs[1].click()
-    tabs[2].click()
-    expect(openSchedule).toHaveBeenNthCalledWith(1, 'upcoming')
-    expect(openSchedule).toHaveBeenNthCalledWith(2, 'history')
+    expect(openSchedule).toHaveBeenCalledOnce()
     expect(openStatistics).toHaveBeenCalledOnce()
     expect(document.querySelector('.basketball-tab-mark')).not.toBeNull()
   })

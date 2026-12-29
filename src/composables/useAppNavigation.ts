@@ -1,11 +1,9 @@
 import { computed, ref, watch, type Ref } from 'vue'
-import type { ScheduleGame } from '../domain/schedule'
-import type { MatchSession } from '../services/sharedMatch'
 import type { UserProfile } from '../services/userProfile'
 import { trackUsage } from '../services/usageAnalytics'
 
-type ScheduleView = 'upcoming' | 'history'
-type ThankYouTeams = { teams: { id: string; name: string; points: number }[]; practice: boolean }
+type ThankYouTeams = { teams: { id: string; name: string; club?: string; points: number }[]; practice: boolean }
+type NavigationTab = 'upcoming' | 'statistics'
 
 interface AppNavigationOptions {
   userProfile: Readonly<Ref<UserProfile | null>>
@@ -30,45 +28,31 @@ export function useAppNavigation({
   scrollToTop = () => window.scrollTo(0, 0),
   track = trackUsage,
 }: AppNavigationOptions) {
+  const statisticsOpen = ref(readNavigationTab() === 'statistics')
   const viewerMatchId = ref<string | null>(null)
   const rosterEditing = ref(false)
-  const statisticsOpen = ref(false)
-  const matchStatistics = ref<{ game: ScheduleGame; session: MatchSession } | null>(null)
   const practiceOpen = ref(false)
   const homeOpen = ref(true)
-  const scheduleView = ref<ScheduleView>('upcoming')
   const practiceSetup = ref(false)
   const thankYou = ref<ThankYouTeams | null>(null)
 
   function openStatistics() {
     track('screen_view', { screen: 'team_statistics' })
     homeOpen.value = true
-    matchStatistics.value = null
     practiceOpen.value = false
     viewerMatchId.value = null
     statisticsOpen.value = true
   }
 
-  function openSchedule(view: ScheduleView) {
-    scheduleView.value = view
+  function openSchedule() {
     homeOpen.value = true
     statisticsOpen.value = false
-    matchStatistics.value = null
     practiceOpen.value = false
     viewerMatchId.value = null
-  }
-
-  function openMatchStatistics(game: ScheduleGame, session: MatchSession) {
-    track('screen_view', { screen: 'match_statistics' })
-    statisticsOpen.value = false
-    practiceOpen.value = false
-    viewerMatchId.value = null
-    matchStatistics.value = { game, session }
   }
 
   function openPracticePage() {
     track('screen_view', { screen: 'practice' })
-    matchStatistics.value = null
     statisticsOpen.value = false
     practiceOpen.value = true
   }
@@ -98,6 +82,13 @@ export function useAppNavigation({
       cancelTeamSetup(true)
     }
   })
+  watch(
+    statisticsOpen,
+    (open) => {
+      writeNavigationTab(open ? 'statistics' : 'upcoming')
+    },
+    { immediate: true },
+  )
 
   function showThankYou(practice: boolean) {
     thankYou.value = { teams: getThankYouTeams(), practice }
@@ -116,10 +107,9 @@ export function useAppNavigation({
     scrollToTop()
   }
 
-  const activeNavigationTab = computed<'upcoming' | 'history' | 'statistics'>(() => {
+  const activeNavigationTab = computed<NavigationTab>(() => {
     if (statisticsOpen.value) return 'statistics'
-    if (matchStatistics.value) return 'history'
-    return scheduleView.value
+    return 'upcoming'
   })
   const navigationVisible = computed(
     () =>
@@ -127,7 +117,7 @@ export function useAppNavigation({
       !userProfileOpen.value &&
       !thankYou.value &&
       !rosterEditing.value &&
-      (homeOpen.value || statisticsOpen.value || !!matchStatistics.value),
+      (homeOpen.value || statisticsOpen.value),
   )
   const scheduleLandingVisible = computed(
     () =>
@@ -136,23 +126,19 @@ export function useAppNavigation({
       !userProfileOpen.value &&
       !statisticsOpen.value &&
       !practiceOpen.value &&
-      !viewerMatchId.value &&
-      !matchStatistics.value,
+      !viewerMatchId.value,
   )
 
   return {
     viewerMatchId,
     rosterEditing,
     statisticsOpen,
-    matchStatistics,
     practiceOpen,
     homeOpen,
-    scheduleView,
     practiceSetup,
     thankYou,
     openStatistics,
     openSchedule,
-    openMatchStatistics,
     openPracticePage,
     startPractice,
     cancelSetup,
@@ -163,4 +149,17 @@ export function useAppNavigation({
     navigationVisible,
     scheduleLandingVisible,
   }
+}
+
+function readNavigationTab(): NavigationTab {
+  if (typeof window === 'undefined') return 'upcoming'
+  return new URL(window.location.href).searchParams.get('tab') === 'statistics' ? 'statistics' : 'upcoming'
+}
+
+function writeNavigationTab(tab: NavigationTab) {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (tab === 'statistics') url.searchParams.set('tab', 'statistics')
+  else url.searchParams.delete('tab')
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
 }

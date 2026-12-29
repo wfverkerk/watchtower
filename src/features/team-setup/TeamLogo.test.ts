@@ -21,7 +21,7 @@ afterEach(() => {
   useOpponentTeams().teams.value = []
 })
 
-function mount(props: { name: string; placeholder?: boolean }) {
+function mount(props: { name: string; placeholder?: boolean; preview?: boolean }) {
   app = createApp({ render: () => h(TeamLogo, props) })
   const host = document.body.appendChild(document.createElement('div'))
   app.mount(host)
@@ -43,5 +43,26 @@ describe('team logo', () => {
     expect(mount({ name: 'Onbekend' }).querySelector('.team-logo')).toBeNull()
     document.body.replaceChildren()
     expect(mount({ name: 'Onbekend', placeholder: true }).querySelector('.team-logo-empty')).not.toBeNull()
+  })
+
+  it('uses the FOYS source logo for a synced catalog club', () => {
+    useOpponentTeams().teams.value = [
+      { id: '1', name: 'SC Amforça', logoFile: null, sourceLogoUrl: 'https://images.example/amforca.png' },
+    ]
+    const image = mount({ name: 'SC Amforça' }).querySelector('img')!
+    expect(image.getAttribute('src')).toBe('https://images.example/amforca.png')
+  })
+
+  it('shows a large logo on hover when preview is enabled', async () => {
+    useOpponentTeams().teams.value = [{ id: '1', name: 'Apollo', logoFile: 'APOLLO.png' }]
+    mount({ name: 'Apollo', preview: true })
+
+    const trigger = document.querySelector<HTMLElement>('[aria-label="Vergroot logo van Apollo"]')!
+    trigger.dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+
+    const preview = document.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(preview).not.toBeNull()
+    expect(preview?.querySelector<HTMLImageElement>('img')?.alt).toBe('Logo van Apollo')
   })
 })

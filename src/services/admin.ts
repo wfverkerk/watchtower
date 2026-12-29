@@ -1,4 +1,5 @@
 import { getSupabaseClient } from './supabaseClient'
+import { parseUsageDashboard, type UsageDashboard } from './usageDashboard'
 
 type AdminTeam = {
   id: string
@@ -14,6 +15,15 @@ export type AdminOpenEvent = {
   occurredAt: string
   teamName: string
   value: number
+}
+
+export type AdminLocationPolicy = {
+  enabled: boolean
+  maxDistanceMetres: number
+}
+
+export type AdminUserDefaults = {
+  expertMode: boolean
 }
 
 export type AdminMatch = {
@@ -33,6 +43,7 @@ export type AdminClub = {
   name: string
   prettyName: string | null
   logoFile: string | null
+  sourceLogoUrl?: string | null
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -129,6 +140,64 @@ export async function closeAdminMatch(matchId: string, password: string) {
   await invokeAdminFunction({ action: 'close', matchId, password })
 }
 
+export async function loadAdminUsageDashboard(password: string, days = 30): Promise<UsageDashboard> {
+  return parseUsageDashboard(await invokeAdminFunction({ action: 'usage-dashboard', password, days }))
+}
+
+export async function loadAdminLocationPolicy(password: string): Promise<AdminLocationPolicy> {
+  const value = await invokeAdminFunction({ action: 'location-policy', password })
+  return parseLocationPolicy(value)
+}
+
+export async function saveAdminLocationPolicy(
+  password: string,
+  policy: AdminLocationPolicy,
+): Promise<AdminLocationPolicy> {
+  const value = await invokeAdminFunction({
+    action: 'location-policy:update',
+    password,
+    enabled: policy.enabled,
+    maxDistanceMetres: policy.maxDistanceMetres,
+  })
+  return parseLocationPolicy(value)
+}
+
+function parseLocationPolicy(value: unknown): AdminLocationPolicy {
+  const policy = record(value)
+  if (
+    typeof policy.enabled !== 'boolean' ||
+    typeof policy.maxDistanceMetres !== 'number' ||
+    !Number.isInteger(policy.maxDistanceMetres) ||
+    policy.maxDistanceMetres < 1 ||
+    policy.maxDistanceMetres > 10_000
+  ) {
+    throw new Error('Onjuiste locatie-instellingen uit de beheerpagina.')
+  }
+  return { enabled: policy.enabled, maxDistanceMetres: policy.maxDistanceMetres }
+}
+
+export async function loadAdminUserDefaults(password: string): Promise<AdminUserDefaults> {
+  const value = await invokeAdminFunction({ action: 'user-defaults', password })
+  return parseUserDefaults(value)
+}
+
+export async function saveAdminUserDefaults(password: string, defaults: AdminUserDefaults): Promise<AdminUserDefaults> {
+  const value = await invokeAdminFunction({
+    action: 'user-defaults:update',
+    password,
+    expertMode: defaults.expertMode,
+  })
+  return parseUserDefaults(value)
+}
+
+function parseUserDefaults(value: unknown): AdminUserDefaults {
+  const defaults = record(value)
+  if (typeof defaults.expertMode !== 'boolean') {
+    throw new Error('Onjuiste standaardinstellingen uit de beheerpagina.')
+  }
+  return { expertMode: defaults.expertMode }
+}
+
 export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
   const data = await invokeAdminFunction({ action: 'list-clubs', password })
   if (!Array.isArray(data)) throw new Error('Onjuiste lijst met clubs.')
@@ -138,7 +207,8 @@ export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
       typeof club.id !== 'string' ||
       typeof club.name !== 'string' ||
       (club.pretty_name !== null && typeof club.pretty_name !== 'string') ||
-      (club.logo_file !== null && club.logo_file !== undefined && typeof club.logo_file !== 'string')
+      (club.logo_file !== null && club.logo_file !== undefined && typeof club.logo_file !== 'string') ||
+      (club.source_logo_url !== null && club.source_logo_url !== undefined && typeof club.source_logo_url !== 'string')
     ) {
       throw new Error('Onjuiste club uit de beheerpagina.')
     }
@@ -147,6 +217,7 @@ export async function loadAdminClubs(password: string): Promise<AdminClub[]> {
       name: club.name,
       prettyName: club.pretty_name as string | null,
       logoFile: typeof club.logo_file === 'string' ? club.logo_file : null,
+      sourceLogoUrl: typeof club.source_logo_url === 'string' ? club.source_logo_url : null,
     }
   })
 }
@@ -157,7 +228,8 @@ export async function updateAdminClub(clubId: string, prettyName: string, passwo
     typeof value.id !== 'string' ||
     typeof value.name !== 'string' ||
     (value.pretty_name !== null && typeof value.pretty_name !== 'string') ||
-    (value.logo_file !== null && value.logo_file !== undefined && typeof value.logo_file !== 'string')
+    (value.logo_file !== null && value.logo_file !== undefined && typeof value.logo_file !== 'string') ||
+    (value.source_logo_url !== null && value.source_logo_url !== undefined && typeof value.source_logo_url !== 'string')
   ) {
     throw new Error('Onjuiste bijgewerkte club uit de beheerpagina.')
   }
@@ -166,5 +238,6 @@ export async function updateAdminClub(clubId: string, prettyName: string, passwo
     name: value.name,
     prettyName: value.pretty_name as string | null,
     logoFile: typeof value.logo_file === 'string' ? value.logo_file : null,
+    sourceLogoUrl: typeof value.source_logo_url === 'string' ? value.source_logo_url : null,
   }
 }

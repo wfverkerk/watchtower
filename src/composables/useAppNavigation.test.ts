@@ -1,14 +1,16 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import type { ScheduleGame } from '../domain/schedule'
-import type { MatchSession } from '../services/sharedMatch'
 import type { UserProfile } from '../services/userProfile'
 import { useAppNavigation } from './useAppNavigation'
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  window.history.replaceState({}, '', '/')
+})
 
 function profile(): UserProfile {
-  return { name: 'Jamie', description: '', locale: 'nl', keepScreenAwake: true, expertMode: false }
+  return { name: 'Jamie', locale: 'nl', keepScreenAwake: true, expertMode: false }
 }
 
 function setup(hasCurrentGame = false) {
@@ -43,21 +45,20 @@ function setup(hasCurrentGame = false) {
 }
 
 describe('app navigation', () => {
-  it('switches between schedule, statistics, history details and viewer state', () => {
+  it('switches between schedule and statistics', async () => {
     const { navigation, track } = setup()
-    const game = { id: 'game' } as ScheduleGame
-    const session = { id: 'session' } as MatchSession
 
-    navigation.openSchedule('history')
-    expect(navigation.scheduleView.value).toBe('history')
-    expect(navigation.activeNavigationTab.value).toBe('history')
     navigation.openStatistics()
+    await nextTick()
     expect(navigation.statisticsOpen.value).toBe(true)
     expect(navigation.activeNavigationTab.value).toBe('statistics')
-    navigation.openMatchStatistics(game, session)
-    expect(navigation.matchStatistics.value).toEqual({ game, session })
-    navigation.openSchedule('upcoming')
-    expect(navigation.matchStatistics.value).toBeNull()
+    expect(new URL(window.location.href).searchParams.get('tab')).toBe('statistics')
+    expect(setup().navigation.statisticsOpen.value).toBe(true)
+    navigation.openSchedule()
+    await nextTick()
+    expect(navigation.statisticsOpen.value).toBe(false)
+    expect(navigation.activeNavigationTab.value).toBe('upcoming')
+    expect(new URL(window.location.href).searchParams.has('tab')).toBe(false)
     navigation.openPracticePage()
     expect(navigation.practiceOpen.value).toBe(true)
     expect(track).toHaveBeenCalledWith('screen_view', { screen: 'practice' })

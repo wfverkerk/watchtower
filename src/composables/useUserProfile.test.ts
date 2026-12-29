@@ -6,7 +6,6 @@ import { useUserProfile } from './useUserProfile'
 
 const profile: UserProfile = {
   name: 'Jamie',
-  description: '',
   locale: 'nl',
   keepScreenAwake: true,
   expertMode: false,

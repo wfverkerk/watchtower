@@ -13,7 +13,7 @@ import { loadDurableLocalMatches, type LocalMatch } from '../services/localMatch
 import { addPracticeMatchToStatistics, submitLocalMatch } from '../services/submitLocalMatch'
 
 const props = defineProps<{ configured: boolean; hasCurrentGame: boolean; displayName: string }>()
-const emit = defineEmits<{ close: []; start: [] }>()
+const emit = defineEmits<{ start: [] }>()
 const { t } = useLocale()
 const localMatches = ref<LocalMatch[]>([])
 const sessions = ref<MatchSession[]>([])
@@ -106,9 +106,7 @@ onMounted(async () => {
 
 <template>
   <section class="sessions-page practice-page grid gap-4 pb-8">
-    <PageHeader :eyebrow="t('sessions.practiceEyebrow')" :title="t('sessions.practiceTitle')">
-      <AppButton @click="emit('close')">{{ t('sessions.practiceBack') }}</AppButton>
-    </PageHeader>
+    <PageHeader :eyebrow="t('sessions.practiceEyebrow')" :title="t('sessions.practiceTitle')" />
     <AppNotice v-if="!configured" tone="error">{{ t('sync.notConfigured') }}</AppNotice>
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <AppNotice v-if="localError" tone="error" role="alert">{{ localError }}</AppNotice>

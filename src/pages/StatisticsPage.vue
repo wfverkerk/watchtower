@@ -1,24 +1,35 @@
 <script setup lang="ts">
 import { reportError } from '../services/logger'
-import PageHeader from '../ui/PageHeader.vue'
-import AppButton from '../ui/AppButton.vue'
 import AppNotice from '../ui/AppNotice.vue'
-import TeamAccessCard from '../features/statistics/TeamAccessCard.vue'
 import CurrentMatchCard from '../features/statistics/CurrentMatchCard.vue'
 import PlayerStatisticsCard from '../features/statistics/PlayerStatisticsCard.vue'
 import StatisticsHistoryCard from '../features/statistics/StatisticsHistoryCard.vue'
-import UsageAnalyticsCard from '../features/statistics/UsageAnalyticsCard.vue'
+import MatchHistorySection from '../features/statistics/MatchHistorySection.vue'
+import MatchStatisticsPage from './MatchStatisticsPage.vue'
 import { errorMessage } from '../domain/guards'
 import { computed, onMounted, ref, watch } from 'vue'
-import { matchPlayerId, playerMatchStats, sumPlayerStats, type PlayerStatKey } from '../domain/statistics'
-import { fullTeamName } from '../domain/game'
+import {
+  calculatePlayerBoxScore,
+  calculatePlayerPlusMinus,
+  matchPlayerId,
+  sumPlayerBoxScores,
+} from '../domain/statistics'
+import { fullTeamName, getScore } from '../domain/game'
 import { useLocale } from '../i18n/useLocale'
 import type { MatchLink } from '../services/matchEventLog'
 import { isSupabaseConfigured } from '../services/supabaseClient'
+import { groupByDay, isTestScheduleGame, type ScheduleGame } from '../domain/schedule'
+import type { MatchSession } from '../services/sharedMatch'
+import { useFavoriteTeams } from '../composables/useFavoriteTeams'
+import { useTeamScope } from '../composables/useTeamScope'
+import { useUpcomingGames } from '../composables/useUpcomingGames'
 import { setLiveMatchTracker } from '../services/sharedMatch'
+import { activeServerScenario } from '../services/serverScenario'
+import { loadScheduleTab } from '../services/scheduleTab'
+import { useOpponentTeams } from '../composables/useOpponentTeams'
+import { prettyClubName } from '../services/opponentTeams'
 import {
   finishStatisticsMatch,
-  joinStatisticsTeam,
   linkStatisticsPlayer,
   loadMatchScorers,
   loadStatisticsHistory,
@@ -31,22 +42,23 @@ import {
   type StatisticsTeam,
 } from '../services/statistics'
 
-const props = defineProps<{ matchLink: MatchLink | null; syncStatus: string; currentTeamId?: string }>()
-const emit = defineEmits<{ close: []; finished: []; 'match-completed': [] }>()
+const props = defineProps<{
+  matchLink: MatchLink | null
+  syncStatus: string
+  currentTeamId?: string
+  backRequest?: number
+  configured?: boolean
+  hasCurrentGame?: boolean
+  currentMatchId?: string | null
+  testTeamsActive?: boolean
+}>()
+const emit = defineEmits<{ finished: []; 'match-completed': []; 'detail-open': [open: boolean] }>()
 const { t } = useLocale()
 const teams = ref<StatisticsTeam[]>([])
-const teamId = ref('')
-const code = ref('')
 const roster = ref<StatisticsPlayer[]>([])
 const history = ref<StatisticsMatch[]>([])
-const includePractice = ref(false)
-const practiceCount = computed(() => history.value.filter((match) => match.practice).length)
-const visibleHistory = computed(() =>
-  includePractice.value ? history.value : history.value.filter((match) => !match.practice),
-)
-const selectedPlayerId = ref('')
-const selectedMetric = ref<PlayerStatKey>('points')
-const trendCount = ref(10)
+const officialHistory = computed(() => history.value.filter((match) => !match.practice))
+const openedScheduleMatch = ref<{ game: ScheduleGame; session: MatchSession } | null>(null)
 const scorers = ref<MatchScorers | null>(null)
 const scorerId = ref('')
 const liveScorerId = ref('')
@@ -54,38 +66,213 @@ const busy = ref(false)
 const error = ref('')
 let request = 0
 let scorerRefreshPending = false
-
-const selectedTeam = computed(() => teams.value.find((team) => team.id === teamId.value))
-const selectedPlayer = computed(() => roster.value.find((player) => player.id === selectedPlayerId.value))
-const playerGames = computed(() => {
-  if (!selectedPlayerId.value) return []
-  return visibleHistory.value.flatMap((match) => {
-    const stats = playerMatchStats(match, selectedPlayerId.value, roster.value)
-    return stats ? [{ match, stats }] : []
-  })
+let teamRefreshPending = false
+const { favorites } = useFavoriteTeams()
+const { scope, selectedTeamName } = useTeamScope()
+const { teams: opponentTeams } = useOpponentTeams()
+const serverScenario = activeServerScenario()
+const historyTestMode = computed(
+  () => props.testTeamsActive ?? (import.meta.env.DEV && (serverScenario !== null || loadScheduleTab() === 'test')),
+)
+const {
+  error: historyError,
+  scheduleError,
+  historyDays,
+  historyCollapsible,
+  sessionForGame,
+} = useUpcomingGames({
+  configured: computed(() => props.configured ?? false),
+  hasCurrentGame: computed(() => props.hasCurrentGame ?? false),
+  currentMatchId: computed(() => props.currentMatchId ?? null),
+  testMode: historyTestMode,
 })
-const totals = computed(() => sumPlayerStats(playerGames.value.map((item) => item.stats)))
-const trend = computed(() =>
-  [...playerGames.value]
-    .sort((a, b) => {
-      const first = a.match.matchDate ?? a.match.finishedAt.slice(0, 10)
-      const second = b.match.matchDate ?? b.match.finishedAt.slice(0, 10)
-      return first.localeCompare(second) || a.match.finishedAt.localeCompare(b.match.finishedAt)
-    })
-    .slice(-trendCount.value),
-)
-const maxTrend = computed(() => Math.max(1, ...trend.value.map((item) => item.stats[selectedMetric.value])))
-const trendPoints = computed(() =>
-  trend.value
-    .map((item, index) => {
-      const x = trend.value.length === 1 ? 50 : 5 + (index * 90) / (trend.value.length - 1)
-      return `${x},${90 - (item.stats[selectedMetric.value] * 80) / maxTrend.value}`
-    })
-    .join(' '),
-)
 
+const selectedStatisticsTeams = computed(() => {
+  if (historyTestMode.value) return teams.value
+  if (scope.value === 'all') return []
+  if (scope.value === 'mine') return teams.value.filter((team) => favorites.value.includes(team.name))
+  return teams.value.filter((team) => team.name === selectedTeamName.value)
+})
+const selectedTeam = computed(
+  () =>
+    selectedStatisticsTeams.value.find((team) => team.id === props.currentTeamId) ?? selectedStatisticsTeams.value[0],
+)
+const displayedHistoryDays = computed(() => {
+  if (!historyTestMode.value) return historyDays.value
+  return groupByDay(
+    history.value
+      .slice()
+      .sort((left, right) => right.finishedAt.localeCompare(left.finishedAt))
+      .map((match) => {
+        const [home, away] = match.game.teams
+        const scores = getScore(match.game)
+        return {
+          id: match.id,
+          kind: 'result' as const,
+          date: match.matchDate ?? match.finishedAt.slice(0, 10),
+          startTime: new Date(match.finishedAt).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          homeTeam: home?.name ?? '',
+          awayTeam: away?.name ?? '',
+          homeScore: scores.find((score) => score.id === home?.id)?.points ?? 0,
+          awayScore: scores.find((score) => score.id === away?.id)?.points ?? 0,
+          status: 'Final',
+          venue: match.game.matchInfo?.venue ?? 'Testhal',
+          homeClub: home?.club ? prettyClubName(opponentTeams.value, home.club) : home?.club,
+          awayClub: away?.club ? prettyClubName(opponentTeams.value, away.club) : away?.club,
+          hasStats: true,
+        }
+      }),
+  )
+})
+const recentForm = computed(() => {
+  if (historyTestMode.value) {
+    return officialHistory.value
+      .slice()
+      .sort((left, right) => right.finishedAt.localeCompare(left.finishedAt))
+      .slice(0, 5)
+      .map((match) => {
+        const trackedTeam = match.game.teams.find((team) => team.zoebas) ?? match.game.teams[0]
+        const scores = getScore(match.game)
+        const trackedPoints = scores.find((item) => item.id === trackedTeam?.id)?.points ?? 0
+        const opponentPoints = scores.find((item) => item.id !== trackedTeam?.id)?.points ?? 0
+        const [home, away] = match.game.teams
+        const homePoints = scores.find((item) => item.id === home?.id)?.points ?? 0
+        const awayPoints = scores.find((item) => item.id === away?.id)?.points ?? 0
+        return formResult(trackedPoints, opponentPoints, {
+          homeTeam: home?.name ?? '',
+          awayTeam: away?.name ?? '',
+          homeScore: homePoints,
+          awayScore: awayPoints,
+          homeClub: home?.club,
+          awayClub: away?.club,
+        })
+      })
+  }
+
+  const teamName = selectedTeam.value?.name
+  if (!teamName) return []
+  return displayedHistoryDays.value
+    .flatMap((day) => day.games)
+    .filter((game) => !isTestScheduleGame(game) && game.homeScore !== null && game.awayScore !== null)
+    .flatMap((game) => {
+      const side = scheduleSideForTeam(game, teamName)
+      if (!side) return []
+      const trackedPoints = side === 'home' ? game.homeScore! : game.awayScore!
+      const opponentPoints = side === 'home' ? game.awayScore! : game.homeScore!
+      return [
+        {
+          sortKey: `${game.date}T${game.startTime}`,
+          item: formResult(trackedPoints, opponentPoints, {
+            homeTeam: game.homeTeam,
+            awayTeam: game.awayTeam,
+            homeScore: game.homeScore!,
+            awayScore: game.awayScore!,
+            homeClub: game.homeClub ? prettyClubName(opponentTeams.value, game.homeClub) : game.homeClub,
+            awayClub: game.awayClub ? prettyClubName(opponentTeams.value, game.awayClub) : game.awayClub,
+          }),
+        },
+      ]
+    })
+    .sort((left, right) => right.sortKey.localeCompare(left.sortKey))
+    .slice(0, 5)
+    .map(({ item }) => item)
+})
+const teamId = computed(() => selectedTeam.value?.id ?? '')
+const summaries = computed(() =>
+  roster.value.map((player) => {
+    const games = officialHistory.value.flatMap((match) => {
+      const localPlayer = match.game.players.find(
+        (item) => item.teamId === match.game.teams[0].id && matchPlayerId(match, item.id, roster.value) === player.id,
+      )
+      if (!localPlayer) return []
+      return [
+        {
+          stats: calculatePlayerBoxScore(match.game.actions, localPlayer.id),
+          plusMinus: calculatePlayerPlusMinus(match.game, localPlayer.id),
+        },
+      ]
+    })
+    return {
+      player,
+      games: games.length,
+      totals: sumPlayerBoxScores(games.map((game) => game.stats)),
+      plusMinus:
+        games.length && games.every((game) => game.plusMinus !== null)
+          ? games.reduce((sum, game) => sum + game.plusMinus!, 0)
+          : null,
+    }
+  }),
+)
+const editableMatches = computed(() => history.value.filter((match) => match.canEdit))
 function displayPlayer(player: StatisticsPlayer) {
   return player.name || `#${player.jerseyNumber}`
+}
+
+type FormMatch = {
+  homeTeam: string
+  awayTeam: string
+  homeScore: number
+  awayScore: number
+  homeClub?: string | null
+  awayClub?: string | null
+}
+
+function formResult(trackedPoints: number, opponentPoints: number, match: FormMatch) {
+  const result: 'win' | 'draw' | 'loss' =
+    trackedPoints > opponentPoints ? 'win' : trackedPoints < opponentPoints ? 'loss' : 'draw'
+  return {
+    result,
+    code: (result === 'win' ? 'W' : result === 'draw' ? 'D' : 'L') as 'W' | 'D' | 'L',
+    label: t(`statistics.form.${result}`),
+    match,
+  }
+}
+
+function scheduleSideForTeam(game: ScheduleGame, teamName: string): 'home' | 'away' | null {
+  const normalizedTeam = normalizeTeamName(teamName)
+  const homeTeam = normalizeTeamName(game.homeTeam)
+  const awayTeam = normalizeTeamName(game.awayTeam)
+  const homeFullTeam = normalizeTeamName(`${game.homeClub ?? ''} ${game.homeTeam}`)
+  const awayFullTeam = normalizeTeamName(`${game.awayClub ?? ''} ${game.awayTeam}`)
+  const homeMatches = normalizedTeam === homeTeam || normalizedTeam === homeFullTeam
+  const awayMatches = normalizedTeam === awayTeam || normalizedTeam === awayFullTeam
+  const zoebas = normalizeTeamName('Zoebas')
+  const homeIsZoebas = normalizeTeamName(game.homeClub ?? '') === zoebas
+  const awayIsZoebas = normalizeTeamName(game.awayClub ?? '') === zoebas
+
+  if (homeIsZoebas && homeMatches) return 'home'
+  if (awayIsZoebas && awayMatches) return 'away'
+  if (game.homeClub || game.awayClub) return null
+  if (homeMatches) return 'home'
+  if (awayMatches) return 'away'
+  return null
+}
+
+function normalizeTeamName(value: string) {
+  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+}
+
+function displayedSessionForGame(game: ScheduleGame): MatchSession | undefined {
+  if (historyTestMode.value) {
+    const match = history.value.find((item) => item.id === game.id)
+    if (match) {
+      return {
+        id: match.id,
+        scheduleId: match.id,
+        startsAt: match.finishedAt,
+        loggingStartedAt: match.snapshotUpdatedAt,
+        teams: match.game.teams,
+        status: 'final',
+        closed: true,
+        canClose: false,
+        canReview: true,
+      }
+    }
+  }
+  return sessionForGame(game)
 }
 
 function matchLabel(match: StatisticsMatch) {
@@ -105,7 +292,10 @@ async function run(action: () => Promise<void>) {
     error.value = !isSupabaseConfigured() ? t('sync.notConfigured') : errorMessage(reason)
   } finally {
     busy.value = false
-    if (scorerRefreshPending) {
+    if (teamRefreshPending) {
+      teamRefreshPending = false
+      void run(refreshTeam)
+    } else if (scorerRefreshPending) {
       scorerRefreshPending = false
       void run(refreshScorers)
     }
@@ -114,9 +304,6 @@ async function run(action: () => Promise<void>) {
 
 async function refreshTeams() {
   teams.value = await loadStatisticsTeams()
-  if (!teams.value.some((team) => team.id === teamId.value)) {
-    teamId.value = teams.value.find((team) => team.id === props.currentTeamId)?.id ?? teams.value[0]?.id ?? ''
-  }
 }
 
 async function refreshScorers() {
@@ -135,18 +322,32 @@ async function refreshScorers() {
 }
 
 async function refreshTeam() {
-  const current = teamId.value
+  const currentTeams = selectedStatisticsTeams.value
   const token = ++request
-  if (!current) {
+  if (!currentTeams.length) {
     roster.value = []
     history.value = []
     return
   }
-  const [players, matches] = await Promise.all([loadStatisticsRoster(current), loadStatisticsHistory(current)])
+  const results = await Promise.all(
+    currentTeams.map(async (team) => ({
+      players: await loadStatisticsRoster(team.id),
+      matches: (await loadStatisticsHistory(team.id)).map((match) => ({
+        ...match,
+        statisticsTeamId: team.id,
+      })),
+    })),
+  )
   if (token !== request) return
-  roster.value = players
-  history.value = matches
-  if (!players.some((player) => player.id === selectedPlayerId.value)) selectedPlayerId.value = players[0]?.id ?? ''
+  roster.value = results
+    .flatMap((result) => result.players)
+    .filter((player, index, all) => all.findIndex((other) => other.id === player.id) === index)
+  history.value = results
+    .flatMap((result) => result.matches)
+    .filter(
+      (match, index, all) =>
+        all.findIndex((other) => other.id === match.id && other.statisticsTeamId === match.statisticsTeamId) === index,
+    )
 }
 
 onMounted(() => {
@@ -156,8 +357,10 @@ onMounted(() => {
     await refreshScorers()
   })
 })
-watch(teamId, () => {
-  void run(refreshTeam)
+watch([scope, () => favorites.value.join('\0'), historyTestMode], () => {
+  openedScheduleMatch.value = null
+  if (busy.value) teamRefreshPending = true
+  else void run(refreshTeam)
 })
 watch(
   () => props.matchLink?.matchId,
@@ -174,16 +377,15 @@ watch(
     else void run(refreshScorers)
   },
 )
-
-async function joinTeam() {
-  await run(async () => {
-    const joined = await joinStatisticsTeam(code.value)
-    code.value = ''
-    await refreshTeams()
-    teamId.value = joined
-    await refreshTeam()
-  })
-}
+watch(openedScheduleMatch, (scheduleMatch) => emit('detail-open', !!scheduleMatch), {
+  immediate: true,
+})
+watch(
+  () => props.backRequest,
+  () => {
+    openedScheduleMatch.value = null
+  },
+)
 
 async function finishMatch() {
   const link = props.matchLink
@@ -225,39 +427,36 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
   const select = event.target as HTMLSelectElement
   const value = select.value
   await run(async () => {
-    await linkStatisticsPlayer(teamId.value, match.id, match.trackerId, localId, value || null)
+    await linkStatisticsPlayer(
+      match.statisticsTeamId ?? teamId.value,
+      match.id,
+      match.trackerId,
+      localId,
+      value || null,
+    )
     await refreshTeam()
   })
   const current = history.value.find((item) => item.id === match.id) ?? match
   select.value = matchPlayerId(current, localId, roster.value) ?? ''
 }
+
+function openScheduleMatch(game: ScheduleGame, session: MatchSession) {
+  openedScheduleMatch.value = { game, session }
+}
 </script>
 
 <template>
+  <MatchStatisticsPage
+    v-if="openedScheduleMatch"
+    :game="openedScheduleMatch.game"
+    :session="openedScheduleMatch.session"
+  />
   <section
+    v-else
     class="statistics-page [&_select]:min-h-10 [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-panel [&_select]:p-2 [&_select]:text-ink"
   >
-    <PageHeader :eyebrow="t('statistics.eyebrow')" :title="t('statistics.title')">
-      <AppButton @click="emit('close')">{{ t('statistics.back') }}</AppButton>
-    </PageHeader>
     <AppNotice v-if="error" tone="error" role="alert">{{ error }}</AppNotice>
     <p v-if="busy" class="statistics-hint" role="status">{{ t('statistics.loading') }}</p>
-    <p v-if="!matchLink" class="statistics-hint">{{ t('statistics.shareFirst') }}</p>
-    <UsageAnalyticsCard />
-    <TeamAccessCard
-      :code="code"
-      :busy="busy"
-      :teams="teams"
-      :team-id="teamId"
-      :has-selected-team="!!selectedTeam"
-      :include-practice="includePractice"
-      :practice-count="practiceCount"
-      @update:code="code = $event"
-      @update:team-id="teamId = $event"
-      @update:include-practice="includePractice = $event"
-      @join="joinTeam"
-    />
-
     <CurrentMatchCard
       v-if="matchLink && scorers"
       :scorers="scorers"
@@ -274,32 +473,32 @@ async function updateLink(match: StatisticsMatch, localId: string, event: Event)
       @finish="finishMatch"
     />
 
-    <template v-if="selectedTeam">
+    <template v-if="selectedStatisticsTeams.length">
       <PlayerStatisticsCard
         :roster="roster"
-        :selected-player-id="selectedPlayerId"
-        :selected-player="selectedPlayer"
-        :player-games="playerGames"
-        :totals="totals"
-        :trend="trend"
-        :trend-count="trendCount"
-        :selected-metric="selectedMetric"
-        :trend-points="trendPoints"
-        :match-label="matchLabel"
-        :display-player="displayPlayer"
-        @update:selected-player-id="selectedPlayerId = $event"
-        @update:trend-count="trendCount = $event"
-        @update:selected-metric="selectedMetric = $event"
-      />
-
-      <StatisticsHistoryCard
-        :matches="visibleHistory"
-        :roster="roster"
-        :busy="busy"
-        :match-label="matchLabel"
-        :display-player="displayPlayer"
-        @link="updateLink"
+        :summaries="summaries"
+        :team-name="selectedTeam?.name ?? ''"
+        :recent-form="recentForm"
       />
     </template>
+
+    <AppNotice v-if="historyError" tone="error" role="alert">{{ historyError }}</AppNotice>
+    <AppNotice v-if="scheduleError" tone="error" role="alert">{{ scheduleError }}</AppNotice>
+    <MatchHistorySection
+      :days="displayedHistoryDays"
+      :session-for-game="displayedSessionForGame"
+      :collapsible="historyCollapsible"
+      @open-statistics="openScheduleMatch"
+    />
+
+    <StatisticsHistoryCard
+      v-if="selectedStatisticsTeams.length && editableMatches.length"
+      :matches="editableMatches"
+      :roster="roster"
+      :busy="busy"
+      :match-label="matchLabel"
+      :display-player="displayPlayer"
+      @link="updateLink"
+    />
   </section>
 </template>

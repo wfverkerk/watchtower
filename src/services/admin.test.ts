@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadAdminMatches } from './admin'
+import {
+  loadAdminLocationPolicy,
+  loadAdminMatches,
+  loadAdminUsageDashboard,
+  loadAdminUserDefaults,
+  saveAdminLocationPolicy,
+  saveAdminUserDefaults,
+} from './admin'
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }))
 
@@ -36,5 +43,61 @@ describe('admin match responses', () => {
         openEvents: [],
       }),
     ])
+  })
+
+  it('loads and validates the location policy', async () => {
+    invoke.mockResolvedValue({
+      data: { enabled: true, maxDistanceMetres: 250 },
+      error: null,
+    })
+
+    await expect(loadAdminLocationPolicy('secret')).resolves.toEqual({ enabled: true, maxDistanceMetres: 250 })
+    await saveAdminLocationPolicy('secret', { enabled: false, maxDistanceMetres: 500 })
+    expect(invoke).toHaveBeenLastCalledWith('admin-matches', {
+      body: {
+        action: 'location-policy:update',
+        password: 'secret',
+        enabled: false,
+        maxDistanceMetres: 500,
+      },
+    })
+  })
+
+  it('loads and saves user defaults', async () => {
+    invoke.mockResolvedValue({
+      data: { expertMode: true },
+      error: null,
+    })
+
+    await expect(loadAdminUserDefaults('secret')).resolves.toEqual({ expertMode: true })
+    await saveAdminUserDefaults('secret', { expertMode: true })
+    expect(invoke).toHaveBeenLastCalledWith('admin-matches', {
+      body: {
+        action: 'user-defaults:update',
+        password: 'secret',
+        expertMode: true,
+      },
+    })
+  })
+
+  it('loads usage analytics for the admin period', async () => {
+    invoke.mockResolvedValue({
+      data: {
+        days: 7,
+        eventCount: 4,
+        installationCount: 2,
+        sessionCount: 3,
+        topEvents: [],
+        topScreens: [],
+        topActions: [],
+        funnels: [],
+      },
+      error: null,
+    })
+
+    await expect(loadAdminUsageDashboard('secret', 7)).resolves.toMatchObject({ days: 7, eventCount: 4 })
+    expect(invoke).toHaveBeenLastCalledWith('admin-matches', {
+      body: { action: 'usage-dashboard', password: 'secret', days: 7 },
+    })
   })
 })

@@ -14,6 +14,7 @@ defineProps<{
   homeLogoUrl?: string | null
   awayLogoUrl?: string | null
   trackedSide?: 'home' | 'away' | null
+  locationRequired?: boolean
   busy?: boolean
 }>()
 
@@ -43,10 +44,11 @@ const step = ref<'choose' | 'scorer'>('choose')
         <p class="role-notice m-0 rounded-lg bg-[#f26a3620] px-2.5 py-2 text-sm font-semibold text-ink" role="status">
           {{ t('roles.noScorer') }}
         </p>
+        <p v-if="locationRequired !== false" class="statistics-hint m-0">{{ t('roles.location.requirement') }}</p>
         <div class="role-options grid gap-2.5">
           <button
             type="button"
-            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55"
+            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink transition-colors not-disabled:hover:border-[#bdb9b0] not-disabled:hover:bg-hover not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none"
             :disabled="busy"
             @click="step = 'scorer'"
           >
@@ -55,7 +57,7 @@ const step = ref<'choose' | 'scorer'>('choose')
           </button>
           <button
             type="button"
-            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55"
+            class="role-option grid gap-1 rounded-xl border border-line bg-panel p-3.5 text-left text-ink transition-colors not-disabled:hover:border-[#bdb9b0] not-disabled:hover:bg-hover not-disabled:active:border-orange disabled:cursor-not-allowed disabled:opacity-55 motion-reduce:transition-none"
             :disabled="busy"
             @click="emit('view')"
           >

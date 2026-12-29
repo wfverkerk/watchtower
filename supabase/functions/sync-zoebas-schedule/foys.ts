@@ -20,8 +20,12 @@ export type Row = {
   away_score: number | null
   status: string
   venue: string
+  latitude: number | null
+  longitude: number | null
   home_club: string | null
   away_club: string | null
+  home_club_id: string | null
+  away_club_id: string | null
   home_logo_url: string | null
   away_logo_url: string | null
   competition_id: number
@@ -40,6 +44,10 @@ function optionalUrl(value: unknown) {
 
 function optionalGuid(value: unknown) {
   return typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value.toLowerCase() : null
+}
+
+function coordinate(value: unknown, maximum: number) {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= maximum ? value : null
 }
 
 function competitionId(value: unknown) {
@@ -84,8 +92,12 @@ export function toRow(kind: Kind, value: Record<string, unknown>, syncedAt: stri
     away_score: score(value.awayScore),
     status: typeof value.status === 'string' ? value.status : '',
     venue: typeof value.accommodationName === 'string' ? value.accommodationName : '',
+    latitude: coordinate((value.address as { latitude?: unknown } | undefined)?.latitude, 90),
+    longitude: coordinate((value.address as { longitude?: unknown } | undefined)?.longitude, 180),
     home_club: optionalText((value.homeOrganisation as { name?: unknown } | undefined)?.name, 60),
     away_club: optionalText((value.awayOrganisation as { name?: unknown } | undefined)?.name, 60),
+    home_club_id: optionalGuid((value.homeOrganisation as { id?: unknown } | undefined)?.id),
+    away_club_id: optionalGuid((value.awayOrganisation as { id?: unknown } | undefined)?.id),
     home_logo_url: optionalUrl(value.homeLogoUrl),
     away_logo_url: optionalUrl(value.awayLogoUrl),
     competition_id: sourceCompetitionId,

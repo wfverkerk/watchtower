@@ -1,4 +1,4 @@
-import type { GameAction } from './game'
+import type { GameAction, GameState } from './game'
 import type { StatisticsMatch, StatisticsPlayer } from '../services/statistics'
 
 export type PlayerStats = {
@@ -14,6 +14,22 @@ export type PlayerStats = {
 }
 
 export type ShootingSplit = { made: number; attempted: number }
+export type ShootingBenchmark = 'twoPoint' | 'threePoint' | 'freeThrow'
+export type ShootingBenchmarkLevel = 'danger' | 'warning' | 'success' | 'gold'
+
+const shootingBenchmarkThresholds: Record<ShootingBenchmark, [number, number, number]> = {
+  twoPoint: [30, 40, 50],
+  threePoint: [20, 30, 40],
+  freeThrow: [60, 70, 90],
+}
+
+export function shootingBenchmarkLevel(percentage: number, benchmark: ShootingBenchmark): ShootingBenchmarkLevel {
+  const [danger, warning, gold] = shootingBenchmarkThresholds[benchmark]
+  if (percentage < danger) return 'danger'
+  if (percentage < warning) return 'warning'
+  if (percentage < gold) return 'success'
+  return 'gold'
+}
 
 export type PlayerBoxScore = PlayerStats & {
   offensiveRebounds: number
@@ -143,6 +159,17 @@ export function shotPercentage(split: ShootingSplit) {
   return split.attempted ? Math.round((split.made * 100) / split.attempted) : 0
 }
 
+export function effectiveFieldGoalPercentage(stats: PlayerBoxScore) {
+  if (!stats.fieldGoals.attempted) return 0
+  return ((stats.fieldGoals.made + stats.threePointers.made * 0.5) * 100) / stats.fieldGoals.attempted
+}
+
+export function trueShootingPercentage(stats: PlayerBoxScore) {
+  const trueShootingAttempts = stats.fieldGoals.attempted + stats.freeThrows.attempted * 0.44
+  if (!trueShootingAttempts) return 0
+  return (stats.points * 100) / (2 * trueShootingAttempts)
+}
+
 export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, teammateIds: string[]) {
   const candidates = teammateIds.map((id) => ({ id, stats: calculatePlayerBoxScore(actions, id) }))
   const selected = candidates.find((item) => item.id === playerId)?.stats
@@ -162,6 +189,66 @@ export function matchBestBoxScoreKeys(actions: GameAction[], playerId: string, t
     if (candidates.every((candidate) => selectedValue >= value(candidate.stats))) best.add(key)
   }
   return best
+}
+
+export function calculatePlayerPlusMinus(game: GameState, playerId: string) {
+  if (!game.timeline?.some((event) => event.type === 'period_start')) return null
+  const player = game.players.find((item) => item.id === playerId)
+  if (!player) return null
+
+  let onCourt = player.isOnCourt
+  const substitutions = game.timeline
+    .filter((event) => event.type === 'substitution')
+    .sort((left, right) => right.createdAt - left.createdAt)
+  for (const event of substitutions) {
+    if (event.out.some((item) => item.id === playerId)) onCourt = true
+    if (event.in.some((item) => item.id === playerId)) onCourt = false
+  }
+
+  const events = [
+    ...game.actions.filter((action) => action.type === 'score').map((action) => ({ type: 'score' as const, action })),
+    ...game.timeline
+      .filter((event) => event.type === 'substitution')
+      .map((event) => ({ type: 'substitution' as const, event })),
+  ].sort((left, right) => {
+    const leftTime = left.type === 'score' ? left.action.createdAt : left.event.createdAt
+    const rightTime = right.type === 'score' ? right.action.createdAt : right.event.createdAt
+    return leftTime - rightTime || (left.type === 'substitution' ? -1 : 1)
+  })
+
+  let plusMinus = 0
+  for (const entry of events) {
+    if (entry.type === 'substitution') {
+      if (entry.event.out.some((item) => item.id === playerId)) onCourt = false
+      if (entry.event.in.some((item) => item.id === playerId)) onCourt = true
+      continue
+    }
+    if (!onCourt) continue
+    plusMinus += entry.action.teamId === player.teamId ? entry.action.value : -entry.action.value
+  }
+  return plusMinus
+}
+
+export function sumPlayerBoxScores(items: PlayerBoxScore[]) {
+  const total: PlayerBoxScore = {
+    ...calculatePlayerBoxScore([], ''),
+    offensiveRebounds: 0,
+    defensiveRebounds: 0,
+    fieldGoals: { made: 0, attempted: 0 },
+    twoPointers: { made: 0, attempted: 0 },
+    threePointers: { made: 0, attempted: 0 },
+    freeThrows: { made: 0, attempted: 0 },
+  }
+  for (const item of items) {
+    for (const key of statKeys) total[key] += item[key]
+    total.offensiveRebounds += item.offensiveRebounds
+    total.defensiveRebounds += item.defensiveRebounds
+    for (const key of ['fieldGoals', 'twoPointers', 'threePointers', 'freeThrows'] as const) {
+      total[key].made += item[key].made
+      total[key].attempted += item[key].attempted
+    }
+  }
+  return total
 }
 
 export function matchPlayerId(match: Pick<StatisticsMatch, 'links'>, localId: string, roster: StatisticsPlayer[]) {

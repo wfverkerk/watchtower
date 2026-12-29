@@ -10,11 +10,10 @@ function createStorage() {
 }
 
 describe('user profile storage', () => {
-  it('loads no profile on first use and saves name, description, and language', () => {
+  it('loads no profile on first use and saves the profile', () => {
     const storage = createStorage()
     const profile = {
       name: 'Jamie',
-      description: 'Vader Jamie',
       locale: 'nl' as const,
       keepScreenAwake: false,
       expertMode: true,
@@ -31,21 +30,20 @@ describe('user profile storage', () => {
     expect(() => parseUserProfile({ name: 'Jamie', locale: 'fr' })).toThrow('invalid format')
   })
 
-  it('supports old profiles without a description and rejects an overlong description', () => {
-    expect(parseUserProfile({ name: 'Jamie', favoriteTeamIds: ['x12-1'], locale: 'nl' })).toEqual({
+  it('strips obsolete profile fields and applies defaults', () => {
+    expect(
+      parseUserProfile({
+        name: 'Jamie',
+        description: 'Vader Jamie',
+        favoriteTeamIds: ['x12-1'],
+        locale: 'nl',
+      }),
+    ).toEqual({
       name: 'Jamie',
-      description: '',
       locale: 'nl',
       keepScreenAwake: true,
       expertMode: false,
     })
-    expect(() =>
-      parseUserProfile({
-        name: 'Jamie',
-        description: 'x'.repeat(121),
-        locale: 'nl',
-      }),
-    ).toThrow('invalid format')
     expect(() => parseUserProfile({ name: 'Jamie', locale: 'nl', keepScreenAwake: 'yes' })).toThrow('invalid format')
     expect(() => parseUserProfile({ name: 'Jamie', locale: 'nl', expertMode: 'yes' })).toThrow('invalid format')
   })

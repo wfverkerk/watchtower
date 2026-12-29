@@ -17,6 +17,19 @@ const teams = parseOpponentTeams([
   { id: '5', name: 'BC Utrecht Cangeroes', pretty_name: 'Cangeroes', logo_file: null },
 ])
 
+it('uses an official source logo when no local logo is stored', () => {
+  expect(
+    parseOpponentTeams([
+      {
+        id: '6',
+        name: 'SC Amforça',
+        logo_file: null,
+        source_logo_url: 'https://images.example/amforca.png',
+      },
+    ])[0],
+  ).toMatchObject({ logoFile: null, sourceLogoUrl: 'https://images.example/amforca.png' })
+})
+
 describe('opponent teams', () => {
   it('provides a short display name with the full name as a fallback', () => {
     expect(prettyClubName(teams, 'bc utrecht cangeroes')).toBe('Cangeroes')

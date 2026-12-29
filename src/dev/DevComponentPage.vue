@@ -152,8 +152,13 @@ const stats = {
   steals: 1,
   blocks: 1,
   fouls: 2,
+  madeShots: 6,
   missedShots: 3,
   personalFouls: 2,
+  fieldGoals: { made: 6, attempted: 9 },
+  twoPointers: { made: 5, attempted: 7 },
+  threePointers: { made: 1, attempted: 2 },
+  freeThrows: { made: 1, attempted: 2 },
 }
 const teamStats = [
   {
@@ -260,7 +265,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   DialogHeader: { eyebrow: 'Zoebas X12-1', title: 'Kies een speler' },
   EventOptionButton: { label: 'Geen assist', special: true },
   FavoriteTeamEditor: {
-    title: 'Mijn teams',
+    title: 'Favorieten',
     sections,
     selected: ['x12', 'u16'],
     allSelected: false,
@@ -381,16 +386,75 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   PlayerStatisticsCard: {
     roster,
-    selectedPlayerId: roster[0]!.id,
-    selectedPlayer: roster[0],
-    playerGames: [{ match: statisticsMatch, stats }],
-    totals: stats,
-    trend: [{ match: statisticsMatch, stats }],
-    trendCount: 10,
-    selectedMetric: 'points',
-    trendPoints: '0,80 25,55 50,65 75,25 100,35',
-    matchLabel: () => 'Zoebas – Tigers',
-    displayPlayer: (player: StatisticsPlayer) => player.name ?? 'Privé',
+    summaries: [{ player: roster[0]!, games: 1, totals: stats, plusMinus: 8 }],
+    teamName: 'Zoebas X12-1',
+    recentForm: [
+      {
+        code: 'W',
+        label: 'Winst',
+        result: 'win',
+        match: {
+          homeClub: 'Zoebas',
+          homeTeam: 'X12-1',
+          awayClub: 'Tigers',
+          awayTeam: 'U12-1',
+          homeScore: 52,
+          awayScore: 44,
+        },
+      },
+      {
+        code: 'W',
+        label: 'Winst',
+        result: 'win',
+        match: {
+          homeClub: 'Lions',
+          homeTeam: 'U12-2',
+          awayClub: 'Zoebas',
+          awayTeam: 'X12-1',
+          homeScore: 43,
+          awayScore: 48,
+        },
+      },
+      {
+        code: 'D',
+        label: 'Gelijk',
+        result: 'draw',
+        match: {
+          homeClub: 'Zoebas',
+          homeTeam: 'X12-1',
+          awayClub: 'Bears',
+          awayTeam: 'U12-1',
+          homeScore: 40,
+          awayScore: 40,
+        },
+      },
+      {
+        code: 'L',
+        label: 'Verlies',
+        result: 'loss',
+        match: {
+          homeClub: 'Eagles',
+          homeTeam: 'U12-1',
+          awayClub: 'Zoebas',
+          awayTeam: 'X12-1',
+          homeScore: 45,
+          awayScore: 37,
+        },
+      },
+      {
+        code: 'W',
+        label: 'Winst',
+        result: 'win',
+        match: {
+          homeClub: 'Zoebas',
+          homeTeam: 'X12-1',
+          awayClub: 'Hawks',
+          awayTeam: 'U12-1',
+          homeScore: 46,
+          awayScore: 39,
+        },
+      },
+    ],
   },
   PracticePage: { configured: true, hasCurrentGame: false, displayName: 'Milan' },
   RosterEditor: {
@@ -403,7 +467,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   RosterPlayerRow: { player: profiles[0]!.players[0], numberLabel: 'Nummer', nameLabel: 'Naam' },
   ScheduleDayList: {
-    title: 'Aankomende wedstrijden',
+    title: 'Programma',
     days: [{ date: scheduleGame.date, games: [scheduleGame] }],
     empty: 'Geen wedstrijden',
     formatDay: () => 'Woensdag 16 december',
@@ -424,7 +488,6 @@ const baseProps: Record<string, Record<string, unknown>> = {
     teamFouls: { home: 3, away: 5 },
     periodScores: getPeriodScores({ ...game, period: 2 }),
     mockupLabels: true,
-    backLabel: 'Terug naar wedstrijden',
   },
   ScorerRoleDialog: {
     homeName: 'Zoebas X12-1',
@@ -450,14 +513,10 @@ const baseProps: Record<string, Record<string, unknown>> = {
     ],
   },
   StatisticsPage: { matchLink: null, syncStatus: 'synced', currentTeamId: 'team-1' },
-  TeamAccessCard: {
-    code: 'ZOEBAS12',
+  TeamSelectionCard: {
     busy: false,
     teams: [{ id: 'team-1', name: 'Zoebas X12-1', isCoach: true }],
     teamId: 'team-1',
-    hasSelectedTeam: true,
-    includePractice: false,
-    practiceCount: 2,
   },
   TeamCatalogStep: {
     sections,
@@ -472,7 +531,7 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   TeamLogo: { name: 'Onbekend team', placeholder: true },
   TeamMatchList: {
-    title: 'Aankomende wedstrijden',
+    title: 'Programma',
     matches: [
       {
         id: 'match-1',
@@ -529,13 +588,11 @@ const baseProps: Record<string, Record<string, unknown>> = {
   },
   UserProfileDialog: {
     profile: { displayName: 'Milan', locale: 'nl', expertMode: false, keepScreenAwake: true },
-    teams: [{ id: 'x12', name: 'Zoebas X12-1', sourceTeamId: 'source-1', playerNames: [] }],
     error: '',
   },
   AppButton: { variant: 'primary' },
   AppCard: { title: 'Kaarttitel' },
   AppNotice: { tone: 'info' },
-  FormField: {},
   StatusBadge: { status: 'live' },
 }
 
@@ -544,7 +601,6 @@ const slots: Record<string, string> = {
   AppCard: 'Hier staat de inhoud van de kaart.',
   AppNotice: 'Dit is een informatieve melding.',
   BaseDialog: 'Dialooginhoud',
-  FormField: 'Teamcode',
   PageHeader: 'Actie',
   StatusBadge: 'Live',
   TeamLogo: 'Teamlogo',
@@ -590,6 +646,8 @@ const scenes: Record<string, PreviewScene[]> = {
     { label: 'Standaard', props: { variant: 'default', primary: 'REB', caption: 'Rebound' } },
     { label: 'Score', props: { variant: 'scoring', primary: '+3', caption: 'Driepunter' } },
     { label: 'Gemist', props: { variant: 'missed', primary: '3', caption: 'Gemist' } },
+    { label: 'Incident', props: { variant: 'incident', primary: 'FOUL', caption: 'Overtreding' } },
+    { label: 'Assist', props: { variant: 'assist', primary: 'AST', caption: 'Assist' } },
     { label: 'Tegenstander', props: { variant: 'opponent', primary: '+2', caption: 'Uit-team' } },
   ],
   GameControls: [

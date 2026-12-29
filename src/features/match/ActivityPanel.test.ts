@@ -145,6 +145,63 @@ describe('activity entries', () => {
     expect(document.querySelectorAll('.activity-period')).toHaveLength(1)
   })
 
+  it('groups multiple substitutions into two player columns and one chevron', () => {
+    const edited = vi.fn()
+    app = createApp({
+      render: () =>
+        h(ActivityPanel, {
+          teams: [{ id: 'home', name: 'Home', color: '#f26a36' }],
+          recentActions: [],
+          timeline: [
+            {
+              id: 'substitution',
+              type: 'substitution',
+              period: 2,
+              createdAt: 1,
+              out: [
+                { id: 'p1', name: 'Alex', jerseyNumber: '23' },
+                { id: 'p2', name: 'Bo', jerseyNumber: '11' },
+              ],
+              in: [
+                { id: 'p3', name: 'Casey', jerseyNumber: '7' },
+                { id: 'p4', name: 'Daan', jerseyNumber: '9' },
+              ],
+            },
+          ],
+          youth: false,
+          teamStats: [],
+          playerName: () => '',
+          canUndo: false,
+          playerFouls: {},
+          mockupLabels: true,
+          onEditSubstitution: edited,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    const substitution = document.querySelector('.timeline-substitution')!
+    expect(substitution.querySelectorAll('.timeline-substitution-column')).toHaveLength(2)
+    expect(substitution.querySelectorAll('.timeline-substitution-player')).toHaveLength(4)
+    expect(substitution.querySelectorAll('.timeline-chevron')).toHaveLength(1)
+    expect(
+      Array.from(substitution.querySelector('.timeline-substitution-out')!.querySelectorAll('.timeline-player')).map(
+        (player) => player.textContent,
+      ),
+    ).toEqual(['Alex', 'Bo'])
+    expect(
+      Array.from(substitution.querySelector('.timeline-substitution-in')!.querySelectorAll('.timeline-player')).map(
+        (player) => player.textContent,
+      ),
+    ).toEqual(['Casey', 'Daan'])
+    document.querySelector<HTMLButtonElement>('.activity-edit')?.click()
+    expect(edited).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'substitution',
+        type: 'substitution',
+      }),
+    )
+  })
+
   it('edits the linked missed shot for an opponent defensive rebound', () => {
     const missedShot: GameAction = {
       id: 'miss',

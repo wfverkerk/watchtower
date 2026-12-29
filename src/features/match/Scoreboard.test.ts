@@ -12,8 +12,7 @@ afterEach(() => {
 })
 
 describe('scoreboard teams', () => {
-  it('offers the back action when its label is provided', () => {
-    const back = vi.fn()
+  it('does not render page navigation inside the scoreboard', () => {
     app = createApp({
       render: () =>
         h(Scoreboard, {
@@ -31,15 +30,10 @@ describe('scoreboard teams', () => {
           canStartNewMatch: false,
           youth: false,
           teamFouls: {},
-          backLabel: 'Terug naar wedstrijden',
-          onBack: back,
         }),
     })
     app.mount(document.body.appendChild(document.createElement('div')))
-    const button = document.querySelector<HTMLButtonElement>('.scoreboard-back-button')!
-    expect(button.getAttribute('aria-label')).toBe('Terug naar wedstrijden')
-    button.click()
-    expect(back).toHaveBeenCalledOnce()
+    expect(document.querySelector('.topbar-back-button')).toBeNull()
     expect(document.querySelector('.scoreboard-settings-button')).toBeNull()
   })
 
@@ -129,8 +123,9 @@ describe('scoreboard teams', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
 
     const away = document.querySelector<HTMLElement>('.away-score')!
-    expect(away.querySelector('.team-club-pretty')?.textContent).toBe('Cangeroes')
-    expect(away.querySelector('.team-club-full')?.textContent).toBe('BC Utrecht Cangeroes')
+    expect(away.querySelectorAll('.team-club')).toHaveLength(1)
+    expect(away.querySelector('.team-club')?.textContent).toBe('Cangeroes')
+    expect(away.querySelector('.team-club')?.getAttribute('title')).toBe('BC Utrecht Cangeroes')
   })
 
   it('keeps foul markers and score notifications on their own side', async () => {
