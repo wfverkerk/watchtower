@@ -958,8 +958,52 @@ describe('upcoming sessions', () => {
     await vi.waitFor(() => expect(button('Opslaan').disabled).toBe(false))
     button('Opslaan').click()
     await vi.waitFor(() => expect(document.querySelector('.my-teams-editor')).toBeNull())
-    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Alle teams')
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('V12-1')
     expect(document.querySelector('.my-teams-change')).toBeNull()
+    useFavoriteTeams().setFavorites([])
+  })
+
+  it('selects all favorites after saving multiple teams', async () => {
+    useFavoriteTeams().setFavorites([])
+    const game = (id: string, homeTeam: string, awayTeam: string) => ({
+      id,
+      kind: 'result' as const,
+      date: '2026-11-08',
+      startTime: '18:00',
+      homeTeam,
+      awayTeam,
+      homeClub: 'Zoebas',
+      awayClub: 'Other',
+      homeScore: 60,
+      awayScore: 55,
+      status: 'Finished',
+      venue: '',
+      hasStats: false,
+    })
+    vi.mocked(loadSchedule).mockResolvedValueOnce([game('m1', 'V12-1', 'Team X'), game('m2', 'V14-1', 'Team Y')])
+    app = createApp({
+      render: () =>
+        h(UpcomingGamesPage, {
+          configured: true,
+          hasCurrentGame: false,
+          currentMatchId: null,
+          displayName: 'Scorer',
+          onJoin: vi.fn(),
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+    await vi.waitFor(() => expect(loadSchedule).toHaveBeenCalled())
+
+    const button = (label: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === label)!
+    button('Favorieten wijzigen').click()
+    await vi.waitFor(() => expect(document.querySelector('.favorite-team-tile')).not.toBeNull())
+    button('Selecteer alles').click()
+    await vi.waitFor(() => expect(button('Opslaan').disabled).toBe(false))
+    button('Opslaan').click()
+
+    await vi.waitFor(() => expect(document.querySelector('.my-teams-editor')).toBeNull())
+    expect(document.querySelector('.landing-toggle .is-active')?.textContent).toBe('Alle favorieten')
     useFavoriteTeams().setFavorites([])
   })
 

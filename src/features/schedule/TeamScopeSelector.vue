@@ -90,11 +90,10 @@ function selectTestGames() {
 
 function saveFavorites() {
   setFavorites(draftFavorites.value)
-  if (selectedTeamName.value && !favorites.value.includes(selectedTeamName.value)) {
-    selectScope(favorites.value.length === 1 ? `team:${favorites.value[0]}` : favorites.value.length ? 'mine' : 'all')
-  } else if (scope.value === 'mine') {
-    selectScope(favorites.value.length === 1 ? `team:${favorites.value[0]}` : favorites.value.length ? 'mine' : 'all')
-  }
+  const nextScope: TeamScope =
+    favorites.value.length === 1 ? `team:${favorites.value[0]}` : favorites.value.length > 1 ? 'mine' : 'all'
+  selectScope(nextScope)
+  emit('select-scope', nextScope)
   editing.value = false
 }
 
