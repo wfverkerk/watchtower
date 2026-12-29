@@ -139,17 +139,6 @@ function playerLabel(player: Player) {
   return displayPlayerName(player.name || t('app.defaultPlayer', { number: player.jerseyNumber || '—' }))
 }
 
-function teamInitials(name: string) {
-  return (
-    name
-      .match(/[A-Za-zÀ-ÿ0-9]+/gu)
-      ?.slice(0, 2)
-      .map((part) => part[0])
-      .join('')
-      .toUpperCase() || '—'
-  )
-}
-
 function formatDate(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString(locale.value, {
     weekday: 'long',
@@ -218,14 +207,7 @@ function playerReportInput(player: Player): PlayerReportImageInput {
     player,
     playerName: playerLabel(player),
     matchTitle: matchTitle.value,
-    matchDate: matchDate.value
-      ? formatDate(matchDate.value)
-      : new Date(report.value!.finishedAt).toLocaleDateString(locale.value),
-    matchLocation: props.game.venue,
-    finalLabel: t('report.final'),
     matchBestLabel: t('report.matchBest'),
-    homeLogoUrl: props.game.homeLogoUrl,
-    awayLogoUrl: props.game.awayLogoUrl,
     statLabels: {
       points: t('statistics.metric.points'),
       rebounds: t('statistics.metric.rebounds'),
@@ -357,25 +339,6 @@ watch(resolvedMatchId, loadReport)
             <ShotLocationChart :actions="report.game.actions" :player-id="selectedPlayer.id" />
           </div>
         </div>
-        <section class="report-player-result" aria-label="Eindstand">
-          <div class="report-result-team">
-            <img v-if="game.homeLogoUrl" :src="game.homeLogoUrl" alt="" />
-            <span v-else class="report-result-logo">{{ teamInitials(teams[0]?.name ?? game.homeTeam) }}</span>
-            <strong>{{ teams[0]?.name ?? game.homeTeam }}</strong>
-            <b>{{ scores[0]?.points ?? game.homeScore ?? 0 }}</b>
-          </div>
-          <span class="report-result-final">{{ t('report.final') }}</span>
-          <div class="report-result-team report-result-away">
-            <img v-if="game.awayLogoUrl" :src="game.awayLogoUrl" alt="" />
-            <span v-else class="report-result-logo">{{ teamInitials(teams[1]?.name ?? game.awayTeam) }}</span>
-            <strong>{{ teams[1]?.name ?? game.awayTeam }}</strong>
-            <b>{{ scores[1]?.points ?? game.awayScore ?? 0 }}</b>
-          </div>
-          <p>
-            {{ matchDate ? formatDate(matchDate) : new Date(report.finishedAt).toLocaleDateString(locale)
-            }}<template v-if="game.venue"> · {{ game.venue }}</template>
-          </p>
-        </section>
         <p v-if="imageMessage" class="statistics-hint" role="status">{{ imageMessage }}</p>
       </article>
     </template>

@@ -35,11 +35,7 @@ describe('player report image', () => {
       player: { id: 'p1', teamId: 'home', name: 'Sari', jerseyNumber: '7', isOnCourt: false },
       playerName: 'Sari',
       matchTitle: 'Team A – Team B',
-      matchDate: '10 november 2026',
-      matchLocation: 'Sporthal Noord',
-      finalLabel: 'Definitief',
       matchBestLabel: 'Wedstrijdbest',
-      homeLogoDataUrl: 'data:image/png;base64,AAAA',
       statLabels: {
         points: 'Punten',
         rebounds: 'Rebounds',
@@ -69,8 +65,7 @@ describe('player report image', () => {
     expect(svg).toContain('EFG%')
     expect(svg).toContain('TS%')
     expect(svg).toContain('WEDSTRIJDBEST')
-    expect(svg).toContain('Sporthal Noord')
-    expect(svg).toContain('data:image/png;base64,AAAA')
+    expect(svg).not.toContain('Definitief')
     expect(svg.match(/data-shot="made"/g)).toHaveLength(1)
     expect(svg.match(/data-shot="missed"/g)).toHaveLength(1)
   })

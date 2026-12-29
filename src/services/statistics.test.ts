@@ -25,7 +25,7 @@ function match(extra: Record<string, unknown>) {
     id: 'match',
     finishedAt: '2026-11-13T13:00:00Z',
     trackerId: 'official',
-    snapshot,
+    snapshot: { ...snapshot, timeline: null },
     snapshotUpdatedAt: '2026-11-13T13:00:00Z',
     canEdit: false,
     links: {},
@@ -107,7 +107,7 @@ describe('completed match report', () => {
         actions: [],
         gameStarted: true,
       },
-      snapshot,
+      snapshot: { ...snapshot, timeline: null },
       contributions: [
         {
           trackerId: 'other',

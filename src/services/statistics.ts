@@ -239,7 +239,11 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
       !Array.isArray(item.snapshot.teams) ||
       !Array.isArray(item.snapshot.players) ||
       !Array.isArray(item.snapshot.actions) ||
-      !(item.snapshot.timeline === undefined || Array.isArray(item.snapshot.timeline)) ||
+      !(
+        item.snapshot.timeline === undefined ||
+        item.snapshot.timeline === null ||
+        Array.isArray(item.snapshot.timeline)
+      ) ||
       !(item.snapshot.matchDate === null || typeof item.snapshot.matchDate === 'string')
     ) {
       throw new Error('Invalid statistics match.')
@@ -254,7 +258,7 @@ export async function loadStatisticsHistory(teamId: string): Promise<StatisticsM
         isRecord(player) ? { ...player, name: '', isOnCourt: player.isOnCourt === true } : player,
       ),
       actions: item.snapshot.actions,
-      ...(item.snapshot.timeline === undefined ? {} : { timeline: item.snapshot.timeline }),
+      ...(Array.isArray(item.snapshot.timeline) ? { timeline: item.snapshot.timeline } : {}),
       gameStarted: false,
     })
     game.actions = enrichOfficialActions(
@@ -295,7 +299,11 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     !isRecord(value.snapshot) ||
     !Array.isArray(value.snapshot.players) ||
     !Array.isArray(value.snapshot.actions) ||
-    !(value.snapshot.timeline === undefined || Array.isArray(value.snapshot.timeline))
+    !(
+      value.snapshot.timeline === undefined ||
+      value.snapshot.timeline === null ||
+      Array.isArray(value.snapshot.timeline)
+    )
   ) {
     throw new Error('Invalid completed match report.')
   }
@@ -327,7 +335,7 @@ export async function loadCompletedMatchReport(matchId: string): Promise<Complet
     ...publicGame,
     players: snapshotPlayers,
     actions: value.snapshot.actions,
-    ...(value.snapshot.timeline === undefined ? {} : { timeline: value.snapshot.timeline }),
+    ...(Array.isArray(value.snapshot.timeline) ? { timeline: value.snapshot.timeline } : {}),
     gameStarted: true,
   })
   game.actions = enrichOfficialActions(

@@ -96,7 +96,7 @@ it('shows a completed match box score and returns to history', async () => {
   await vi.waitFor(() => expect(document.body.textContent).toContain('Boxscore'))
   expect(document.querySelector('.statistics-page')?.getAttribute('data-match-id')).toBe('watchtower-match')
   expect(document.body.textContent).toContain('Team A – Team B')
-  expect(document.querySelectorAll('.report-player-result img')).toHaveLength(2)
+  expect(document.querySelector('.report-player-result')).toBeNull()
   expect(document.body.textContent).toContain('Schotlocaties')
   const boxScoreHeaders = [...document.querySelectorAll('.report-box-score thead th')].map((header) =>
     header.textContent?.replace(/\s+/g, ' ').trim(),
@@ -162,7 +162,6 @@ it('shows a completed match box score and returns to history', async () => {
   )
   expect(statLabels.slice(3, 7)).toEqual(['Turnovers', 'Vrije worpen', 'Veldschoten', '3-punters'])
   expect(document.querySelector('.report-player-stats [data-best="true"]')?.textContent).toContain('Game high')
-  expect(document.querySelector('.report-player-result')?.textContent).toContain('Sporthal')
   expect(document.querySelectorAll('.shot-chart-made')).toHaveLength(1)
   expect(document.querySelectorAll('.shot-chart-missed')).toHaveLength(1)
   const downloads: string[] = []
@@ -180,8 +179,6 @@ it('shows a completed match box score and returns to history', async () => {
     expect.arrayContaining([
       expect.objectContaining({
         playerName: 'Sari',
-        homeLogoUrl: 'data:image/svg+xml,<svg/>',
-        awayLogoUrl: 'data:image/svg+xml,<svg/>',
       }),
       expect.objectContaining({ playerName: 'Noor' }),
     ]),
