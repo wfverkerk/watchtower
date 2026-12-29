@@ -33,7 +33,7 @@ export default defineConfig(({ command }) => ({
     VitePWA({
       injectRegister: null,
       registerType: 'prompt',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['apple-touch-icon.png', 'favicon-16x16.png', 'favicon-32x32.png'],
       manifest: {
         id: './',
         name: 'Watchtower',
