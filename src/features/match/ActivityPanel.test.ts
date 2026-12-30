@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, ref, type App } from 'vue'
+import { useOpponentTeams } from '../../composables/useOpponentTeams'
 import type { GameAction, RecentAction, Team } from '../../domain/game'
 import ActivityPanel from './ActivityPanel.vue'
 
@@ -9,6 +10,7 @@ afterEach(() => {
   app?.unmount()
   document.body.replaceChildren()
   vi.unstubAllGlobals()
+  useOpponentTeams().teams.value = []
 })
 
 describe('activity entries', () => {
@@ -89,11 +91,59 @@ describe('activity entries', () => {
     app.mount(document.body.appendChild(document.createElement('div')))
 
     expect(document.querySelector('.activity-panel h2')?.textContent).toContain('Game timeline')
-    expect(document.querySelector('.timeline-action')?.textContent).toBe('Personal foul')
+    expect(document.querySelector('.timeline-action')?.textContent).toBe('Foul (P)')
     expect(document.querySelector('.timeline-jersey-number')?.textContent).toBe('23')
     expect(document.querySelector('.timeline-player')?.textContent).toBe('Alex')
     expect(document.querySelector('.timeline-foul-number')?.textContent).toBe('P2')
     expect(document.querySelector('.activity-action-icon')?.classList).toContain('activity-icon-incident')
+  })
+
+  it('shows the opponent club pretty name in the scorer timeline', () => {
+    useOpponentTeams().teams.value = [
+      {
+        id: 'opponent',
+        name: 'BC Utrecht Cangeroes',
+        prettyName: 'Cangeroes',
+        logoFile: null,
+      },
+    ]
+    app = createApp({
+      render: () =>
+        h(ActivityPanel, {
+          teams: [
+            { id: 'home', name: 'U12-1', club: 'Zoebas', color: '#f26a36' },
+            {
+              id: 'away',
+              name: 'U12-1',
+              club: 'BC Utrecht Cangeroes',
+              color: '#5d72d9',
+            },
+          ],
+          recentActions: [
+            {
+              action: {
+                id: 'opponent-score',
+                playerId: null,
+                teamId: 'away',
+                type: 'score',
+                value: 2,
+                createdAt: 1,
+              },
+              assistName: '',
+            },
+          ],
+          timeline: [],
+          youth: false,
+          teamStats: [],
+          playerName: () => '',
+          canUndo: false,
+          playerFouls: {},
+          mockupLabels: true,
+        }),
+    })
+    app.mount(document.body.appendChild(document.createElement('div')))
+
+    expect(document.querySelector('.timeline-player')?.textContent).toBe('Cangeroes')
   })
 
   it('uses compact rebound, substitution and period markers', () => {
