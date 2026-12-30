@@ -184,6 +184,17 @@ const {
     pageError.value = ''
   },
 })
+const scoringMode = computed(
+  () =>
+    game.gameStarted &&
+    !homeOpen.value &&
+    !practiceOpen.value &&
+    !statisticsOpen.value &&
+    !viewerMatchId.value &&
+    !teamSetupOpen.value &&
+    !rosterEditing.value &&
+    !userProfileOpen.value,
+)
 const statisticsDetailOpen = ref(false)
 const statisticsBackRequest = ref(0)
 const canSimulateServer = import.meta.env.DEV
@@ -314,19 +325,11 @@ function saveRoster(profile: TeamProfile) {
     :class="{
       'game-live': game.gameStarted,
       'has-tab-bar': navigationVisible,
-      'scoring-live':
-        game.gameStarted &&
-        !homeOpen &&
-        !practiceOpen &&
-        !statisticsOpen &&
-        !viewerMatchId &&
-        !teamSetupOpen &&
-        !rosterEditing &&
-        !userProfileOpen,
+      'scoring-live': scoringMode,
     }"
   >
     <header
-      v-if="!scheduleLandingVisible"
+      v-if="!scheduleLandingVisible && !scoringMode"
       class="topbar flex h-14 items-center justify-end max-sm:h-12"
       :class="{ 'topbar-statistics': statisticsOpen, 'topbar-subpage': topbarBackVisible }"
     >

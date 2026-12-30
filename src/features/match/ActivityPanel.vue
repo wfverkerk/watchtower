@@ -11,8 +11,11 @@ import {
   type TeamStats,
 } from '../../domain/game'
 import type { MatchTimelineEvent } from '../../domain/matchTimeline'
+import { useOpponentTeams } from '../../composables/useOpponentTeams'
+import { prettyClubName } from '../../services/opponentTeams'
 
 const { t, locale, displayTeamName, displayPlayerName, formatPeriod } = useLocale()
+const { teams: opponentTeams } = useOpponentTeams()
 
 const props = defineProps<{
   teams: Team[]
@@ -120,7 +123,7 @@ function actionSummaryLabel(item: RecentAction) {
     const { action } = item
     if (action.type === 'score') return `+${action.value} ${action.value === 1 ? 'point' : 'points'}`
     if (action.type === 'missed_shot') return `${action.value}PT missed`
-    if (action.type === 'foul') return action.foulType === 'P' ? 'Personal foul' : 'Foul'
+    if (action.type === 'foul') return action.foulType ? `Foul (${action.foulType})` : 'Foul'
     if (action.type === 'block') return 'Blocked shot'
     if (action.type === 'steal') return 'Steal'
     if (action.type === 'turnover') return 'Turnover'
@@ -154,7 +157,11 @@ function editTimelineLabel(item: RecentAction) {
 }
 
 function timelinePlayer(action: GameAction) {
-  if (props.mockupLabels && action.playerId === null) return 'Opponent'
+  if (props.mockupLabels && action.playerId === null) {
+    const team = props.teams.find((item) => item.id === action.teamId)
+    const club = team?.club ?? (team?.zoebas ? 'Zoebas' : '')
+    if (club) return prettyClubName(opponentTeams.value, club)
+  }
   return actionPlayer(action)
 }
 
